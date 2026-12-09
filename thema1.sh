@@ -14,7 +14,7 @@ KZ_VER="1.1"
 
 # ISI LINK VIDEO KAMU DI SINI (link "raw" GitHub), contoh:
 # VIDEO_URL="https://raw.githubusercontent.com/USERNAME/REPO/main/video.mp4"
-VIDEO_URL=""
+VIDEO_URL="https://apikruzzy.vercel.app/e7e777.mp4"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PANEL_DIR="${PANEL_DIR:-}"
