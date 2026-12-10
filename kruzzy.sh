@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v2 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v3 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -249,6 +249,29 @@ input.mr{width:100%;height:28px;padding:0;margin:4px 0 12px;background:none;bord
 .arow button.chip{color:var(--text);font:inherit;cursor:pointer}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .nv button[hidden]{display:none}
+
+/* kz-v3 */
+.fd>svg{z-index:2;pointer-events:none}
+#lg{perspective:900px}
+#lg.on .cut:not(.shake){animation:in3d .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes in3d{from{opacity:0;transform:rotateX(45deg) rotateY(-25deg) translateY(60px) scale(.85)}}
+.c3d{position:relative;width:120px;height:120px;margin:0 auto 8px;display:grid;place-items:center;perspective:500px}
+.top .c3d .mark{position:relative;width:42px;height:42px;margin:0}
+.cube{position:absolute;inset:26px;transform-style:preserve-3d;animation:spin 7s linear infinite}
+.cube i{position:absolute;inset:0;border:1px solid var(--cy);background:rgba(25,240,255,.06);box-shadow:inset 0 0 14px rgba(45,107,255,.6)}
+.cube i:nth-child(1){transform:translateZ(34px)}.cube i:nth-child(2){transform:rotateY(180deg) translateZ(34px)}
+.cube i:nth-child(3){transform:rotateY(90deg) translateZ(34px)}.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(34px)}
+.cube i:nth-child(5){transform:rotateX(90deg) translateZ(34px)}.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(34px)}
+@keyframes spin{from{transform:rotateX(-20deg) rotateY(0)}to{transform:rotateX(340deg) rotateY(360deg)}}
+.ring{position:absolute;inset:4px;border:2px solid transparent;border-top-color:var(--red);border-bottom-color:var(--cy);border-radius:50%;animation:orb 3s linear infinite}
+@keyframes orb{from{transform:rotateX(70deg) rotateZ(0)}to{transform:rotateX(70deg) rotateZ(360deg)}}
+.side{background:#080b14;border:1px solid var(--line);padding:6px 0}
+.side[hidden]{display:none}
+.side h4{padding:14px 18px 6px;font-size:13px;letter-spacing:1px;color:var(--mut)}
+.side button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;background:none;border:0;border-left:3px solid transparent;color:var(--text);font:inherit;font-size:17px;cursor:pointer;text-align:left}
+.side button:hover,.side button:active,.side button:focus-visible{background:#10152a;border-left-color:var(--cy);color:var(--cy);outline:none}
+.side svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.cube,.ring,#lg.on .cut{animation:none!important}}
 </style>
 </head>
 <body>
@@ -279,7 +302,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <video id="lgv" muted loop playsinline hidden></video>
   <div class="cut"><div class="in">
     <div class="top">
-      <svg class="mark"><use href="#mk"/></svg>
+      <div class="c3d"><span class="ring"></span><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div><svg class="mark"><use href="#mk"/></svg></div>
       <small>SELAMAT DATANG DI</small>
       <h2 class="o gl" data-t="PTERODACTYL KRUZZY">PTERODACTYL KRUZZY</h2>
     </div>
@@ -291,15 +314,15 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
     </div>
     <div id="f2" hidden><label for="otp">KODE VERIFIKASI / KODE PEMULIHAN</label><input class="fld" id="otp" autocomplete="one-time-code"><button class="btn" id="go2" type="button">VERIFIKASI</button></div>
     <div class="msg" id="msg" role="alert"></div>
-    <div class="lk"><a href="/auth/password?asli">Lupa password?</a><a href="/auth/login?asli">Login klasik</a></div>
+    <div class="lk"><a href="/auth/password">Lupa password?</a></div><div id="cap"></div>
     <p class="cp">&copy; 2015 - 2026 Pterodactyl Software</p>
   </div></div>
 </section>
 
 <section id="db">
   <div class="cut sys"><div class="in">
-    <button class="sysb" id="sysb" type="button" aria-expanded="true" aria-controls="sysbody"><span class="o" id="syst">STATUS SISTEM</span><em id="up"></em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span class="mini" id="mini"></span></button>
-    <div id="sysbody">
+    <button class="sysb" id="sysb" type="button" aria-expanded="false" aria-controls="sysbody"><span class="o" id="syst">STATUS SISTEM</span><em id="up"></em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><span class="mini" id="mini"></span></button>
+    <div id="sysbody" hidden>
     <div class="md" role="group" aria-label="Mode data">
       <button id="mv" type="button" aria-pressed="true">MODE VPS</button>
       <button id="mp" type="button" aria-pressed="false">MODE PANEL</button>
@@ -372,7 +395,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </section>
 <section id="ad">
   <div class="hd"><svg class="mark"><use href="#mk"/></svg><b class="o">ADMINISTRATOR</b><span>kelola panel</span></div>
-  <div class="dd" id="admdd"><button class="ddb" id="ddb" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="admtabs"><span id="ddt">Ikhtisar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button><div class="ddl" id="admtabs" role="listbox" data-lenis-prevent hidden></div></div>
+  <div class="side" id="admtabs"></div>
   <div id="adm-body"></div>
 </section>
 <div id="toast" role="status"></div>
@@ -442,15 +465,23 @@ window.addEventListener('hashchange',render);
 /* ---------- login ---------- */
 function shake(t){$('msg').textContent=t;var c=document.querySelector('#lg .cut');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
 function loggedIn(){location.replace(location.pathname+'#/');location.reload()}
+var capTok='',capId=null;
+function captcha(){
+  function run(){grecaptcha.ready(function(){
+    if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',callback:function(t){capTok=t;doLogin()}});else grecaptcha.reset(capId);
+    grecaptcha.execute(capId)})}
+  if(window.grecaptcha)return run();
+  var c=document.createElement('script');c.src='https://www.google.com/recaptcha/api.js?render=explicit';c.onload=run;document.head.appendChild(c);
+}
 function doLogin(){
   var u=$('u').value.trim(),p=$('p').value;$('msg').textContent='';
   if(!u||!p){shake('Isi username/email dan password.');return}
-  if(boot.recaptcha){location.href='/auth/login?asli';return}
+  if(boot.recaptcha&&!capTok){captcha();return}
   $('go').disabled=true;
-  raw('GET','/sanctum/csrf-cookie').then(function(){return raw('POST','/auth/login',{user:u,password:p})}).then(function(j){
+  raw('GET','/sanctum/csrf-cookie').then(function(){return raw('POST','/auth/login',{user:u,password:p,'g-recaptcha-response':capTok})}).then(function(j){
     if(j.data.complete)return loggedIn();
     confTok=j.data.confirmation_token;$('f1').hidden=true;$('f2').hidden=false;$('otp').focus();
-  }).catch(function(e){shake(e.message)}).then(function(){$('go').disabled=false});
+  }).catch(function(e){shake(e.message)}).then(function(){capTok='';$('go').disabled=false});
 }
 function doOtp(){
   var v=$('otp').value.trim(),b={confirmation_token:confTok};
@@ -647,21 +678,16 @@ $('b-api').onclick=function(){
 $('b-ssh').onclick=function(){api('POST','/account/ssh-keys',{name:$('a-sn').value.trim(),public_key:$('a-sk').value.trim()}).then(function(){$('a-sn').value='';$('a-sk').value='';loadSsh();toast('Kunci SSH ditambahkan.')}).catch(fail)};
 
 /* ---------- admin ---------- */
-var ADM=[['home','Ikhtisar'],['theme','Pengaturan tema'],['/admin/settings','Pengaturan'],['/admin/api','API'],['/admin/databases','Database'],['/admin/locations','Lokasi'],['/admin/nodes','Node'],['/admin/servers','Server'],['/admin/users','Pengguna'],['/admin/mounts','Mount'],['/admin/nests','Nest']];
-function ddClose(){$('admtabs').hidden=true;$('admdd').classList.remove('open')}
-$('admtabs').innerHTML=ADM.map(function(a){return '<button type="button" data-k="'+a[0]+'">'+a[1]+(a[0].charAt(0)==='/'?' ↗':'')+'</button>'}).join('');
-$('ddb').onclick=function(e){e.stopPropagation();var o=$('admtabs').hidden;$('admtabs').hidden=!o;$('admdd').classList.toggle('open',o)};
+var ADM=[
+ ['BASIC ADMINISTRATION',[['/admin/settings','Settings','M14 7a4 4 0 0 0 5 5l-9 9-4-4 9-9z'],['/admin/api','Application API','M8 8l-5 4 5 4M16 8l5 4-5 4'],['theme','Theme','M12 3a9 9 0 1 0 0 18c3 0 0-4 3-5s6 1 6-4-4-9-9-9zM8 10h.01M12 7h.01M16 10h.01']]],
+ ['MANAGEMENT',[['/admin/databases','Databases','M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0'],['/admin/locations','Locations','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-4 5-4 13 0 18 4-5 4-13 0-18'],['/admin/nodes','Nodes','M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4'],['/admin/servers','Servers','M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01'],['/admin/users','Users','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7']]],
+ ['SERVICE MANAGEMENT',[['/admin/mounts','Mounts','M4 20L16 8M14 4v2M20 10h-2M19 5l-1 1'],['/admin/nests','Nests','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z']]]];
+$('admtabs').innerHTML=ADM.map(function(g){return '<h4>'+g[0]+'</h4>'+g[1].map(function(a){return '<button type="button" data-k="'+a[0]+'"><svg viewBox="0 0 24 24"><path d="'+a[2]+'"/></svg>'+a[1]+'</button>'}).join('')}).join('');
 $('admtabs').onclick=function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');if(k.charAt(0)==='/')location.href=k;else adTab(k)};
-document.addEventListener('click',function(e){if(!$('admdd').contains(e.target))ddClose()});
 function adTab(k){
-  ddClose();$('ddt').textContent=k==='theme'?'Pengaturan tema':'Ikhtisar';
-  [].forEach.call($('admtabs').children,function(b){b.classList.toggle('on',b.getAttribute('data-k')===k)});
-  if(k==='theme')return themeView();
-  $('adm-body').innerHTML='<div class="panel"><h2>Memuat...</h2></div>';
-  Promise.all([fetchServers('admin-all'),fetchServers(''),loadStats()]).then(function(r){
-    var l=r[0],s=stats||{};
-    $('adm-body').innerHTML='<div class="stats">'+box('Server',s.servers!=null?s.servers:l.length,'','#38c6ff')+box('Node',s.nodes!=null?s.nodes:'-','','#8fd8ff')+box('Pengguna',s.users!=null?s.users:'-','','#b48cff')+box('Versi panel',s.version||'-','','#4be3a0')+'</div><div class="panel"><h2>Pintasan</h2><p>Dibuka di halaman admin Pterodactyl.</p><a class="btn" href="/admin/servers/new">+ Buat server</a><a class="btn alt" href="/admin/users/new">+ Buat pengguna</a><a class="btn alt" href="/admin/nodes/new">+ Buat node</a></div>';
-  }).catch(function(e){$('adm-body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+  var t=k==='theme';$('admtabs').hidden=t;$('adm-body').innerHTML='';
+  if(!t)return;
+  themeView();
 }
 
 /* ---------- tema ---------- */
@@ -726,7 +752,7 @@ cat > "$D/redirect.js" <<'KZ_EOF_REDIRECT_JS'
   }
   function check(url) {
     var u = new URL(url || location.href, location.href);
-    var t = u.searchParams.has('asli') ? null : target(u.pathname);
+    var t = u.searchParams.has('asli') && u.pathname !== '/auth/login' ? null : target(u.pathname);
     if (t) location.replace('/themes/kruzzy/app.html' + t);
   }
   check();
@@ -823,6 +849,7 @@ Route::get('/kruzzy/boot', function (Request $request) {
     $user = $request->user();
 
     return response()->json([
+        'sitekey' => config('recaptcha.website_key'),
         'recaptcha' => (bool) config('recaptcha.enabled', false),
         'theme' => is_file($file) ? json_decode(file_get_contents($file), true) : null,
         'admin' => (bool) ($user?->root_admin),
