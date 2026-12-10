@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v4 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v5 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -403,13 +403,14 @@ img.mark{pointer-events:none}
   </div>
 </section>
 <section id="ad">
-  <div class="hd"><svg class="mark"><use href="#mk"/></svg><b class="o">ADMINISTRATOR</b><span>kelola panel</span></div>
+  <div class="hd"><svg class="mark"><use href="#mk"/></svg><b class="o">ADMINISTRATOR</b></div>
   <div class="side" id="admtabs"></div>
   <div id="adm-body"></div>
 </section>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="app.js?v=__VER__"></script>
+<script src="fx.js?v=__VER__"></script>
 </body>
 </html>
 KZ_EOF_APP_HTML
@@ -851,7 +852,83 @@ body,.content-wrapper,.right-side{background:#06070c!important;color:#e6f4ff}
 .select2-dropdown{background:#080b14!important;color:#fff}
 .content-header>h1,h3,h4,label{color:#e6f4ff}
 .main-footer{background:#0c0f19!important;border-color:#1c2640!important}
+
+/* v5: selaras dengan tema */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@500;600;700&display=swap');
+body{font-family:'Rajdhani',system-ui,sans-serif!important;font-size:15px}
+.content-wrapper{background:radial-gradient(ellipse at 50% 0,#1a1030,transparent 60%),#06070c!important}
+.main-header .logo{font-size:0!important}
+.main-header .logo::after{content:"KRUZZY";font:800 16px 'Orbitron',sans-serif;letter-spacing:3px;color:#e6f4ff}
+.content-header>h1,.box-title{font-family:'Orbitron',sans-serif;letter-spacing:1px}
+.content-header>h1{font-size:20px}.content-header>h1>small{display:block;margin-top:6px;color:#7f93b8}
+.box-title{font-size:15px!important;color:#19f0ff}
+.breadcrumb{background:#0c0f19!important;border-left:3px solid #2d6bff;border-radius:0}
+.box,.nav-tabs-custom,.small-box,.info-box{border:1px solid #1c2640!important;border-left:3px solid #2d6bff!important;border-radius:0!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.nav-tabs-custom>.nav-tabs>li>a{color:#7f93b8!important;background:transparent!important;border-color:transparent!important}
+.nav-tabs-custom>.nav-tabs>li.active{border-top-color:#19f0ff!important}.nav-tabs-custom>.nav-tabs>li.active>a{color:#fff!important}
+.btn{border-radius:0!important;border:0!important;font-weight:700;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);transition:filter .2s,transform .15s}
+.btn:hover{filter:brightness(1.2)}.btn:active{transform:scale(.96)}
+.btn-primary,.btn-success{background:linear-gradient(90deg,#2d6bff,#1a4fd0)!important;color:#fff!important}
+.btn-danger{background:linear-gradient(90deg,#ff2b3d,#c4132a)!important}
+.btn-default{background:#131b30!important;color:#e6f4ff!important}
+.btn-group>.btn.active{background:linear-gradient(90deg,#0fb9c9,#2d6bff)!important}
+.form-control{border-left:3px solid #2d6bff!important;border-radius:0!important;transition:box-shadow .2s}
+.form-control:focus{box-shadow:0 0 0 1px #19f0ff,0 0 16px rgba(25,240,255,.3)!important}
+.sidebar-menu>li>a{transition:padding .2s,color .2s,background .2s}.sidebar-menu>li>a:hover{padding-left:20px}
+@media (max-width:767px){.sidebar-open .content-wrapper,.sidebar-open .main-footer{transform:none!important}.sidebar-open .main-sidebar{box-shadow:12px 0 30px #000}}
+#kz-skel{position:fixed;left:0;right:0;bottom:0;top:100px;z-index:700;padding:18px;background:#06070c}
+#kz-skel i,.kz-sk{display:block;height:52px;margin-bottom:14px;background:linear-gradient(90deg,#0c0f19,#1f2a4a,#0c0f19);background-size:200% 100%;animation:kzsh 1.1s linear infinite}
+@keyframes kzsh{to{background-position:-200% 0}}
 KZ_EOF_ADMIN_CSS
+cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
+/* Kruzzy FX: Lenis (scroll halus), GSAP (masuk bertahap), Motion (sentuhan), skeleton */
+(function(){
+  var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var app=!!document.getElementById('ld');
+  function load(src,done){var c=document.createElement('script');c.src=src;c.onload=done;document.head.appendChild(c)}
+  function stagger(sel){
+    var e=document.querySelectorAll(sel);
+    if(!calm&&window.gsap&&e.length)gsap.fromTo(e,{opacity:0,y:18},{opacity:1,y:0,duration:.45,ease:'power3.out',stagger:{amount:.35},clearProps:'opacity,transform'});
+  }
+  function enter(){
+    if(!app)return stagger('.content-header,.box,.nav-tabs-custom,.small-box,.info-box');
+    var h=location.hash;
+    if(h==='#/admin')stagger('.side h4,.side button');
+    else if(h==='#/account'){
+      ['l-api','l-ssh'].forEach(function(i){var e=document.getElementById(i);if(e&&!e.children.length)e.innerHTML='<i class="sk"></i><i class="sk" style="width:70%"></i>'});
+      stagger('#ac .panel');
+    }else if(h.indexOf('#/server/')===0)stagger('#sc .cut,#sc .pwr button,#sc .cht');
+  }
+  if(!calm){
+    load('https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js',function(){
+      var l=new Lenis({lerp:.1,prevent:function(n){return !!(n.matches&&n.matches('.term,.table-responsive,.modal,.main-sidebar,.select2-container,textarea,.ace_editor'))}});
+      requestAnimationFrame(function raf(t){l.raf(t);requestAnimationFrame(raf)});
+    });
+    load('https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js',function(){
+      document.addEventListener('pointerdown',function(e){
+        var b=e.target.closest('button,.btn,.sv-c,.arow');
+        if(b&&!b.disabled&&!b.classList.contains('eye'))Motion.animate(b,{scale:[1,.95,1]},{duration:.28});
+      });
+    });
+  }
+  if(app){
+    window.addEventListener('hashchange',enter);
+    var list=document.getElementById('sl'),had=false;
+    new MutationObserver(function(){var now=!!list.querySelector('.sv-c');if(now&&!had)stagger('.sv-c');had=now}).observe(list,{childList:true});
+    return;
+  }
+  if(window.gsap)enter();else load('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',enter);
+  /* skeleton saat pindah halaman admin */
+  function clear(){var k=document.getElementById('kz-skel');if(k)k.remove()}
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[href]');
+    if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||a.target||a.hasAttribute('download')||a.origin!==location.origin||a.getAttribute('href').charAt(0)==='#'||a.pathname.indexOf('/admin')!==0||/export|download/.test(a.pathname))return;
+    clear();var k=document.createElement('div');k.id='kz-skel';k.innerHTML='<i style="width:55%"></i><i></i><i style="height:180px"></i><i></i>';document.body.appendChild(k);
+    setTimeout(clear,8000);
+  });
+  window.addEventListener('pageshow',clear);
+})();
+KZ_EOF_FX_JS
 cat > "$P/routes/kruzzy.php" <<'KZ_EOF_ROUTES_PHP'
 <?php
 
@@ -944,6 +1021,7 @@ sed -i "0,/^Route::/s##$REQ\nRoute::#" "$R"
 sed -i "s#<head>#<head>\n        <script src=\"/themes/kruzzy/redirect.js?v=$VER\"></script>#" "$W"
 sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/kruzzy/kruzzy.css?v=$VER\">\n    </head>#" "$W"
 [ -f "$A" ] && sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/kruzzy/admin.css?v=$VER\">\n    </head>#" "$A"
+[ -f "$A" ] && sed -i "s#</head>#    <script defer src=\"/themes/kruzzy/fx.js?v=$VER\"></script>\n    </head>#" "$A"
 
 grep -qF "$REQ" "$R"
 grep -q 'themes/kruzzy/redirect.js' "$W"
