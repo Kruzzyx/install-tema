@@ -294,6 +294,11 @@ img.mark{pointer-events:none}
 @keyframes logo3d{0%,100%{transform:translateY(0) scale(2.4) perspective(500px) rotateY(-28deg)}50%{transform:translateY(-7px) scale(2.5) perspective(500px) rotateY(28deg)}}
 #ld img.mark{transform:scale(2.6);margin-bottom:36px}
 @media (prefers-reduced-motion:reduce){.top .c3d img.mark{animation:none}}
+.term,.term div{color:#ddd}.term div{white-space:pre-wrap}#sterm::after{color:#ddd}
+#db,#sc,#ac,#ad{max-width:920px;margin:0 auto}
+#sterm{height:60dvh;min-height:260px}
+@media(max-width:380px){.nv b{font-size:0}.nv button{width:40px}.ctabs button{padding:0 12px}}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -424,6 +429,7 @@ img.mark{pointer-events:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="app.js?v=__VER__"></script>
 <script src="fx.js?v=__VER__"></script>
+<script src="music.js?v=__VER__"></script>
 </body>
 </html>
 KZ_EOF_APP_HTML
@@ -534,8 +540,9 @@ function fetchServers(q){
 function stateOf(s){if(s.status==='suspended'||s.is_suspended)return 'suspended';if(s.status==='installing')return 'installing';var r=res[s.identifier];return r?r.current_state:'unknown'}
 function loadRes(list){
   var q=list.filter(function(s){return !s.status&&!s.is_suspended});
-  function next(){var s=q.shift();if(!s)return Promise.resolve();return api('GET','/servers/'+s.identifier+'/resources').then(function(j){res[s.identifier]=j.attributes}).catch(function(){}).then(next)}
-  return Promise.all([next(),next(),next(),next()]);
+  var at=location.hash;
+  function next(){var s=location.hash===at&&q.shift();if(!s)return Promise.resolve();return api('GET','/servers/'+s.identifier+'/resources').then(function(j){res[s.identifier]=j.attributes}).catch(function(){}).then(next)}
+  return Promise.all([next(),next()]);
 }
 function loadDash(){
   if(!servers.length)$('sl').innerHTML='<div class="cut skc"><div class="in" style="padding:14px"><i class="sk" style="width:50%"></i><i class="sk" style="width:80%"></i></div></div>';
@@ -548,7 +555,7 @@ function loadDash(){
     servers.forEach(function(s){s.mine=!!mine[s.uuid]});
     list();draw();
     var poll=function(){loadRes(servers).then(function(){if(route===''||route==='search'){list();draw()}})};
-    poll();every(poll,20000);
+    poll();every(poll,60000);
     if(me.root_admin)every(function(){loadStats().then(draw)},5000);
   }).catch(function(e){$('sl').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 }
@@ -597,11 +604,13 @@ $('sysb').onclick=function(){var o=this.getAttribute('aria-expanded')==='true';t
 /* ---------- konsol server ---------- */
 var live={state:'offline',h:{cpu:[],ram:[],net:[]},st:null,rx:null,t:0,perms:[]};
 function closeWs(){wsGen++;if(ws){ws.onclose=null;ws.close();ws=null}$('live').className='live'}
-function addLn(text,cls){
+function addLn(text){
+  var t=String(text).replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/[\r\n]+$/,'');
+  if(/\[(Pterodactyl|Kruzzy) Daemon\]/i.test(t))return;
+  t=t.replace(/^container@pterodactyl~\s*/,'');
   var w=$('sterm'),near=w.scrollHeight-w.scrollTop-w.clientHeight<60,d=document.createElement('div');
-  if(!cls){var m=text.match(/\x1b\[(?:\d+;)*(31|41|91|33|93|32|92)(?:;\d+)*m/);if(m)cls=/^(31|41|91)$/.test(m[1])?'e':/^(33|93)$/.test(m[1])?'w':'ok'}
-  d.textContent=text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g,'').replace(/[\r\n]+$/,'');if(cls)d.className=cls;
-  w.appendChild(d);while(w.children.length>400)w.removeChild(w.firstChild);if(near)w.scrollTop=w.scrollHeight;
+  if(w.querySelector('.skl'))w.innerHTML='';
+  d.textContent=t;w.appendChild(d);while(w.children.length>400)w.removeChild(w.firstChild);if(near)w.scrollTop=w.scrollHeight;
 }
 function can(p){return live.perms.indexOf('*')>-1||live.perms.indexOf(p)>-1}
 function setState(s){
@@ -637,16 +646,15 @@ function connect(id,gen,wait){
       var d=JSON.parse(m.data),a=(d.args||[])[0];
       if(d.event==='auth success'){$('live').className='live on';if(!authed){authed=true;$('sterm').innerHTML='';send('send logs');send('send stats')}}
       else if(d.event==='console output'||d.event==='install output'||d.event==='transfer logs')addLn(a);
-      else if(d.event==='daemon message'||d.event==='daemon error')addLn('[Kruzzy Daemon] '+a,d.event==='daemon error'?'e':'w');
       else if(d.event==='status'){setState(a)}
       else if(d.event==='stats'){var x=JSON.parse(a);if(x.state!==live.state)setState(x.state);onStats(x)}
       else if(d.event==='token expiring'||d.event==='token expired')reauth();
       else if(d.event==='jwt error')addLn('Sesi konsol bermasalah: '+a,'e');
     };
-    s.onclose=function(){if(gen!==wsGen)return;$('live').className='live';addLn('Koneksi konsol terputus, mencoba lagi...','w');setTimeout(function(){if(gen===wsGen)connect(id,gen,Math.min(wait*2,30000))},wait)};
-  }).catch(function(e){if(gen!==wsGen)return;$('sterm').innerHTML='';
-    if(e.status===429){addLn('Terlalu banyak permintaan, mencoba lagi 30 detik...','w');setTimeout(function(){if(gen===wsGen)connect(id,gen,wait)},30000)}
-    else addLn(e.message,'e')});
+    s.onclose=function(){if(gen!==wsGen)return;$('live').className='live';authed=false;setTimeout(function(){if(gen===wsGen)connect(id,gen,Math.min(wait*2,30000))},wait)};
+  }).catch(function(e){if(gen!==wsGen)return;
+    if(e.status===429)setTimeout(function(){if(gen===wsGen)connect(id,gen,wait)},30000);
+    else{$('sterm').innerHTML='';addLn(e.message)}});
 }
 function openServer(id){
   section('sc');var gen=wsGen;
@@ -862,11 +870,17 @@ input.bg-gray-900:focus{border-bottom-color:var(--kz-cy)!important}
 [class*="Button__ButtonStyle"]:active{transform:scale(.96)}
 [class*="Button__ButtonStyle"][color="red"],button[class*="bg-red"]{background:linear-gradient(90deg,var(--kz-red),#c4132a)!important}
 [class*="Button__ButtonStyle"][color="grey"]{background:#131b30!important;box-shadow:inset 0 0 0 1px var(--kz-cy)}
-[class*="file_row"],[class*="FileObjectRow"]{background:var(--kz-panel)!important;border-left:3px solid var(--kz-blue);border-radius:0!important;margin-bottom:6px}
 input[type=checkbox]{border-color:var(--kz-cy)!important;border-radius:0!important}
 [class*="Modal"] h2,[class*="TitledGreyBox"] p{color:var(--kz-cy)}
 code,pre{background:var(--kz-deep)!important;border-radius:0!important}
-[role=menu],[class*="DropdownMenu"]>div{background:var(--kz-panel)!important;color:var(--kz-text)!important;border:1px solid var(--kz-cy)}
+/* file manager */
+div:has(>label+a[href*="/files"]){background:var(--kz-panel)!important;border:1px solid var(--kz-line);border-left:3px solid var(--kz-blue);border-radius:8px!important;margin-bottom:8px;min-height:54px;min-width:0}
+div:has(>label+a[href*="/files"]):hover{border-color:var(--kz-cy)}
+div:has(>label+a[href*="/files"])>a{min-width:0;overflow:hidden}
+div:has(>label+a[href*="/files"])>a *{background:transparent!important;border:0!important}
+div[class*="DropdownMenu___StyledDiv"]{background:var(--kz-panel)!important;color:var(--kz-text)!important;border:1px solid var(--kz-line)!important;border-radius:8px!important;padding:4px!important;box-shadow:0 12px 30px #000}
+div[class*="DropdownMenu___StyledDiv"] [class*="StyledRow"]{background:transparent;border:0!important;border-radius:6px}
+div[class*="DropdownMenu___StyledDiv"] [class*="StyledRow"]:hover{background:#17203a!important;color:#fff!important}
 KZ_EOF_KRUZZY_CSS
 cat > "$D/admin.css" <<'KZ_EOF_ADMIN_CSS'
 /* warna halaman admin bawaan */
@@ -962,9 +976,6 @@ cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
     var p=PAL[(j.theme||{}).pal]||PAL[0],st=document.documentElement.style;
     st.setProperty('--cy',p[0]);st.setProperty('--blue',p[1]);st.setProperty('--red',p[2]);
   }).catch(function(){});
-  /* Application API baru: semua izin otomatis Read & Write */
-  if(location.pathname.replace(/\/$/,'')==='/admin/api/new')
-    document.querySelectorAll('input[type=radio][name^="r_"][value="3"]').forEach(function(r){r.checked=true});
   var menu=document.querySelector('.sidebar-menu');
   if(menu){var li=document.createElement('li');li.innerHTML='<a href="/themes/kruzzy/app.html#/admin/theme"><i class="fa fa-paint-brush"></i> <span>Theme</span></a>';
     menu.insertBefore(li,menu.querySelectorAll('li.header')[1]||null)}
@@ -980,6 +991,27 @@ cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
   window.addEventListener('pageshow',clear);
 })();
 KZ_EOF_FX_JS
+cat > "$D/music.js" <<'KZ_EOF_MUSIC_JS'
+(function(){
+  var a=new Audio('/themes/kruzzy/musik.mp3'),K='kz_music',T='kz_music_t';
+  a.loop=true;a.preload='auto';
+  var off=false;try{off=localStorage.getItem(K)==='off'}catch(e){}
+  a.addEventListener('loadedmetadata',function(){try{a.currentTime=+sessionStorage.getItem(T)||0}catch(e){}});
+  window.addEventListener('pagehide',function(){try{sessionStorage.setItem(T,a.currentTime)}catch(e){}});
+  var b=document.createElement('button');b.type='button';
+  b.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;padding:10px 14px;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px';
+  function label(){b.textContent=a.paused?'♪ OFF':'♪ ON'}
+  function play(){if(!off&&a.paused)a.play().catch(function(){})}
+  b.onclick=function(){off=!a.paused;if(off)a.pause();else play();try{localStorage.setItem(K,off?'off':'on')}catch(e){}};
+  a.onplay=a.onpause=label;label();
+  a.onerror=function(){b.remove()};
+  ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(e){if(e.target!==b)play()},true)});
+  function mount(){document.body.appendChild(b);play()}
+  if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount);
+})();
+KZ_EOF_MUSIC_JS
+MP3="$P/storage/kruzzy-musik.mp3"
+if [ -n "${MUSIK:-}" ]; then cp "$MUSIK" "$MP3"; fi
 cat > "$P/routes/kruzzy.php" <<'KZ_EOF_ROUTES_PHP'
 <?php
 
@@ -1064,6 +1096,7 @@ KZ_EOF_ROUTES_PHP
 
 sed -i "s/__VER__/$VER/g" "$D/app.html"
 sed -i "s#themes/kruzzy#themes/$NAMA#g" "$D"/*
+if [ -f "$MP3" ]; then cp "$MP3" "$D/musik.mp3"; fi
 chmod 755 "$D"; chmod 644 "$D"/* "$P/routes/kruzzy.php"
 chown -R --reference="$P/public" "$D"
 chown --reference="$R" "$P/routes/kruzzy.php"
@@ -1075,6 +1108,8 @@ sed -i "s#<head>#<head>\n        <script src=\"/themes/$NAMA/redirect.js?v=$VER\
 sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/$NAMA/kruzzy.css?v=$VER\">\n    </head>#" "$W"
 [ -f "$A" ] && sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/$NAMA/admin.css?v=$VER\">\n    </head>#" "$A"
 [ -f "$A" ] && sed -i "s#</head>#    <script defer src=\"/themes/$NAMA/fx.js?v=$VER\"></script>\n    </head>#" "$A"
+sed -i "s#</head>#    <script defer src=\"/themes/$NAMA/music.js?v=$VER\"></script>\n    </head>#" "$W"
+if [ -f "$A" ]; then sed -i "s#</head>#    <script defer src=\"/themes/$NAMA/music.js?v=$VER\"></script>\n    </head>#" "$A"; fi
 
 grep -qF "$REQ" "$R"
 grep -q "themes/$NAMA/redirect.js" "$W"
