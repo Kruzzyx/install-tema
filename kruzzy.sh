@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v3 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v4 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -158,7 +158,7 @@ input:focus{outline:none;border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0
 #ld.run .gl::before,#ld.run .gl::after{animation-iteration-count:3}
 #ld.run .mark{animation:pu 1.2s 3}
 @keyframes pu{50%{filter:drop-shadow(0 0 28px rgba(255,43,61,.9))}}
-#ld.run .bar i{animation:fl 3.6s linear forwards}
+#ld.run .bar i{animation:fl 2.4s linear forwards}
 @keyframes fl{to{width:100%}}
 .hd .chip{margin-left:10px;color:var(--yl);font:inherit;font-weight:700;cursor:pointer}
 .dd{position:relative;margin-bottom:14px}
@@ -272,6 +272,15 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .side button:hover,.side button:active,.side button:focus-visible{background:#10152a;border-left-color:var(--cy);color:var(--cy);outline:none}
 .side svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.cube,.ring,#lg.on .cut{animation:none!important}}
+/* v4: logo tanpa kotak */
+.c3d{width:130px;height:130px;margin-bottom:12px}
+.ring{inset:-2px}
+.top .c3d .mark{width:120px;height:120px}
+img.mark{pointer-events:none}
+.top .c3d img.mark{transform:scale(2.4);animation:logo3d 4s ease-in-out infinite}
+@keyframes logo3d{0%,100%{transform:translateY(0) scale(2.4) perspective(500px) rotateY(-28deg)}50%{transform:translateY(-7px) scale(2.5) perspective(500px) rotateY(28deg)}}
+#ld img.mark{transform:scale(2.6);margin-bottom:36px}
+@media (prefers-reduced-motion:reduce){.top .c3d img.mark{animation:none}}
 </style>
 </head>
 <body>
@@ -302,7 +311,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <video id="lgv" muted loop playsinline hidden></video>
   <div class="cut"><div class="in">
     <div class="top">
-      <div class="c3d"><span class="ring"></span><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div><svg class="mark"><use href="#mk"/></svg></div>
+      <div class="c3d"><span class="ring"></span><svg class="mark"><use href="#mk"/></svg></div>
       <small>SELAMAT DATANG DI</small>
       <h2 class="o gl" data-t="PTERODACTYL KRUZZY">PTERODACTYL KRUZZY</h2>
     </div>
@@ -464,14 +473,21 @@ window.addEventListener('hashchange',render);
 
 /* ---------- login ---------- */
 function shake(t){$('msg').textContent=t;var c=document.querySelector('#lg .cut');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
-function loggedIn(){location.replace(location.pathname+'#/');location.reload()}
-var capTok='',capId=null;
+function loggedIn(){sessionStorage.setItem('kz_login','1');location.replace(location.pathname+'#/');location.reload()}
+var capTok='',capId=null,capT;
+function capGagal(t){clearTimeout(capT);$('go').disabled=false;shake(t)}
 function captcha(){
-  function run(){grecaptcha.ready(function(){
-    if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',callback:function(t){capTok=t;doLogin()}});else grecaptcha.reset(capId);
-    grecaptcha.execute(capId)})}
+  $('go').disabled=true;$('msg').textContent='Memverifikasi captcha...';
+  capT=setTimeout(function(){capGagal('Captcha tidak merespons. Cek reCAPTCHA di panel.')},60000);
+  function run(){grecaptcha.ready(function(){try{
+    if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',
+      callback:function(t){clearTimeout(capT);capTok=t;doLogin()},
+      'error-callback':function(){capGagal('Captcha error. Cek site key dan domain reCAPTCHA.')}});
+    else grecaptcha.reset(capId);
+    grecaptcha.execute(capId)}catch(e){capGagal('Captcha gagal: '+e.message)}})}
   if(window.grecaptcha)return run();
-  var c=document.createElement('script');c.src='https://www.google.com/recaptcha/api.js?render=explicit';c.onload=run;document.head.appendChild(c);
+  var c=document.createElement('script');c.src='https://www.google.com/recaptcha/api.js?render=explicit';c.onload=run;
+  c.onerror=function(){capGagal('reCAPTCHA diblokir atau gagal dimuat.')};document.head.appendChild(c);
 }
 function doLogin(){
   var u=$('u').value.trim(),p=$('p').value;$('msg').textContent='';
@@ -726,19 +742,19 @@ $('n-cari').onclick=function(){go('#/search')};$('n-server').onclick=function(){
 $('n-admin').onclick=function(){go('#/admin')};$('n-akun').onclick=function(){go('#/account')};
 $('n-out').onclick=function(){raw('POST','/auth/logout',{}).catch(function(){}).then(function(){me=null;location.replace(location.pathname+'#/login');location.reload()})};
 [].forEach.call(document.querySelectorAll('svg.mark'),function(s){var i=new Image();i.className='mark';i.alt='';i.onload=function(){s.style.display='none';s.parentNode.insertBefore(i,s)};i.src=LOGO});
-var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=!sessionStorage.getItem('kz_seen');
-var ld=setInterval(function(){var p=Math.min(99,Math.round((Date.now()-t0)/(first?18:6)));$('lt').textContent=steps[Math.min(3,Math.floor(p/34))]+' '+p+'%'},60);
+var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=true;
+var ld=setInterval(function(){var p=Math.min(99,Math.round((Date.now()-t0)/24));$('lt').textContent=steps[Math.min(3,Math.floor(p/34))]+' '+p+'%'},60);
 if(first)$('ld').classList.add('run');
 raw('GET','/sanctum/csrf-cookie').catch(function(){}).then(function(){
   return Promise.all([
     raw('GET','/kruzzy/boot').then(function(j){boot=j;Object.assign(TH,j.theme||{});thApply()}).catch(function(){}),
-    raw('GET','/api/client/account').then(function(j){me=j.attributes;me.root_admin=!!me.admin}).catch(function(){me=null})
+    raw('GET','/api/client/account').then(function(j){sessionStorage.removeItem('kz_login');me=j.attributes;me.root_admin=!!me.admin}).catch(function(e){me=null;if(sessionStorage.getItem('kz_login'))$('msg').textContent='Password diterima, tapi sesi gagal: '+e.message;sessionStorage.removeItem('kz_login')})
   ]);
 }).then(function(){
   return me?raw('GET','/kruzzy/boot').then(function(j){me.use_totp=!!j.use_totp;me.root_admin=!!j.admin}).catch(function(){}):0;
 }).then(function(){
   setTimeout(function(){clearInterval(ld);try{sessionStorage.setItem('kz_seen','1')}catch(e){}
-    if(me)$('n-admin').hidden=!me.root_admin;render()},first?Math.max(0,1800-(Date.now()-t0)):0);
+    if(me)$('n-admin').hidden=!me.root_admin;render()},first?Math.max(0,2400-(Date.now()-t0)):0);
 });
 })();
 KZ_EOF_APP_JS
