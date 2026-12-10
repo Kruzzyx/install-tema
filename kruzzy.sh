@@ -262,6 +262,8 @@ input.mr{width:100%;height:28px;padding:0;margin:4px 0 12px;background:none;bord
 .arow button.chip{color:var(--text);font:inherit;cursor:pointer}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .nv button[hidden]{display:none}
+#kzspk{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:19;min-width:46px;height:42px;padding:0 12px;background:#0c0f19;border:1px solid var(--cy);color:var(--cy);font:700 13px 'Orbitron',sans-serif;cursor:pointer}
+#kzspk[hidden]{display:none}
 
 /* kz-v3 */
 .fd>svg{z-index:2;pointer-events:none}
@@ -299,6 +301,8 @@ img.mark{pointer-events:none}
 <body>
 <div class="bg"><video id="bgv" muted loop playsinline hidden></video><img id="bgi" alt="" hidden></div>
 <div class="shade"></div>
+<audio id="kzsnd" loop preload="auto"></audio>
+<button type="button" id="kzspk" aria-label="Suara" hidden></button>
 
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="mk" viewBox="0 0 64 64"><path d="M32 4 58 18v18L32 60 6 36V18z" fill="#0c0f19" stroke="#19f0ff" stroke-width="2.5"/><path d="M16 26h32l-6 10H22z" fill="#ff2b3d"/><path d="M26 41h12l-3 8h-6z" fill="#2d6bff"/><path d="M32 4v10M6 18l10 4M58 18l-10 4" stroke="#19f0ff" stroke-width="2"/></symbol></defs></svg>
 
@@ -723,17 +727,52 @@ function adTab(k){
 }
 
 /* ---------- tema ---------- */
-var TH={pal:0,mode:'none',url:'',dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
+var TH={pal:0,mode:'none',url:'',mus:'',dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
 var PAL=[['Cyber','#19f0ff','#2d6bff','#ff2b3d'],['Autobot','#4aa3ff','#1f5bff','#ff2b3d'],['Decepticon','#d58bff','#7c3aed','#ff2bd6'],['Energon','#4be3a0','#19f0ff','#ffd21f'],['Bumblebee','#ffd21f','#ff9f1c','#ff2b3d']];
-function play(v){var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){})})}
+function play(v){var p=v.play();if(p&&p.catch)p.catch(function(){})}
+/* suara pakai <audio> terpisah: tetap jalan saat pindah tab / aplikasi */
+var snd=$('kzsnd'),spk=$('kzspk'),off=false;
+try{off=localStorage.getItem('kz_mute')==='1'}catch(e){}
+function sndSrc(){return TH.mus||(TH.mode==='vid'&&TH.url)||TH.lgl||''}
+function sndBtn(){spk.hidden=!(TH.snd&&sndSrc());spk.textContent=snd.paused?'\u266A OFF':'\u266A ON'}
+function sndApply(){
+  var u=sndSrc();
+  snd.volume=TH.vol/100;
+  if(!TH.snd||!u){snd.pause();sndBtn();return}
+  if(snd.getAttribute('src')!==u)snd.src=u;
+  if(!off&&snd.paused)play(snd);
+  sndBtn();
+}
+/* browser baru mengizinkan suara setelah layar disentuh */
+function unlock(e){if(e.target===spk)return;if(TH.snd&&!off&&sndSrc()&&snd.paused)play(snd)}
+['pointerup','touchend','click','keydown'].forEach(function(n){document.addEventListener(n,unlock,true)});
+function setOff(v){off=v;try{localStorage.setItem('kz_mute',v?'1':'0')}catch(e){}if(v)snd.pause();else play(snd);sndBtn()}
+spk.onclick=function(){setOff(!snd.paused)};
+snd.onplay=snd.onpause=sndBtn;
+snd.onerror=function(){if(snd.getAttribute('src'))toast('Musik gagal diputar. Pakai link file langsung (.mp3/.mp4) https.')};
+$('bgv').onerror=function(){if(this.getAttribute('src'))toast('Video latar gagal. Pakai link file langsung .mp4/.webm https.')};
+$('bgi').onerror=function(){if(this.getAttribute('src'))toast('Gambar latar gagal. Pakai link file langsung https.')};
+if('mediaSession' in navigator){
+  try{
+    if(window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:'Pterodactyl Kruzzy',artist:'Musik panel'});
+    navigator.mediaSession.setActionHandler('play',function(){setOff(false)});
+    navigator.mediaSession.setActionHandler('pause',function(){setOff(true)});
+  }catch(e){}
+}
+/* video latar dijeda browser saat disembunyikan; lanjutkan saat kembali */
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)return;
+  [$('bgv'),$('lgv')].forEach(function(v){if(!v.hidden&&v.getAttribute('src'))play(v)});
+});
 function thApply(){
   var r=document.documentElement.style,p=PAL[TH.pal]||PAL[0],m=TH.url?TH.mode:'none',v=$('bgv'),im=$('bgi'),lv=$('lgv');
   r.setProperty('--cy',p[1]);r.setProperty('--blue',p[2]);r.setProperty('--red',p[3]);r.setProperty('--dim',m==='none'?0:TH.dim/100);r.setProperty('--ga',TH.ga/100);
   v.hidden=m!=='vid';im.hidden=m!=='img';
-  if(m==='vid'){if(v.getAttribute('src')!==TH.url)v.src=TH.url;v.muted=!TH.snd;v.volume=TH.vol/100;play(v)}else v.pause();
+  if(m==='vid'){if(v.getAttribute('src')!==TH.url)v.src=TH.url;v.muted=true;play(v)}else v.pause();
   if(m==='img'&&im.getAttribute('src')!==TH.url)im.src=TH.url;
   var h=$('lg').querySelector('h2'),t='PTERODACTYL '+String(TH.lgn).toUpperCase();h.textContent=t;h.setAttribute('data-t',t);
   if(TH.lgl){if(lv.getAttribute('src')!==TH.lgl)lv.src=TH.lgl;lv.hidden=false;play(lv)}else{lv.hidden=true;lv.pause()}
+  sndApply();
 }
 function seg(id,o,c){return '<div class="seg" id="'+id+'">'+o.map(function(x){return '<button type="button" data-v="'+x[0]+'"'+(x[0]===c?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div>'}
 function rg(id,l,v,a,b){return '<label for="'+id+'">'+l+': <span id="'+id+'v">'+v+'%</span></label><input class="mr" id="'+id+'" type="range" min="'+a+'" max="'+b+'" value="'+v+'">'}
@@ -741,11 +780,16 @@ function themeView(){
   var b=$('adm-body');
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
-  '<div class="panel"><h2>Suara video</h2><p>Browser bisa menahan suara sampai layar disentuh.</p>'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME VIDEO',TH.vol,0,100)+'</div>'+
+  '<div class="panel"><h2>Suara</h2><p>Bunyi setelah layar disentuh. Kosongkan link musik untuk memakai suara video latar.</p><label for="mus">LINK MUSIK (MP3/MP4)</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME',TH.vol,0,100)+'</div>'+
   '<div class="panel"><h2>Tampilan login</h2><label for="lgl">LINK VIDEO LATAR LOGIN</label><input class="fld" id="lgl" type="url" value="'+esc(TH.lgl)+'"><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
-  var keep=function(){TH.url=$('bgu').value.trim();TH.lgl=$('lgl').value.trim();TH.lgn=$('lgn').value.trim()||'Kruzzy'};
+  var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl=$('lgl').value.trim();TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
+  /* mode Gambar/Video dipilih otomatis dari akhiran link */
+  $('bgu').onchange=function(){var u=this.value.trim();
+    if(/\.(mp4|webm)(\?|#|$)/i.test(u))TH.mode='vid';else if(/\.(jpe?g|png|gif|webp)(\?|#|$)/i.test(u))TH.mode='img';
+    re()};
+  $('mus').onchange=re;
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
   [].forEach.call(b.querySelectorAll('#bgm button'),function(x){x.onclick=function(){TH.mode=x.getAttribute('data-v');re()}});
   [].forEach.call(b.querySelectorAll('#snd button'),function(x){x.onclick=function(){TH.snd=+x.getAttribute('data-v');re()}});
@@ -1049,10 +1093,12 @@ Route::post('/kruzzy/theme', function (Request $request) {
         'vol' => 'required|integer|between:0,100',
         'lgl' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
         'lgn' => 'required|string|max:40',
+        'mus' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
     ]);
     // Laravel mengubah string kosong menjadi null.
     $data['url'] ??= '';
     $data['lgl'] ??= '';
+    $data['mus'] ??= '';
     file_put_contents(storage_path('app/kruzzy-theme.json'), json_encode($data), LOCK_EX);
 
     return response()->json(['ok' => true]);
