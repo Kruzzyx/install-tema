@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v5 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v7 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -7,16 +7,28 @@ P="${PANEL_DIR:-/var/www/pterodactyl}"
 W="$P/resources/views/templates/wrapper.blade.php"
 A="$P/resources/views/layouts/admin.blade.php"
 R="$P/routes/base.php"
-D="$P/public/themes/kruzzy"
+SIMPAN="$P/storage/kruzzy-folder"
+LAMA="$(cat "$SIMPAN" 2>/dev/null || echo kruzzy)"
+NAMA="${NAMA:-}"
+if [ "${1:-}" != "copot" ] && [ -z "$NAMA" ] && [ -t 0 ]; then
+  read -rp "Nama folder tema (tampil di link) [$LAMA]: " NAMA
+fi
+NAMA="${NAMA:-$LAMA}"
+[[ "$NAMA" =~ ^[a-z0-9][a-z0-9_-]{1,29}$ ]] && [ "$NAMA" != pterodactyl ] || { echo "Nama folder: huruf kecil/angka/-/_ (2-30), bukan 'pterodactyl'."; exit 1; }
+if [ "${1:-}" != "copot" ] && [ "$NAMA" != "$LAMA" ] && [ -e "$P/public/themes/$NAMA" ]; then echo "Folder themes/$NAMA sudah dipakai."; exit 1; fi
+D="$P/public/themes/$NAMA"
 REQ="require base_path('routes/kruzzy.php');"
 
 [ -f "$P/artisan" ] && [ -f "$W" ] && [ -f "$R" ] || { echo "Panel tidak ditemukan di $P"; exit 1; }
 
 bersihkan() {
-  sed -i '/themes\/kruzzy\//d' "$W"
-  [ -f "$A" ] && sed -i '/themes\/kruzzy\//d' "$A"
+  local n
+  for n in kruzzy "$LAMA" "$NAMA"; do
+    sed -i "/themes\/$n\//d" "$W"
+    if [ -f "$A" ]; then sed -i "/themes\/$n\//d" "$A"; fi
+  done
   sed -i '/routes\/kruzzy\.php/d' "$R"
-  rm -rf "$D"
+  rm -rf "$P/public/themes/$LAMA" "$D"
   rm -f "$P/routes/kruzzy.php"
 }
 segarkan() { (cd "$P" && php artisan route:clear && php artisan view:clear) >/dev/null; }
@@ -42,6 +54,7 @@ trap gagal ERR
 
 bersihkan
 mkdir -p "$D"
+echo "$NAMA" > "$SIMPAN"
 VER="$(date +%s)"
 cat > "$D/app.html" <<'KZ_EOF_APP_HTML'
 <!DOCTYPE html>
@@ -227,7 +240,7 @@ body.skel #db :is(.v,.g small,.note,#mini){color:transparent!important;backgroun
 .tbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#0a0e18;border:1px solid var(--line);border-bottom:0;font-size:13px;color:var(--mut)}
 .tbar i{width:9px;height:9px;border-radius:50%;background:var(--red)}.tbar i:nth-child(2){background:var(--yl)}.tbar i:nth-child(3){background:var(--cy)}.tbar span{margin-left:6px}
 .live{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#44506b}.live.on{background:#4be3a0;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.25}}
-#sterm{height:320px}#sterm::after{content:"\258C";color:var(--cy);animation:blink 1s steps(1) infinite}
+#sterm{height:62vh;min-height:420px}#sterm::after{content:"\258C";color:var(--cy);animation:blink 1s steps(1) infinite}
 .cht{position:relative;margin-top:12px;padding:12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue)}
 .cht h3{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:2px}.cht span{position:absolute;right:12px;top:12px;font-family:'Orbitron',sans-serif;font-size:13px;color:var(--cy)}
 .cht svg{display:block;width:100%;height:80px;margin-top:8px}
@@ -290,7 +303,7 @@ img.mark{pointer-events:none}
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="mk" viewBox="0 0 64 64"><path d="M32 4 58 18v18L32 60 6 36V18z" fill="#0c0f19" stroke="#19f0ff" stroke-width="2.5"/><path d="M16 26h32l-6 10H22z" fill="#ff2b3d"/><path d="M26 41h12l-3 8h-6z" fill="#2d6bff"/><path d="M32 4v10M6 18l10 4M58 18l-10 4" stroke="#19f0ff" stroke-width="2"/></symbol></defs></svg>
 
 <nav class="nv" id="nv" aria-label="Menu utama" hidden>
-  <svg class="mark"><use href="#mk"/></svg><b class="o">KRUZZY</b>
+  <svg class="mark"><use href="#mk"/></svg><b class="o"></b>
   <button type="button" id="n-cari" aria-label="Cari" title="Cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   <button type="button" id="n-server" aria-label="Server" title="Server"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
   <button type="button" id="n-admin" aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
@@ -467,14 +480,14 @@ function render(){
   if(route==='login'){location.hash='#/';return}
   if(route==='server'&&p[1]){openServer(p[1])}
   else if(route==='account'){section('ac');acTab(0);loadAccount()}
-  else if(route==='admin'&&me.root_admin){section('ad');adTab('home')}
+  else if(route==='admin'&&me.root_admin){if(p[1]==='theme'){section('ad');adTab('theme')}else location.replace('/admin')}
   else{section('db');$('q').hidden=route!=='search';$('q').value='';loadDash().then(function(){if(route==='search')$('q').focus()})}
 }
 window.addEventListener('hashchange',render);
 
 /* ---------- login ---------- */
 function shake(t){$('msg').textContent=t;var c=document.querySelector('#lg .cut');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
-function loggedIn(){sessionStorage.setItem('kz_login','1');location.replace(location.pathname+'#/');location.reload()}
+function loggedIn(){sessionStorage.removeItem('kz_seen');sessionStorage.setItem('kz_login','1');location.replace(location.pathname+'#/');location.reload()}
 var capTok='',capId=null,capT;
 function capGagal(t){clearTimeout(capT);$('go').disabled=false;shake(t)}
 function captcha(){
@@ -631,7 +644,9 @@ function connect(id,gen,wait){
       else if(d.event==='jwt error')addLn('Sesi konsol bermasalah: '+a,'e');
     };
     s.onclose=function(){if(gen!==wsGen)return;$('live').className='live';addLn('Koneksi konsol terputus, mencoba lagi...','w');setTimeout(function(){if(gen===wsGen)connect(id,gen,Math.min(wait*2,30000))},wait)};
-  }).catch(function(e){if(gen===wsGen)addLn(e.message,'e')});
+  }).catch(function(e){if(gen!==wsGen)return;$('sterm').innerHTML='';
+    if(e.status===429){addLn('Terlalu banyak permintaan, mencoba lagi 30 detik...','w');setTimeout(function(){if(gen===wsGen)connect(id,gen,wait)},30000)}
+    else addLn(e.message,'e')});
 }
 function openServer(id){
   section('sc');var gen=wsGen;
@@ -740,15 +755,15 @@ function themeView(){
 
 /* ---------- menu & mulai ---------- */
 $('n-cari').onclick=function(){go('#/search')};$('n-server').onclick=function(){go('#/')};
-$('n-admin').onclick=function(){go('#/admin')};$('n-akun').onclick=function(){go('#/account')};
+$('n-admin').onclick=function(){location.href='/admin'};$('n-akun').onclick=function(){go('#/account')};
 $('n-out').onclick=function(){raw('POST','/auth/logout',{}).catch(function(){}).then(function(){me=null;location.replace(location.pathname+'#/login');location.reload()})};
 [].forEach.call(document.querySelectorAll('svg.mark'),function(s){var i=new Image();i.className='mark';i.alt='';i.onload=function(){s.style.display='none';s.parentNode.insertBefore(i,s)};i.src=LOGO});
-var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=true;
+var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=!sessionStorage.getItem('kz_seen');
 var ld=setInterval(function(){var p=Math.min(99,Math.round((Date.now()-t0)/24));$('lt').textContent=steps[Math.min(3,Math.floor(p/34))]+' '+p+'%'},60);
-if(first)$('ld').classList.add('run');
+if(first)$('ld').classList.add('run');else $('ld').classList.remove('on');
 raw('GET','/sanctum/csrf-cookie').catch(function(){}).then(function(){
   return Promise.all([
-    raw('GET','/kruzzy/boot').then(function(j){boot=j;Object.assign(TH,j.theme||{});thApply()}).catch(function(){}),
+    raw('GET','/kruzzy/boot').then(function(j){boot=j;Object.assign(TH,j.theme||{});thApply();if(j.name){document.querySelector('#nv b').textContent=j.name.toUpperCase();document.title=j.name}}).catch(function(){}),
     raw('GET','/api/client/account').then(function(j){sessionStorage.removeItem('kz_login');me=j.attributes;me.root_admin=!!me.admin}).catch(function(e){me=null;if(sessionStorage.getItem('kz_login'))$('msg').textContent='Password diterima, tapi sesi gagal: '+e.message;sessionStorage.removeItem('kz_login')})
   ]);
 }).then(function(){
@@ -837,15 +852,30 @@ a[class*="GreyRowBox-sc"]:hover{border-color:var(--kz-cy)!important;background:#
 .bg-gray-600.shadow-lg{border:1px solid var(--kz-line);border-radius:0!important}
 input.bg-gray-900{border-bottom:2px solid var(--kz-blue)!important}
 input.bg-gray-900:focus{border-bottom-color:var(--kz-cy)!important}
+
+/* v7: tab dan halaman server */
+[class*="SubNavigation-sc"]{scrollbar-width:none;padding:8px 6px}
+[class*="SubNavigation-sc"]::-webkit-scrollbar{display:none}
+[class*="SubNavigation-sc"] a{margin:0 3px!important;padding:8px 16px!important;font-weight:700;background:var(--kz-deep);border:1px solid var(--kz-line);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+[class*="SubNavigation-sc"] a.active{color:#fff!important;border-color:var(--kz-cy);box-shadow:none!important;background:linear-gradient(90deg,rgba(45,107,255,.5),rgba(25,240,255,.2))}
+[class*="Button__ButtonStyle"]{background:linear-gradient(90deg,var(--kz-blue),#1a4fd0)!important;border:0!important;color:#fff!important;font-size:13px;transition:filter .2s,transform .15s}
+[class*="Button__ButtonStyle"]:active{transform:scale(.96)}
+[class*="Button__ButtonStyle"][color="red"],button[class*="bg-red"]{background:linear-gradient(90deg,var(--kz-red),#c4132a)!important}
+[class*="Button__ButtonStyle"][color="grey"]{background:#131b30!important;box-shadow:inset 0 0 0 1px var(--kz-cy)}
+[class*="file_row"],[class*="FileObjectRow"]{background:var(--kz-panel)!important;border-left:3px solid var(--kz-blue);border-radius:0!important;margin-bottom:6px}
+input[type=checkbox]{border-color:var(--kz-cy)!important;border-radius:0!important}
+[class*="Modal"] h2,[class*="TitledGreyBox"] p{color:var(--kz-cy)}
+code,pre{background:var(--kz-deep)!important;border-radius:0!important}
+[role=menu],[class*="DropdownMenu"]>div{background:var(--kz-panel)!important;color:var(--kz-text)!important;border:1px solid var(--kz-cy)}
 KZ_EOF_KRUZZY_CSS
 cat > "$D/admin.css" <<'KZ_EOF_ADMIN_CSS'
 /* warna halaman admin bawaan */
 body,.content-wrapper,.right-side{background:#06070c!important;color:#e6f4ff}
 .main-header .navbar,.main-header .logo{background:#0c0f19!important;border-bottom:1px solid #1c2640}
 .main-sidebar,.sidebar-menu>li.header,.treeview-menu{background:#080b14!important}
-.sidebar-menu>li.active>a,.sidebar-menu>li>a:hover{background:#10152a!important;border-left-color:#19f0ff!important;color:#19f0ff!important}
+.sidebar-menu>li.active>a,.sidebar-menu>li>a:hover{background:#10152a!important;border-left-color:var(--cy,#19f0ff)!important;color:var(--cy,#19f0ff)!important}
 .box,.info-box,.modal-content,.nav-tabs-custom,.nav-tabs-custom>.tab-content,.panel{background:#0c0f19!important;color:#e6f4ff;border-color:#1c2640!important}
-.box{border-top-color:#2d6bff!important;border-radius:0}
+.box{border-top-color:var(--blue,#2d6bff)!important;border-radius:0}
 .box-header,.box-footer,.modal-header,.modal-footer,.table>tbody>tr>td,.table>tbody>tr>th{background:transparent!important;color:#e6f4ff;border-color:#1c2640!important}
 .table-hover>tbody>tr:hover{background:#10152a}
 .form-control,.select2-selection{background:#080b14!important;color:#fff!important;border-color:#1c2640!important}
@@ -857,28 +887,38 @@ body,.content-wrapper,.right-side{background:#06070c!important;color:#e6f4ff}
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@500;600;700&display=swap');
 body{font-family:'Rajdhani',system-ui,sans-serif!important;font-size:15px}
 .content-wrapper{background:radial-gradient(ellipse at 50% 0,#1a1030,transparent 60%),#06070c!important}
-.main-header .logo{font-size:0!important}
-.main-header .logo::after{content:"KRUZZY";font:800 16px 'Orbitron',sans-serif;letter-spacing:3px;color:#e6f4ff}
+.main-header .logo span{font:800 16px 'Orbitron',sans-serif;letter-spacing:3px;color:#e6f4ff;text-transform:uppercase}
 .content-header>h1,.box-title{font-family:'Orbitron',sans-serif;letter-spacing:1px}
 .content-header>h1{font-size:20px}.content-header>h1>small{display:block;margin-top:6px;color:#7f93b8}
-.box-title{font-size:15px!important;color:#19f0ff}
-.breadcrumb{background:#0c0f19!important;border-left:3px solid #2d6bff;border-radius:0}
-.box,.nav-tabs-custom,.small-box,.info-box{border:1px solid #1c2640!important;border-left:3px solid #2d6bff!important;border-radius:0!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.box-title{font-size:15px!important;color:var(--cy,#19f0ff)}
+.breadcrumb{background:#0c0f19!important;border-left:3px solid var(--blue,#2d6bff);border-radius:0}
+.box,.nav-tabs-custom,.small-box,.info-box{border:1px solid #1c2640!important;border-left:3px solid var(--blue,#2d6bff)!important;border-radius:0!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .nav-tabs-custom>.nav-tabs>li>a{color:#7f93b8!important;background:transparent!important;border-color:transparent!important}
-.nav-tabs-custom>.nav-tabs>li.active{border-top-color:#19f0ff!important}.nav-tabs-custom>.nav-tabs>li.active>a{color:#fff!important}
+.nav-tabs-custom>.nav-tabs>li.active{border-top-color:var(--cy,#19f0ff)!important}.nav-tabs-custom>.nav-tabs>li.active>a{color:#fff!important}
 .btn{border-radius:0!important;border:0!important;font-weight:700;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);transition:filter .2s,transform .15s}
 .btn:hover{filter:brightness(1.2)}.btn:active{transform:scale(.96)}
-.btn-primary,.btn-success{background:linear-gradient(90deg,#2d6bff,#1a4fd0)!important;color:#fff!important}
-.btn-danger{background:linear-gradient(90deg,#ff2b3d,#c4132a)!important}
+.btn-primary,.btn-success{background:linear-gradient(90deg,var(--blue,#2d6bff),#1a4fd0)!important;color:#fff!important}
+.btn-danger{background:linear-gradient(90deg,var(--red,#ff2b3d),#c4132a)!important}
 .btn-default{background:#131b30!important;color:#e6f4ff!important}
-.btn-group>.btn.active{background:linear-gradient(90deg,#0fb9c9,#2d6bff)!important}
-.form-control{border-left:3px solid #2d6bff!important;border-radius:0!important;transition:box-shadow .2s}
-.form-control:focus{box-shadow:0 0 0 1px #19f0ff,0 0 16px rgba(25,240,255,.3)!important}
+.btn-group>.btn.active{background:linear-gradient(90deg,#0fb9c9,var(--blue,#2d6bff))!important}
+.form-control{border-left:3px solid var(--blue,#2d6bff)!important;border-radius:0!important;transition:box-shadow .2s}
+.form-control:focus{box-shadow:0 0 0 1px var(--cy,#19f0ff),0 0 16px rgba(25,240,255,.3)!important}
 .sidebar-menu>li>a{transition:padding .2s,color .2s,background .2s}.sidebar-menu>li>a:hover{padding-left:20px}
 @media (max-width:767px){.sidebar-open .content-wrapper,.sidebar-open .main-footer{transform:none!important}.sidebar-open .main-sidebar{box-shadow:12px 0 30px #000}}
 #kz-skel{position:fixed;left:0;right:0;bottom:0;top:100px;z-index:700;padding:18px;background:#06070c}
 #kz-skel i,.kz-sk{display:block;height:52px;margin-bottom:14px;background:linear-gradient(90deg,#0c0f19,#1f2a4a,#0c0f19);background-size:200% 100%;animation:kzsh 1.1s linear infinite}
 @keyframes kzsh{to{background-position:-200% 0}}
+/* v6: header dan latar seperti tampilan Kruzzy */
+.content-wrapper{background:radial-gradient(ellipse at 50% 0,#1a1030,transparent 55%),radial-gradient(ellipse at 80% 100%,#2a0710,transparent 50%),#06070c!important}
+.main-header .logo::before{content:"";display:inline-block;width:30px;height:30px;margin-right:8px;vertical-align:middle;background:url('https://apikruzzy.vercel.app/153d32.png') center/260% no-repeat}
+.sidebar-menu>li.header{color:#7f93b8!important;font-weight:700;letter-spacing:1px}
+.sidebar-menu>li>a{color:#e6f4ff;font-size:16px}
+@media (max-width:767px){
+.main-header{display:flex;background:#06070c;border-bottom:1px solid #1c2640}
+.main-header .logo{width:auto!important;float:none!important;border:0}
+.main-header .navbar{flex:1;width:auto!important;margin:0!important;border:0}
+.fixed .content-wrapper,.fixed .right-side,.fixed .main-sidebar{padding-top:50px!important}
+#kz-skel{top:50px}}
 KZ_EOF_ADMIN_CSS
 cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
 /* Kruzzy FX: Lenis (scroll halus), GSAP (masuk bertahap), Motion (sentuhan), skeleton */
@@ -917,6 +957,14 @@ cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
     new MutationObserver(function(){var now=!!list.querySelector('.sv-c');if(now&&!had)stagger('.sv-c');had=now}).observe(list,{childList:true});
     return;
   }
+  fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){
+    var PAL=[['#19f0ff','#2d6bff','#ff2b3d'],['#4aa3ff','#1f5bff','#ff2b3d'],['#d58bff','#7c3aed','#ff2bd6'],['#4be3a0','#19f0ff','#ffd21f'],['#ffd21f','#ff9f1c','#ff2b3d']];
+    var p=PAL[(j.theme||{}).pal]||PAL[0],st=document.documentElement.style;
+    st.setProperty('--cy',p[0]);st.setProperty('--blue',p[1]);st.setProperty('--red',p[2]);
+  }).catch(function(){});
+  var menu=document.querySelector('.sidebar-menu');
+  if(menu){var li=document.createElement('li');li.innerHTML='<a href="/themes/kruzzy/app.html#/admin/theme"><i class="fa fa-paint-brush"></i> <span>Theme</span></a>';
+    menu.insertBefore(li,menu.querySelectorAll('li.header')[1]||null)}
   if(window.gsap)enter();else load('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',enter);
   /* skeleton saat pindah halaman admin */
   function clear(){var k=document.getElementById('kz-skel');if(k)k.remove()}
@@ -943,6 +991,7 @@ Route::get('/kruzzy/boot', function (Request $request) {
 
     return response()->json([
         'sitekey' => config('recaptcha.website_key'),
+        'name' => config('app.name'),
         'recaptcha' => (bool) config('recaptcha.enabled', false),
         'theme' => is_file($file) ? json_decode(file_get_contents($file), true) : null,
         'admin' => (bool) ($user?->root_admin),
@@ -1011,6 +1060,7 @@ Route::post('/kruzzy/theme', function (Request $request) {
 KZ_EOF_ROUTES_PHP
 
 sed -i "s/__VER__/$VER/g" "$D/app.html"
+sed -i "s#themes/kruzzy#themes/$NAMA#g" "$D"/*
 chmod 755 "$D"; chmod 644 "$D"/* "$P/routes/kruzzy.php"
 chown -R --reference="$P/public" "$D"
 chown --reference="$R" "$P/routes/kruzzy.php"
@@ -1018,15 +1068,16 @@ php -l "$P/routes/kruzzy.php" >/dev/null
 
 # sambungkan ke panel
 sed -i "0,/^Route::/s##$REQ\nRoute::#" "$R"
-sed -i "s#<head>#<head>\n        <script src=\"/themes/kruzzy/redirect.js?v=$VER\"></script>#" "$W"
-sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/kruzzy/kruzzy.css?v=$VER\">\n    </head>#" "$W"
-[ -f "$A" ] && sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/kruzzy/admin.css?v=$VER\">\n    </head>#" "$A"
-[ -f "$A" ] && sed -i "s#</head>#    <script defer src=\"/themes/kruzzy/fx.js?v=$VER\"></script>\n    </head>#" "$A"
+sed -i "s#<head>#<head>\n        <script src=\"/themes/$NAMA/redirect.js?v=$VER\"></script>#" "$W"
+sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/$NAMA/kruzzy.css?v=$VER\">\n    </head>#" "$W"
+[ -f "$A" ] && sed -i "s#</head>#    <link rel=\"stylesheet\" href=\"/themes/$NAMA/admin.css?v=$VER\">\n    </head>#" "$A"
+[ -f "$A" ] && sed -i "s#</head>#    <script defer src=\"/themes/$NAMA/fx.js?v=$VER\"></script>\n    </head>#" "$A"
 
 grep -qF "$REQ" "$R"
-grep -q 'themes/kruzzy/redirect.js' "$W"
+grep -q "themes/$NAMA/redirect.js" "$W"
 php -l "$R" >/dev/null
 segarkan
 (cd "$P" && php artisan route:list) | grep 'kruzzy/boot' >/dev/null
 trap - ERR
+echo "Link: /themes/$NAMA/app.html"
 echo "Tema terpasang. Buka panel lalu muat ulang halamannya."
