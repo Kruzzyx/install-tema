@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v10 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v11 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -788,7 +788,7 @@ function adTab(k){
 }
 
 /* ---------- tema ---------- */
-var TH={pal:0,mode:'none',url:'',dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
+var TH={pal:0,mode:'none',url:'',mus:'',dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
 var PAL=[['Cyber','#19f0ff','#2d6bff','#ff2b3d'],['Autobot','#4aa3ff','#1f5bff','#ff2b3d'],['Decepticon','#d58bff','#7c3aed','#ff2bd6'],['Energon','#4be3a0','#19f0ff','#ffd21f'],['Bumblebee','#ffd21f','#ff9f1c','#ff2b3d']];
 function play(v){var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){})})}
 function thApply(){
@@ -807,10 +807,10 @@ function themeView(){
   var b=$('adm-body');
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
-  '<div class="panel"><h2>Musik</h2><p>Dipakai jika tidak ada musik.mp3. Browser menahan suara sampai layar disentuh.</p>'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME VIDEO',TH.vol,0,100)+'</div>'+
+  '<div class="panel"><h2>Musik</h2><p>Kalau link diisi, suara video diganti musik ini. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
   '<div class="panel"><h2>Tampilan login</h2><label for="lgl">LINK VIDEO LATAR LOGIN</label><input class="fld" id="lgl" type="url" value="'+esc(TH.lgl)+'"><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
-  var keep=function(){TH.url=$('bgu').value.trim();TH.lgl=$('lgl').value.trim();TH.lgn=$('lgn').value.trim()||'Kruzzy'};
+  var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl=$('lgl').value.trim();TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
   [].forEach.call(b.querySelectorAll('#bgm button'),function(x){x.onclick=function(){TH.mode=x.getAttribute('data-v');re()}});
@@ -949,6 +949,18 @@ div[class*="grid-cols-10"] a,div[class*="grid-cols-10"] strong{color:var(--kz-cy
 /* di dalam shell: latar milik shell yang terlihat */
 html.kz-framed,html.kz-framed body{background:transparent!important}
 html.kz-framed body::before,html.kz-framed body::after{display:none}
+
+/* navbar seragam dengan tampilan Kruzzy */
+html.kz-menu div:has(>div>#logo){display:none!important}
+#kz-nav{display:flex;align-items:center;gap:2px;padding:6px 8px 6px 14px;background:rgba(6,7,12,.94);border-bottom:1px solid var(--kz-line)}
+#kz-nav img{width:30px;height:30px;object-fit:contain;transform:scale(1.6);margin-right:12px}
+#kz-nav b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:800 15px 'Orbitron',sans-serif;letter-spacing:2px;color:#e6f4ff}
+#kz-nav a,#kz-nav button{flex:none;width:44px;height:42px;display:grid;place-items:center;color:var(--kz-mut);background:none;border:0;cursor:pointer}
+#kz-nav a:hover,#kz-nav button:hover{color:var(--kz-cy)}
+#kz-nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:380px){#kz-nav b{font-size:0}#kz-nav a,#kz-nav button{width:40px}}
+/* hilangkan garis scroll abu-abu mendatar */
+::-webkit-scrollbar:horizontal{height:0!important;display:none!important}
 KZ_EOF_KRUZZY_CSS
 cat > "$D/admin.css" <<'KZ_EOF_ADMIN_CSS'
 /* warna halaman admin bawaan */
@@ -1107,12 +1119,30 @@ cat > "$D/frame.js" <<'KZ_EOF_FRAME'
     if(window.MediaMetadata&&navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:location.hostname,artwork:[{src:url,sizes:'192x192',type:'image/png'}]});
   }
   boot.then(function(j){icon(j.name)}).catch(function(){});
+  function menu(){
+    boot.then(function(j){
+      var A='/themes/kruzzy/app.html',n=document.createElement('nav');n.id='kz-nav';
+      function ic(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}
+      function link(h,l,d){return '<a href="'+h+'" aria-label="'+l+'" title="'+l+'">'+ic(d)+'</a>'}
+      n.innerHTML='<img src="https://apikruzzy.vercel.app/153d32.png" alt=""><b></b>'+link(A+'#/search','Cari','M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4')+link(A+'#/','Server','M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5')+(j.admin?link('/admin','Admin','M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'):'')+link(A+'#/account','Akun','M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.6-7 8-7s8 3 8 7')+'<button type="button" aria-label="Logout" title="Logout">'+ic('M14 4H5v16h9M10 12h11M17 8l4 4-4 4')+'</button>';
+      n.querySelector('b').textContent=String(j.name||'Pterodactyl').toUpperCase();
+      n.querySelector('button').onclick=function(){
+        var m=document.cookie.match('(?:^|; )XSRF-TOKEN=([^;]*)');
+        fetch('/auth/logout',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':m?decodeURIComponent(m[1]):''}}).catch(function(){}).then(function(){location.replace(A+'#/login')});
+      };
+      document.body.insertBefore(n,document.body.firstChild);
+      doc.classList.add('kz-menu');
+      var P=[['#19f0ff','#2d6bff','#ff2b3d'],['#4aa3ff','#1f5bff','#ff2b3d'],['#d58bff','#7c3aed','#ff2bd6'],['#4be3a0','#19f0ff','#ffd21f'],['#ffd21f','#ff9f1c','#ff2b3d']][(j.theme||{}).pal]||['#19f0ff','#2d6bff','#ff2b3d'];
+      ['--kz-cy','--kz-blue','--kz-red'].forEach(function(k,i){doc.style.setProperty(k,P[i])});
+    }).catch(function(){});
+  }
   if(/\/shell\.html$/.test(location.pathname))return;
 
   if(window!==window.parent){
     doc.classList.add('kz-framed');
     ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(){try{parent.kzGesture()}catch(e){}},true)});
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener'}},true);
+    if(!/^\/(admin|auth|themes)(\/|$)/.test(location.pathname))ready(menu);
     return;
   }
   var no=0;try{no=+sessionStorage.getItem('kz_noframe')||0}catch(e){}
@@ -1166,19 +1196,18 @@ KZ_EOF_SHELL
 cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
 (function(){
   var $=function(i){return document.getElementById(i)},f=$('f'),a=$('a'),btn=$('m'),v=$('bgv'),im=$('bgi');
-  var MP3='/themes/kruzzy/musik.mp3',TH={mode:'none',url:'',dim:45,snd:0,vol:60},useVid=false,last='';
+  var MP3='/themes/kruzzy/musik.mp3',TH={mode:'none',url:'',mus:'',dim:45,snd:1,vol:60},bad={},last='';
   var pref=null;try{pref=localStorage.getItem('kz_music')}catch(e){}
-  function want(){return pref?pref==='on':(!useVid||!!+TH.snd)}
+  function want(){return pref?pref==='on':!!+TH.snd}
   function label(){btn.textContent=a.paused?'♪ OFF':'♪ ON'}
   function play(){if(want()&&a.paused&&a.getAttribute('src'))a.play().catch(function(){})}
   window.kzGesture=play;
   a.onplay=a.onpause=label;
-  a.onerror=function(){
-    if(!useVid){useVid=true;source()}else btn.hidden=true;
-  };
+  a.onerror=function(){var u=a.getAttribute('src');if(u){bad[u]=1;source()}};
+  /* urutan: link musik, lalu suara video latar (musik.mp3 hanya jika latar bukan video) */
   function source(){
-    var src=useVid?(TH.mode==='vid'?TH.url:''):MP3;
-    if(!src){a.removeAttribute('src');btn.hidden=true;return}
+    var src=[TH.mus,TH.mode==='vid'&&TH.url?TH.url:MP3].filter(function(u){return u&&!bad[u]})[0];
+    if(!src){a.removeAttribute('src');a.load();btn.hidden=true;return}
     btn.hidden=false;
     if(a.getAttribute('src')!==src){a.src=src;play()}
   }
@@ -1194,7 +1223,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     v.hidden=m!=='vid';im.hidden=m!=='img';$('dim').style.opacity=m==='none'?0:TH.dim/100;
     if(m==='vid'){if(v.getAttribute('src')!==TH.url)v.src=TH.url;v.muted=true;v.play().catch(function(){})}else v.pause();
     if(m==='img'&&im.getAttribute('src')!==TH.url)im.src=TH.url;
-    a.volume=TH.vol/100;source();
+    bad={};a.volume=TH.vol/100;source();
   };
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!v.hidden)v.play().catch(function(){})});
   if('mediaSession' in navigator){
@@ -1218,8 +1247,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     f.src=first;f.onload=sync;setInterval(sync,500);
   }).catch(function(){f.src=first;f.onload=sync;setInterval(sync,500)});
   window.addEventListener('hashchange',function(){var p=wanted();if(p!==last)f.src=p});
-  source();
-  fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){window.kzTheme(j.theme)}).catch(function(){});
+  fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){window.kzTheme(j.theme)}).catch(function(){source()});
 })();
 KZ_EOF_SHELLJS
 MP3="$P/storage/kruzzy-musik.mp3"
@@ -1290,6 +1318,7 @@ Route::post('/kruzzy/theme', function (Request $request) {
         'pal' => 'required|integer|between:0,4',
         'mode' => 'required|in:none,img,vid',
         'url' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
+        'mus' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
         'dim' => 'required|integer|between:0,85',
         'ga' => 'required|integer|between:40,100',
         'snd' => 'required|integer|between:0,1',
@@ -1300,6 +1329,7 @@ Route::post('/kruzzy/theme', function (Request $request) {
     // Laravel mengubah string kosong menjadi null.
     $data['url'] ??= '';
     $data['lgl'] ??= '';
+    $data['mus'] ??= '';
     file_put_contents(storage_path('app/kruzzy-theme.json'), json_encode($data), LOCK_EX);
 
     return response()->json(['ok' => true]);
