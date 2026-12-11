@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v11 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v12 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -284,6 +284,12 @@ body.u #toad,body.u #t2,body.u .md{display:none}body.u .tabs{grid-template-colum
 .bg video,.bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #lgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.6)}
 .cut>.in,.panel,.arow{background-color:rgba(12,15,25,var(--ga,1))}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #080b14 inset!important;-webkit-text-fill-color:#fff!important}
+input[type=file].fld{padding:12px 14px}
+#lg .cut{background:var(--line);clip-path:none}
+#lg .cut>.in{clip-path:none;border-left:3px solid var(--blue)}
+#lg input{clip-path:none}
+#lg .btn{background:linear-gradient(90deg,var(--yl),var(--red));clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 input.mr{width:100%;height:28px;padding:0;margin:4px 0 12px;background:none;border:0;clip-path:none;accent-color:var(--cy)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:12px}
 .seg button{height:42px;border:1px solid var(--line);background:#080b14;color:var(--mut);font:inherit;font-weight:700;font-size:15px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
@@ -796,10 +802,10 @@ function thApply(){
   if(framed)try{parent.kzTheme(TH)}catch(e){}
   r.setProperty('--cy',p[1]);r.setProperty('--blue',p[2]);r.setProperty('--red',p[3]);r.setProperty('--dim',m==='none'?0:TH.dim/100);r.setProperty('--ga',TH.ga/100);
   v.hidden=m!=='vid';im.hidden=m!=='img';
-  if(m==='vid'){if(v.getAttribute('src')!==TH.url)v.src=TH.url;v.muted=!TH.snd;v.volume=TH.vol/100;play(v)}else v.pause();
+  if(m==='vid'){if(v.getAttribute('src')!==TH.url)v.src=TH.url;v.muted=true;play(v)}else v.pause();
   if(m==='img'&&im.getAttribute('src')!==TH.url)im.src=TH.url;
   var h=$('lg').querySelector('h2'),t='PTERODACTYL '+String(TH.lgn).toUpperCase();h.textContent=t;h.setAttribute('data-t',t);
-  if(TH.lgl){if(lv.getAttribute('src')!==TH.lgl)lv.src=TH.lgl;lv.hidden=false;play(lv)}else{lv.hidden=true;lv.pause()}
+  lv.hidden=true;
 }
 function seg(id,o,c){return '<div class="seg" id="'+id+'">'+o.map(function(x){return '<button type="button" data-v="'+x[0]+'"'+(x[0]===c?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div>'}
 function rg(id,l,v,a,b){return '<label for="'+id+'">'+l+': <span id="'+id+'v">'+v+'%</span></label><input class="mr" id="'+id+'" type="range" min="'+a+'" max="'+b+'" value="'+v+'">'}
@@ -807,16 +813,24 @@ function themeView(){
   var b=$('adm-body');
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
-  '<div class="panel"><h2>Musik</h2><p>Kalau link diisi, suara video diganti musik ini. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
-  '<div class="panel"><h2>Tampilan login</h2><label for="lgl">LINK VIDEO LATAR LOGIN</label><input class="fld" id="lgl" type="url" value="'+esc(TH.lgl)+'"><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
+  '<div class="panel"><h2>Musik</h2><p>Video latar selalu bisu. Isi link file audio, atau unggah dari HP. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'"><label for="mf">ATAU UNGGAH MP3 / MP4 (maks 30 MB)</label><input class="fld" id="mf" type="file" accept=".mp3,.mp4,.m4a,.ogg,audio/*,video/mp4">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
+  '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
-  var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl=$('lgl').value.trim();TH.lgn=$('lgn').value.trim()||'Kruzzy'};
+  var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
   [].forEach.call(b.querySelectorAll('#bgm button'),function(x){x.onclick=function(){TH.mode=x.getAttribute('data-v');re()}});
   [].forEach.call(b.querySelectorAll('#snd button'),function(x){x.onclick=function(){TH.snd=+x.getAttribute('data-v');re()}});
   [['bgd','dim'],['gaa','ga'],['vol','vol']].forEach(function(x){var e=$(x[0]);e.oninput=function(){TH[x[1]]=+e.value;$(x[0]+'v').textContent=e.value+'%';thApply()}});
-  $('thsave').onclick=function(){keep();thApply();raw('POST','/kruzzy/theme',TH).then(function(){toast('Tema disimpan untuk semua pengguna.')}).catch(fail)};
+  $('mf').onchange=function(){
+    var f=this.files[0];if(!f)return;
+    if(f.size>31457280){toast('File lebih dari 30 MB.');return}
+    var d=new FormData();d.append('lagu',f);toast('Mengunggah...');
+    fetch('/kruzzy/musik',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':cookie('XSRF-TOKEN')},body:d})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.message||(j.errors&&j.errors[0]&&j.errors[0].detail)||'Unggah gagal ('+r.status+')');return j})})
+    .then(function(j){$('mus').value=j.url;toast('Terunggah. Tekan Simpan untuk semua.')}).catch(fail);
+  };
+  $('thsave').onclick=function(){if(/youtu\.?be|spotify\.com|tiktok\.com/i.test($('mus').value)){toast('Link YouTube/Spotify/TikTok tidak bisa. Pakai file mp3/mp4.');return}keep();thApply();raw('POST','/kruzzy/theme',TH).then(function(){toast('Tema disimpan untuk semua pengguna.')}).catch(fail)};
 }
 
 /* ---------- menu & mulai ---------- */
@@ -1204,9 +1218,9 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   window.kzGesture=play;
   a.onplay=a.onpause=label;
   a.onerror=function(){var u=a.getAttribute('src');if(u){bad[u]=1;source()}};
-  /* urutan: link musik, lalu suara video latar (musik.mp3 hanya jika latar bukan video) */
+  /* video selalu bisu; suara hanya dari musik */
   function source(){
-    var src=[TH.mus,TH.mode==='vid'&&TH.url?TH.url:MP3].filter(function(u){return u&&!bad[u]})[0];
+    var src=[TH.mus,MP3].filter(function(u){return u&&!bad[u]})[0];
     if(!src){a.removeAttribute('src');a.load();btn.hidden=true;return}
     btn.hidden=false;
     if(a.getAttribute('src')!==src){a.src=src;play()}
@@ -1310,6 +1324,26 @@ Route::get('/kruzzy/stats', function (Request $request) {
         'version' => config('app.version'),
     ]);
 });
+
+Route::post('/kruzzy/musik', function (Request $request) {
+    abort_unless((bool) $request->user()?->root_admin, 403);
+    $request->validate(['lagu' => 'required|file|max:30720|mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,video/mp4,video/webm,audio/webm']);
+
+    $file = $request->file('lagu');
+    $ext = strtolower($file->getClientOriginalExtension());
+    abort_unless(in_array($ext, ['mp3', 'mp4', 'm4a', 'ogg', 'webm'], true), 422);
+    $name = 'lagu' . time() . '.' . $ext;
+    $file->move(storage_path('app/kruzzy-musik'), $name);
+
+    return response()->json(['url' => url('/kruzzy/lagu/' . $name)]);
+});
+
+Route::get('/kruzzy/lagu/{name}', function (string $name) {
+    $path = storage_path('app/kruzzy-musik/' . $name);
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path);
+})->where('name', 'lagu[0-9]+\.(mp3|mp4|m4a|ogg|webm)')->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
 
 Route::post('/kruzzy/theme', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
