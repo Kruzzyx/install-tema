@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.1 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -428,6 +428,35 @@ html.glass-auth #app form::before { display: none !important; }
   .box-header > .box-tools form { flex: 1 1 100%; margin: 0; }
   .box-header > .box-tools .input-group { width: 100% !important; }
 }
+
+/* ---------- Form login v4.1 ---------- */
+html.glass-auth #app form { display: block !important; }
+html.glass-auth #app form > div { width: 100% !important; box-sizing: border-box; padding: 30px 22px 22px !important; }
+/* gambar dino bawaan (header buatan tema bukan <div>, jadi tidak ikut) */
+html.glass-auth #app form > div > div:first-child:not(:only-child) { display: none !important; }
+html.glass-auth #app form > div > div:nth-of-type(1):not(:only-of-type) { display: none !important; }
+html.glass-login #app h2 { display: none !important; }
+.g-head { display: block; text-align: center; margin: 0 0 22px; }
+.g-head .g-avatar { width: 104px; height: 104px; margin: 0 auto 18px; padding: 3px; box-sizing: border-box; border-radius: 28px; }
+.g-head .g-avatar > * { border-radius: 25px; }
+.g-hello { display: block; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--g-mute); }
+.g-name { display: block; margin-top: 6px; font-size: 24px; line-height: 1.2; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+html.glass-auth #app input[name="username"], html.glass-auth #app input[name="email"] {
+  padding-left: 44px !important; background-repeat: no-repeat !important; background-position: 14px center !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E") !important;
+}
+html.glass-auth #app input[name="password"] {
+  padding-left: 44px !important; padding-right: 48px !important; background-repeat: no-repeat !important; background-position: 14px center !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") !important;
+}
+html.glass-auth #app .g-eye {
+  position: absolute; right: 4px; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; opacity: .6;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center no-repeat;
+}
+html.glass-auth #app .g-eye.on { opacity: 1; }
+.grecaptcha-badge { visibility: hidden !important; }
+.g-legal { display: block; margin-top: 18px; text-align: center; font-size: 11px; color: var(--g-mute); }
+html.glass-auth #app .g-legal a { text-decoration: underline; }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -634,20 +663,59 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     for (var i = 0; i < n.length; i++) n[i].setAttribute('data-lenis-prevent', '');
   }
 
-  /* ---------- Gambar di form login ---------- */
+  /* ---------- Susunan form login ---------- */
   function loginAvatar() {
-    if (!C.login_show || !root.classList.contains('glass-auth')) return;
+    if (!root.classList.contains('glass-auth')) return;
     var form = document.querySelector('#app form');
-    if (!form || form.querySelector('.g-avatar')) return;
-    var src = C.login_media || '/assets/svgs/pterodactyl.svg';
-    var box = h('figure', '', 'g-avatar'), el = h(/\.(mp4|webm)$/i.test(src) ? 'video' : 'img');
-    if (el.tagName === 'VIDEO') {
-      el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
-      el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
-    } else { el.alt = ''; }
-    el.src = src;
-    box.appendChild(el);
-    form.insertBefore(box, form.firstChild);
+    var card = form && form.querySelector(':scope > div');
+    if (!card) return;
+    var isLogin = /^\/auth\/login/.test(location.pathname);
+    root.classList.toggle('glass-login', isLogin);
+
+    if (!card.querySelector(':scope > .g-head')) {
+      var head = h('header', '', 'g-head');
+      if (C.login_show) {
+        var src = C.login_media || '/assets/svgs/pterodactyl.svg';
+        var box = h('div', '', 'g-avatar'), el = h(/\.(mp4|webm)$/i.test(src) ? 'video' : 'img');
+        if (el.tagName === 'VIDEO') {
+          el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+          el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+        } else { el.alt = ''; }
+        el.src = src;
+        box.appendChild(el);
+        head.appendChild(box);
+      }
+      if (isLogin) {
+        var small = h('span', '', 'g-hello'), name = h('strong', '', 'g-name');
+        small.textContent = 'Selamat datang di';
+        name.textContent = (window.SiteConfiguration && window.SiteConfiguration.name) || 'Panel';
+        head.appendChild(small); head.appendChild(name);
+      }
+      card.insertBefore(head, card.firstChild);
+    }
+
+    var pw = card.querySelector('input[type="password"]');
+    if (pw && !pw.hasAttribute('data-eye')) {
+      pw.setAttribute('data-eye', '');
+      var eye = h('button', '', 'g-eye');
+      eye.type = 'button';
+      eye.setAttribute('aria-label', 'Lihat password');
+      pw.parentNode.style.position = 'relative';
+      pw.insertAdjacentElement('afterend', eye);
+      eye.style.top = (pw.offsetTop + (pw.offsetHeight - 40) / 2) + 'px';
+      eye.addEventListener('click', function () {
+        var show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        eye.classList.toggle('on', show);
+      });
+    }
+
+    /* Badge reCAPTCHA disembunyikan; Google mewajibkan keterangan ini sebagai gantinya */
+    var rc = window.SiteConfiguration && window.SiteConfiguration.recaptcha;
+    if (rc && rc.enabled && !card.querySelector(':scope > .g-legal')) {
+      card.appendChild(h('footer', '', 'g-legal',
+        'Dilindungi reCAPTCHA · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Ketentuan</a>'));
+    }
   }
 
   /* ---------- Menu admin ---------- */
@@ -693,7 +761,10 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     }).observe(document.body, { childList: true, subtree: true });
   }
 
-  function authClass() { root.classList.toggle('glass-auth', !isAdmin && /^\/auth\//.test(location.pathname)); }
+  function authClass() {
+    root.classList.toggle('glass-auth', !isAdmin && /^\/auth\//.test(location.pathname));
+    if (!/^\/auth\/login/.test(location.pathname)) root.classList.remove('glass-login');
+  }
   function afterRoute() {
     authClass();
     safe(function () { scan([document.getElementById('app') || document.body]); });
