@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v3 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v3.1 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -77,8 +77,8 @@ cat > "$PUB/glass.css" <<'__GLASS_CSS__'
   --g-r: 16px;
   --g-bgc: #0b0d22;
   --g-grain: .09;
-  --g-fill: rgba(255,255,255,var(--g-a));
-  --g-fill2: rgba(255,255,255,calc(var(--g-a) + .06));
+  --g-fill: rgba(16,18,38,.62);
+  --g-fill2: rgba(34,37,70,.72);
   --g-line: rgba(255,255,255,.16);
   --g-text: #eef1ff;
   --g-mute: #aab1d4;
@@ -102,7 +102,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: hidden; }
 
 /* ---------- Latar belakang ---------- */
-#glass-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--g-bgc); pointer-events: none; }
+#glass-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; overflow: hidden; background: var(--g-bgc); pointer-events: none; }
 #glass-bg .glass-layer { position: absolute; inset: 0; }
 #glass-bg video, #glass-bg .g-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
 #glass-bg .g-blob { position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; opacity: .75; will-change: transform; }
@@ -110,14 +110,9 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- Grain ---------- */
 #glass-grain {
-  position: fixed; inset: -50%; z-index: 2147482000; pointer-events: none;
-  opacity: var(--g-grain); mix-blend-mode: overlay;
+  position: fixed; inset: 0; z-index: 2147482000; pointer-events: none;
+  opacity: calc(var(--g-grain) * .5); mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: g-grain 1s steps(6) infinite;
-}
-@keyframes g-grain {
-  0% { transform: translate(0,0); } 20% { transform: translate(-3%,2%); } 40% { transform: translate(2%,-3%); }
-  60% { transform: translate(-2%,-1%); } 80% { transform: translate(3%,3%); } 100% { transform: translate(0,0); }
 }
 
 /* ---------- Permukaan kaca (diberi tanda oleh glass.js) ---------- */
@@ -130,7 +125,7 @@ html.lenis, html.lenis body { height: auto; }
   box-shadow: var(--g-shadow) !important;
 }
 [data-glass="outer"] { border-radius: var(--g-r) !important; }
-[data-glass="bar"] { border-width: 0 0 1px 0 !important; border-radius: 0 !important; background-color: rgba(10,12,30,.5) !important; }
+[data-glass="bar"] { border-width: 0 0 1px 0 !important; border-radius: 0 !important; background-color: rgba(10,12,30,.72) !important; }
 [data-glass="inner"] { background-color: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.1) !important; }
 [data-glass="bare"] { background-color: transparent !important; box-shadow: none !important; }
 [data-glass="mask"] { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background-color: rgba(5,6,18,.55) !important; }
@@ -271,30 +266,10 @@ code, pre { background: rgba(0,0,0,.3) !important; color: var(--g-accent) !impor
    v3 – penyamaan dengan preview + selector cadangan
    ============================================================ */
 
-/* Cadangan: kelas Tailwind bawaan panel (jika dipakai langsung di className) */
-.bg-neutral-900:not([data-glass]), .bg-neutral-800:not([data-glass]),
-.bg-neutral-700:not([data-glass]), .bg-neutral-600:not([data-glass]) {
-  background-color: var(--g-fill) !important;
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(150%);
-  backdrop-filter: blur(var(--g-blur)) saturate(150%);
-}
-.bg-neutral-900:not([data-glass]) { background-color: rgba(10,12,30,.5) !important; }
-.text-neutral-100, .text-neutral-200 { color: var(--g-text) !important; }
-.text-neutral-300, .text-neutral-400, .text-neutral-500 { color: var(--g-mute) !important; }
-
-/* Navigasi atas & sub-navigasi: tab seperti di preview */
-[data-glass="bar"] { position: sticky; top: 0; z-index: 20; }
-[data-glass="bar"] a, [data-glass="bar"] button {
-  color: var(--g-mute) !important; border-radius: 10px !important; padding-left: 14px; padding-right: 14px;
-  transition: color .18s, background .18s, box-shadow .18s; box-shadow: none !important; border-bottom: 0 !important;
-}
-[data-glass="bar"] a:hover, [data-glass="bar"] button:hover {
-  color: var(--g-text) !important; background: rgba(255,255,255,.08) !important;
-}
-[data-glass="bar"] a.active, [data-glass="bar"] a[aria-current="page"] {
-  color: var(--g-text) !important; background: rgba(255,255,255,.12) !important;
-  box-shadow: inset 0 -2px var(--g-accent) !important;
-}
+/* Navigasi atas & sub-navigasi */
+[data-glass="bar"] a, [data-glass="bar"] button { transition: color .18s, background-color .18s; }
+[data-glass="bar"] a:hover, [data-glass="bar"] button:hover { color: var(--g-text) !important; background-color: rgba(255,255,255,.06) !important; }
+[data-glass="bar"] a.active, [data-glass="bar"] a[aria-current="page"] { color: #fff !important; box-shadow: inset 0 -2px var(--g-accent) !important; }
 
 /* ---------- Halaman login / lupa password ---------- */
 html.glass-auth #app form { width: 100%; max-width: 420px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
@@ -349,13 +324,35 @@ html.glass-auth #app a, html.glass-auth #app p { color: var(--g-mute) !important
 /* Vignette halus agar latar tidak datar */
 #glass-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 90% at 50% 0%, transparent 55%, rgba(0,0,0,.35) 100%); }
+
+/* ============================================================
+   v3.1 - perbaikan
+   ============================================================ */
+/* html/body tidak boleh punya efek, kalau ada, latar & elemen fixed jadi kepotong */
+html body { min-height: 100vh; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important; transform: none !important; }
+
+/* Baris (daftar server, file, dll): tanpa blur supaya menu dropdown tidak tertimpa */
+[data-glass="row"] {
+  background-color: var(--g-fill) !important; border: 1px solid var(--g-line) !important;
+  border-radius: var(--g-r) !important; transition: background-color .18s, border-color .18s;
+}
+[data-glass="row"]:hover { background-color: var(--g-fill2) !important; border-color: color-mix(in srgb, var(--g-accent) 55%, transparent) !important; }
+#app .status-bar { top: 12px; bottom: 12px; right: 10px; height: auto; margin: 0; width: 4px; border-radius: 4px; opacity: .9; }
+
+#app { text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+#app button, #app input, #app textarea { text-shadow: none; }
+#app p.text-center, #app p[class] { color: #c9cde6; }
+
+/* Login di tengah layar */
+html.glass-auth #app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+html.glass-auth #app > * { width: 100%; }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
 cat > "$PUB/glass.js" <<'__GLASS_JS__'
 /* ============================================================
    Glass Theme v2 untuk Pterodactyl 1.x  (JS)
-   Butuh: GSAP, Lenis, Motion (dimuat dari CDN). Tanpa library
+   Butuh: GSAP, Lenis (dimuat dari CDN). Tanpa library
    pun tema tetap jalan, hanya animasinya sederhana.
    ============================================================ */
 (function () {
@@ -372,7 +369,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   for (var k in U) if (Object.prototype.hasOwnProperty.call(U, k)) C[k] = U[k];
 
   var root = document.documentElement;
-  var G = window.gsap, M = window.Motion;
+  var G = window.gsap;
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var isAdmin = /^\/admin(\/|$)/.test(location.pathname);
   var seen = new WeakSet(), animated = new WeakSet();
@@ -442,8 +439,8 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     var dim = h('div', 'glass-dim');
     dim.style.background = 'rgba(5,6,18,' + C.bg_dim + ')';
     wrap.appendChild(dim);
-    document.body.insertBefore(wrap, document.body.firstChild);
-    document.body.appendChild(h('div', 'glass-grain'));
+    document.documentElement.appendChild(wrap);
+    document.documentElement.appendChild(h('div', 'glass-grain'));
   }
 
     /* ---------- Pemindai: tandai permukaan gelap sebagai "kaca" ---------- */
@@ -458,7 +455,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   function ancestorGlass(el, map) {
     for (var p = el.parentElement; p; p = p.parentElement) {
       var t = map.get(p) || p.getAttribute('data-glass');
-      if (t === 'outer' || t === 'bar') return true;
+      if (t === 'outer' || t === 'bar' || t === 'row') return true;
     }
     return false;
   }
@@ -492,7 +489,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       if (big) { decisions.set(el, 'bare'); order.push(el); return; }
       if (r.width < 110 || r.height < 34) return;
       if (r.top <= 2 && r.width >= vw * .95 && r.height <= 130) { decisions.set(el, 'bar'); order.push(el); return; }
-      decisions.set(el, ancestorGlass(el, decisions) ? 'inner' : 'outer');
+      decisions.set(el, ancestorGlass(el, decisions) ? 'inner' : (r.height < 90 ? 'row' : 'outer'));
       order.push(el);
     });
 
@@ -526,7 +523,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   /* ---------- Entrance (GSAP) ---------- */
   function entrance() {
     if (!G || reduce) return;
-    var q = isAdmin ? '.content .box, .content .small-box, .content .info-box' : '#app [data-glass="outer"]';
+    var q = isAdmin ? '.content .box, .content .small-box, .content .info-box' : '#app [data-glass="outer"], #app [data-glass="row"]';
     var t = [].slice.call(document.querySelectorAll(q)).filter(function (e) {
       return !animated.has(e) && e.getBoundingClientRect().top < innerHeight * 1.15;
     }).slice(0, 28);
@@ -552,23 +549,6 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   function markScrollables() {
     var n = document.querySelectorAll('.xterm,.ace_editor,.cm-editor,.ReactModal__Content,.modal,textarea');
     for (var i = 0; i < n.length; i++) n[i].setAttribute('data-lenis-prevent', '');
-  }
-
-  /* ---------- Micro-animation (Motion) ---------- */
-  function micro() {
-    if (!M || !M.animate || reduce) return;
-    var sel = 'button, .btn, a[data-glass], [data-bento-item]';
-    function find(e) { return e.target && e.target.closest ? e.target.closest(sel) : null; }
-    document.addEventListener('pointerover', function (e) {
-      var t = find(e); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
-      M.animate(t, { y: -2 }, { duration: .18 });
-    }, true);
-    document.addEventListener('pointerout', function (e) {
-      var t = find(e); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
-      M.animate(t, { y: 0, scale: 1 }, { duration: .22 });
-    }, true);
-    document.addEventListener('pointerdown', function (e) { var t = find(e); if (t) M.animate(t, { scale: .97 }, { duration: .1 }); }, true);
-    document.addEventListener('pointerup', function (e) { var t = find(e); if (t) M.animate(t, { scale: 1 }, { duration: .22 }); }, true);
   }
 
   /* ---------- Menu admin ---------- */
@@ -632,7 +612,6 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     safe(vars);
     safe(background);
     safe(lenis);
-    safe(micro);
     safe(observe);
     safe(patchHistory);
     safe(adminMenu);
@@ -908,7 +887,6 @@ cat > "$TMP/body.html" <<'__GLASS_BODY__'
 <!-- glass-theme -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/motion@10.18.0/dist/motion.js"></script>
 <script src="/themes/glass/glass.js?v={{ @filemtime(public_path('themes/glass/glass.js')) }}"></script>
 <!-- /glass-theme -->
 __GLASS_BODY__
