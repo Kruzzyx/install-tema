@@ -1277,11 +1277,20 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     navigator.mediaSession.setActionHandler('pause',function(){pref='off';stop=true;a.pause()});
   }
   function wanted(){var p='/';try{p=decodeURIComponent(location.hash.slice(1))||'/'}catch(e){}return /^\/(?![\/\\])/.test(p)&&p.indexOf('/themes/kruzzy/shell.html')!==0?p:'/'}
+  /* tampilkan alamat bersih (/, /auth/login, dst) tanpa shell.html */
+  function bersih(p){
+    var A='/themes/kruzzy/app.html';
+    if(p.indexOf(A)!==0)return p;
+    var h=p.slice(p.indexOf('#')<0?p.length:p.indexOf('#')+1)||'/';
+    if(h==='/login')return '/auth/login';
+    if(h==='/'||h==='/account'||/^\/server\/[A-Za-z0-9_-]+$/.test(h))return h;
+    return p;
+  }
   function sync(){
     try{
       var l=f.contentWindow.location;if(l.href==='about:blank')return;
       var p=l.pathname+l.search+l.hash;
-      if(p!==last){last=p;history.replaceState(null,'','#'+encodeURIComponent(p))}
+      if(p!==last){last=p;history.replaceState(null,'',bersih(p))}
       if(f.contentDocument.title)document.title=f.contentDocument.title;
     }catch(e){}
   }
@@ -1292,7 +1301,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     sessionStorage.removeItem('kz_noframe');
     f.src=first;f.onload=sync;setInterval(sync,500);
   }).catch(function(){f.src=first;f.onload=sync;setInterval(sync,500)});
-  window.addEventListener('hashchange',function(){var p=wanted();if(p!==last)f.src=p});
+  window.addEventListener('hashchange',function(){if(location.pathname.indexOf('/themes/kruzzy/shell.html')!==0)return;var p=wanted();if(p!==last)f.src=p});
   fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){window.kzTheme(j.theme)}).catch(function(){source()});
 })();
 KZ_EOF_SHELLJS
@@ -1474,5 +1483,5 @@ atur_frame DENY SAMEORIGIN
 frame_panel DENY SAMEORIGIN
 sleep 2
 cek_frame
-echo "Link: /themes/$NAMA/app.html"
+echo "Link: /  (alamat utama panel)"
 echo "Tema terpasang. Buka panel lalu muat ulang halamannya."
