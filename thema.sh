@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4.3 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.5 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -441,14 +441,6 @@ html.glass-login #app h2 { display: none !important; }
 .g-head .g-avatar > * { border-radius: 25px; }
 .g-hello { display: block; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--g-mute); }
 .g-name { display: block; margin-top: 6px; font-size: 24px; line-height: 1.2; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
-html.glass-auth #app input[name="username"], html.glass-auth #app input[name="email"] {
-  padding-left: 44px !important; background-repeat: no-repeat !important; background-position: 14px center !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E") !important;
-}
-html.glass-auth #app input[name="password"] {
-  padding-left: 44px !important; padding-right: 48px !important; background-repeat: no-repeat !important; background-position: 14px center !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") !important;
-}
 html.glass-auth #app .g-eye {
   position: absolute; right: 4px; width: 40px; height: 40px; padding: 0; border: 0; cursor: pointer; opacity: .6;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center no-repeat;
@@ -470,6 +462,34 @@ html.glass-auth #app .g-head { margin-bottom: clamp(10px, 2.6svh, 22px); }
 html.glass-auth #app .g-head .g-avatar { width: clamp(60px, 13svh, 104px); height: clamp(60px, 13svh, 104px); margin-bottom: clamp(8px, 2svh, 18px); }
 html.glass-auth #app .g-name { font-size: clamp(19px, 6vw, 25px); }
 html.glass-auth #app input:not([type="checkbox"]), html.glass-auth #app button[type="submit"] { min-height: clamp(40px, 6.4svh, 48px); }
+
+/* ---------- Login v4.4: judul, gambar, ikon, status tombol, pesan error ---------- */
+html.glass-auth #app .g-title { display: block; font-size: clamp(18px, 5.6vw, 23px); font-weight: 800; letter-spacing: .08em; color: #fff; text-transform: uppercase; }
+html.glass-auth #app .g-head .g-avatar { width: clamp(84px, 19svh, 148px); height: clamp(84px, 19svh, 148px); padding: 4px; border-radius: 34px; }
+html.glass-auth #app .g-head .g-avatar > * { border-radius: 30px; }
+html.glass-auth #app input[name="username"], html.glass-auth #app input[name="email"], html.glass-auth #app input[name="password"] { padding-left: 44px !important; }
+html.glass-auth #app input[name="password"] { padding-right: 48px !important; }
+.g-ico { position: absolute; left: 14px; width: 18px; height: 18px; pointer-events: none; background: center / contain no-repeat; }
+.g-ico.user { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E"); }
+.g-ico.lock { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cbd2f5' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+
+/* spinner biru bawaan diganti tulisan PROSES */
+html.glass-auth #app button[type="submit"] { position: relative; }
+html.glass-auth #app button[type="submit"] > div { display: none !important; }
+html.glass-auth #app button[type="submit"][data-state] { opacity: 1 !important; pointer-events: none; }
+html.glass-auth #app button[type="submit"][data-state] > span { visibility: hidden; }
+html.glass-auth #app button[type="submit"][data-state]::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; letter-spacing: .14em; }
+html.glass-auth #app button[data-state="proses"]::after { content: "PROSES..."; animation: g-pulse 1s ease-in-out infinite; }
+html.glass-auth #app button[data-state="ok"]::after { content: "BERHASIL, MASUK..."; }
+html.glass-auth #app button[data-state="gagal"]::after { content: "GAGAL"; }
+html.glass-auth #app button[data-state="gagal"] { background: linear-gradient(135deg, #ef4444, #f87171) !important; color: #fff !important; }
+@keyframes g-pulse { 50% { opacity: .45; } }
+
+html.glass-auth #app [role="alert"] {
+  width: min(92vw, 420px); box-sizing: border-box; margin: 0 auto 12px; padding: 12px 14px;
+  background: rgba(127,29,29,.78) !important; border: 1px solid rgba(248,113,113,.6) !important; border-radius: 16px;
+}
+html.glass-auth #app .input-help { margin: 6px 2px 0; font-size: 12px; text-align: left; color: #fca5a5 !important; }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -719,13 +739,21 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
         head.appendChild(box);
       }
       if (isLogin) {
-        var small = h('span', '', 'g-hello'), name = h('strong', '', 'g-name');
-        small.textContent = 'Selamat datang di';
-        name.textContent = (window.SiteConfiguration && window.SiteConfiguration.name) || 'Panel';
-        head.appendChild(small); head.appendChild(name);
+        var title = h('strong', '', 'g-title');
+        title.textContent = C.login_title || 'Login to Continue';
+        head.appendChild(title);
       }
       card.insertBefore(head, card.firstChild);
     }
+
+    [].forEach.call(card.querySelectorAll('input[name="username"], input[name="email"], input[name="password"]'), function (input) {
+      if (input.hasAttribute('data-ico')) return;
+      input.setAttribute('data-ico', '');
+      var ico = h('span', '', 'g-ico ' + (input.name === 'password' ? 'lock' : 'user'));
+      input.parentNode.style.position = 'relative';
+      input.insertAdjacentElement('afterend', ico);
+      ico.style.top = (input.offsetTop + (input.offsetHeight - 18) / 2) + 'px';
+    });
 
     var pw = card.querySelector('input[type="password"]');
     if (pw && !pw.hasAttribute('data-eye')) {
@@ -743,6 +771,41 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       });
     }
 
+  }
+
+  /* ---------- Status tombol login: PROSES -> BERHASIL / GAGAL ---------- */
+  var loginTimer = null;
+  function loginState(state, ms) {
+    var btn = document.querySelector('#app form button[type="submit"]');
+    clearTimeout(loginTimer);
+    if (!btn) return;
+    if (state) btn.setAttribute('data-state', state); else btn.removeAttribute('data-state');
+    if (ms) loginTimer = setTimeout(function () { loginState(''); }, ms);
+  }
+  function watchLogin() {
+    document.addEventListener('submit', function (e) {
+      if (!root.classList.contains('glass-auth') || !/^\/auth\/login/.test(location.pathname)) return;
+      var inputs = e.target.querySelectorAll('input[name="username"], input[name="password"], input[name="code"]');
+      for (var i = 0; i < inputs.length; i++) if (!inputs[i].value) return;
+      loginState('proses', 25000);
+    }, true);
+    var open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      if (String(method).toUpperCase() === 'POST' && /\/auth\/login(\/checkpoint)?$/.test(String(url))) {
+        var xhr = this;
+        xhr.addEventListener('loadstart', function () { loginState('proses', 25000); });
+        xhr.addEventListener('loadend', function () {
+          if (xhr.status < 200 || xhr.status >= 300) return loginState('gagal', 1800);
+          var done = false;
+          try {
+            var body = typeof xhr.response === 'object' ? xhr.response : JSON.parse(xhr.responseText);
+            done = !!(body && body.data && body.data.complete);
+          } catch (err) {}
+          if (done) loginState('ok', 8000); else loginState('');
+        });
+      }
+      return open.apply(this, arguments);
+    };
   }
 
   /* ---------- Menu admin ---------- */
@@ -821,6 +884,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     safe(observe);
     safe(patchHistory);
     safe(adminMenu);
+    safe(watchLogin);
     authClass();
 
     var afterFirst = function () { safe(function () { scan([document.getElementById('app') || document.body]); }); safe(bento); safe(entrance); safe(loginAvatar); };
@@ -865,6 +929,7 @@ class GlassThemeController extends Controller
         'bg_dim' => 0.35,
         'bg_zoom' => 100,
         'login_show' => true,
+        'login_title' => 'Login to Continue',
         'login_media' => '',
         'glass_blur' => 18,
         'grain' => 0.09,
@@ -939,6 +1004,7 @@ class GlassThemeController extends Controller
             'bg_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https?:\/\/)[^\s"\'<>]*$/'],
             'bg_file' => 'nullable|file|max:92160',
             'login_file' => 'nullable|file|max:20480',
+            'login_title' => 'nullable|string|max:40',
             'bg_dim' => 'required|numeric|min:0|max:0.9',
             'bg_zoom' => 'required|numeric|min:100|max:200',
         ]);
@@ -951,6 +1017,7 @@ class GlassThemeController extends Controller
         $new['bento'] = $request->boolean('bento');
         $new['smooth'] = $request->boolean('smooth');
         $new['login_show'] = $request->boolean('login_show');
+        $new['login_title'] = trim((string) ($v['login_title'] ?? '')) ?: self::DEFAULTS['login_title'];
 
         if ($v['bg_mode'] === 'gradient') {
             $new['bg_type'] = 'gradient';
@@ -1165,8 +1232,10 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
                         </div>
                     </div>
                     <div class="box box-primary">
-                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-user-circle"></i> Gambar di login</h3></div>
+                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-user-circle"></i> Halaman login</h3></div>
                         <div class="box-body">
+                            <label>Judul login</label>
+                            <input type="text" name="login_title" maxlength="40" value="{{ $cfg['login_title'] }}" class="form-control" placeholder="Login to Continue" style="margin-bottom:16px;">
                             <div class="g-ava">
                                 @if(preg_match('/\.(mp4|webm)$/i', $cfg['login_media']))
                                     <video src="{{ $cfg['login_media'] }}" muted autoplay loop playsinline></video>
