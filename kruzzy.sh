@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v15 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v16 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -356,6 +356,12 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 #sterm{height:60dvh;min-height:260px}
 @media(max-width:380px){.nv b{font-size:0}.nv button{width:40px}.ctabs button{padding:0 12px}}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.panel,.fld,.arow,.m,.cht,.btn,.chip,.cut,.cut>.in,.md button,.seg button,.tabs button,.ctabs button,.pwr button,.ddb,.ddl,.term,.cmd,.cmd input,.cp,#toast,#icp{border-radius:18px 0 18px 0!important;clip-path:none!important}
+.panel,.cut,.cut>.in,.cht,.arow,.m,.ddl{overflow:hidden}
+#lg .cut,#lg .cut>.in{border-radius:30px 0 30px 0!important}
+#u,#p{border-radius:0!important;clip-path:none!important}
+#cap,.grecaptcha-badge{visibility:hidden!important;height:0!important;margin:0!important;overflow:hidden}
+.rcn{margin-top:10px;text-align:center;font-size:11px;color:var(--mut)}.rcn a{color:inherit;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -556,6 +562,7 @@ function captcha(){
   $('go').disabled=true;$('msg').textContent='Memverifikasi captcha...';
   capT=setTimeout(function(){capGagal('Captcha tidak merespons. Cek reCAPTCHA di panel.')},60000);
   function run(){grecaptcha.ready(function(){try{
+    if(!document.querySelector('.rcn'))$('cap').insertAdjacentHTML('afterend','<p class="rcn">Dilindungi reCAPTCHA · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Persyaratan</a></p>');
     if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',badge:'inline',
       callback:function(t){clearTimeout(capT);capTok=t;doLogin()},
       'error-callback':function(){capGagal('Captcha error. Cek site key dan domain reCAPTCHA.')}});
@@ -1003,6 +1010,10 @@ html.kz-menu div:has(>div>#logo){display:none!important}
 @media(max-width:380px){#kz-nav b{font-size:0}#kz-nav a,#kz-nav button{width:40px}}
 /* hilangkan garis scroll abu-abu mendatar */
 ::-webkit-scrollbar:horizontal{height:0!important;display:none!important}
+
+/* semua kotak melengkung */
+[class*="GreyRowBox-sc"],[class*="GreyRowBox-sc"] .icon,[class*="ContentBox___StyledDiv-"],[class*="TitledGreyBox___StyledDiv-"],[class*="Button__ButtonStyle"],button.flex-1,[class*="SubNavigation-sc"] a,div:has(>label+a[href*="/files"]),div[class*="grid-cols-10"]{border-radius:18px 0 18px 0!important;clip-path:none!important}
+.grecaptcha-badge{visibility:hidden!important}
 KZ_EOF_KRUZZY_CSS
 cat > "$D/admin.css" <<'KZ_EOF_ADMIN_CSS'
 /* warna halaman admin bawaan */
@@ -1076,6 +1087,10 @@ code,pre,kbd{background:#080b14!important;color:#b9f4ff!important;border-color:#
 .sweet-alert .sa-icon.sa-success .sa-fix,.sweet-alert .sa-icon.sa-success::before,.sweet-alert .sa-icon.sa-success::after{background:#0c0f19!important}
 .text-muted,.help-block,.small{color:#7f93b8!important}
 html.kz-framed,html.kz-framed body,html.kz-framed .wrapper,html.kz-framed .content-wrapper,html.kz-framed .right-side{background:transparent!important}
+
+/* semua kotak melengkung */
+.box,.btn,.form-control,.small-box,.info-box,.alert,.callout,.well,.modal-content,.nav-tabs-custom,.table-responsive,.sweet-alert,.dropdown-menu,.breadcrumb{border-radius:18px 0 18px 0!important;clip-path:none!important}
+.box,.small-box,.info-box,.nav-tabs-custom{overflow:hidden}
 KZ_EOF_ADMIN_CSS
 cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
 /* Kruzzy FX: Lenis (scroll halus), GSAP (masuk bertahap), Motion (sentuhan), skeleton */
@@ -1220,7 +1235,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 #base{background:radial-gradient(ellipse at 50% 0,#1a1030,transparent 55%),radial-gradient(ellipse at 80% 100%,#2a0710,transparent 50%),#06070c}
 #dim{background:#000;opacity:0}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}
-#m{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;padding:10px 14px;font:700 13px system-ui,sans-serif;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px;opacity:.9}
+#m{border-radius:18px 0 18px 0!important;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;padding:10px 14px;font:700 13px system-ui,sans-serif;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px;opacity:.9}
 #tap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,7,12,.75);font:700 18px system-ui,sans-serif;color:#19f0ff}
 [hidden]{display:none!important}
 </style>
@@ -1277,20 +1292,11 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     navigator.mediaSession.setActionHandler('pause',function(){pref='off';stop=true;a.pause()});
   }
   function wanted(){var p='/';try{p=decodeURIComponent(location.hash.slice(1))||'/'}catch(e){}return /^\/(?![\/\\])/.test(p)&&p.indexOf('/themes/kruzzy/shell.html')!==0?p:'/'}
-  /* tampilkan alamat bersih (/, /auth/login, dst) tanpa shell.html */
-  function bersih(p){
-    var A='/themes/kruzzy/app.html';
-    if(p.indexOf(A)!==0)return p;
-    var h=p.slice(p.indexOf('#')<0?p.length:p.indexOf('#')+1)||'/';
-    if(h==='/login')return '/auth/login';
-    if(h==='/'||h==='/account'||/^\/server\/[A-Za-z0-9_-]+$/.test(h))return h;
-    return p;
-  }
   function sync(){
     try{
       var l=f.contentWindow.location;if(l.href==='about:blank')return;
       var p=l.pathname+l.search+l.hash;
-      if(p!==last){last=p;history.replaceState(null,'',bersih(p))}
+      if(p!==last){last=p;history.replaceState(null,'','#'+encodeURIComponent(p))}
       if(f.contentDocument.title)document.title=f.contentDocument.title;
     }catch(e){}
   }
@@ -1301,7 +1307,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     sessionStorage.removeItem('kz_noframe');
     f.src=first;f.onload=sync;setInterval(sync,500);
   }).catch(function(){f.src=first;f.onload=sync;setInterval(sync,500)});
-  window.addEventListener('hashchange',function(){if(location.pathname.indexOf('/themes/kruzzy/shell.html')!==0)return;var p=wanted();if(p!==last)f.src=p});
+  window.addEventListener('hashchange',function(){var p=wanted();if(p!==last)f.src=p});
   fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){window.kzTheme(j.theme)}).catch(function(){source()});
 })();
 KZ_EOF_SHELLJS
@@ -1483,5 +1489,5 @@ atur_frame DENY SAMEORIGIN
 frame_panel DENY SAMEORIGIN
 sleep 2
 cek_frame
-echo "Link: /  (alamat utama panel)"
+echo "Link: /themes/$NAMA/app.html"
 echo "Tema terpasang. Buka panel lalu muat ulang halamannya."
