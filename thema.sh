@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4.5 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.6 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -490,6 +490,9 @@ html.glass-auth #app [role="alert"] {
   background: rgba(127,29,29,.78) !important; border: 1px solid rgba(248,113,113,.6) !important; border-radius: 16px;
 }
 html.glass-auth #app .input-help { margin: 6px 2px 0; font-size: 12px; text-align: left; color: #fca5a5 !important; }
+
+/* bar loading biru bawaan: disembunyikan di halaman login */
+html.glass-auth #app div[style*="height: 2px"], html.glass-auth #app [data-glass-progress] { display: none !important; }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -808,6 +811,14 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     };
   }
 
+  /* ---------- Cadangan: cari bar loading tipis yang melayang ---------- */
+  function hideProgress() {
+    if (!root.classList.contains('glass-auth')) return;
+    [].forEach.call(document.querySelectorAll('#app div'), function (el) {
+      if (el.offsetHeight > 0 && el.offsetHeight <= 4 && getComputedStyle(el).position === 'fixed') el.setAttribute('data-glass-progress', '');
+    });
+  }
+
   /* ---------- Menu admin ---------- */
   function adminMenu() {
     var m = document.querySelector('.sidebar-menu');
@@ -835,6 +846,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       scan(q, parents);
     });
     safe(loginAvatar);
+    safe(hideProgress);
     safe(markScrollables);
     safe(bento);
     clearTimeout(entTimer); entTimer = setTimeout(function () { safe(entrance); }, 140);
@@ -887,7 +899,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     safe(watchLogin);
     authClass();
 
-    var afterFirst = function () { safe(function () { scan([document.getElementById('app') || document.body]); }); safe(bento); safe(entrance); safe(loginAvatar); };
+    var afterFirst = function () { safe(function () { scan([document.getElementById('app') || document.body]); }); safe(bento); safe(entrance); safe(loginAvatar); safe(hideProgress); };
     afterFirst();
     [600, 1600, 3200, 6000].forEach(function (ms) { setTimeout(afterFirst, ms); });
   }
