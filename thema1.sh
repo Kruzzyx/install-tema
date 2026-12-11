@@ -1,29 +1,44 @@
 #!/usr/bin/env bash
-# Update v5. Jalankan setelah thema-update2.sh: bash thema-update3.sh
+# Update v5. Jalankan setelah thema-update2.sh: bash update5.sh
 set -e
+
 cd "${PANEL_DIR:-/var/www/pterodactyl}"
 T=public/themes/liquid
 V=resources/views/liquid
 C=app/Http/Controllers/Admin/LiquidThemeController.php
+
 [ "$(id -u)" = 0 ] || { echo "Jalankan sebagai root"; exit 1; }
-[ -f $T/liquid4.js ] || { echo "Pasang thema-update2.sh dulu"; exit 1; }
-B="storage/liquid-backup-v5-$(date +%s)"; mkdir -p "$B"; cp -r $T/liquid3.js $V $C "$B/"
+[ -f "$T/liquid4.js" ] || { echo "Pasang thema-update2.sh dulu"; exit 1; }
+
+B="storage/liquid-backup-v5-$(date +%s)"
+mkdir -p "$B"
+for p in "$T/liquid3.js" "$V" "$C"; do
+  [ -e "$p" ] && cp -r "$p" "$B/"
+done
 
 # judul login yang bisa diedit
-if ! grep -q "'title'" $C; then
-  sed -i "s/'enabled' => true, 'color' => 'aurora'/'enabled' => true, 'title' => \"WELCOME TO\\\\nPTERODACTYL\\\\nKRUZZYCPANEL\", 'color' => 'aurora'/" $C
-  sed -i "/\$s\['color'\] = \$r->input('color');/a\\        \$s['title'] = mb_substr(trim((string) \$r->input('title')), 0, 120) ?: \$s['title'];" $C
+if [ -f "$C" ]; then
+  if ! grep -q "'title'" "$C"; then
+    sed -i "s/'enabled' => true, 'color' => 'aurora'/'enabled' => true, 'title' => \"WELCOME TO\\nPTERODACTYL\\nKRUZZYCPANEL\", 'color' => 'aurora'/" "$C"
+    sed -i "/\\$s\['color'\] = \\$r->input('color');/a\    \\$s['title'] = mb_substr(trim((string) \\$r->input('title')), 0, 120) ?: \\$s['title'];" "$C"
+  fi
 fi
-grep -q 'name="title"' $V/admin.blade.php || sed -i '\#box-title">Warna<#i\  <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Teks halaman login</h3></div><div class="box-body"><textarea name="title" rows="3" maxlength="120" class="form-control">{{ $s["title"] }}</textarea><p class="text-muted">Satu baris teks untuk satu baris tampilan.</p></div></div>' $V/admin.blade.php
+
+if [ -f "$V/admin.blade.php" ]; then
+  grep -q 'name="title"' "$V/admin.blade.php" || sed -i '\#box-title">Warna<#i\<div class="box lq-wide"><div class="box-header"><h3 class="box-title">Teks halaman login</h3></div><div class="box-body"><textarea name="title" rows="3" maxlength="120" class="form-control">{{ $s["title"] }}</textarea><p class="text-muted">Satu baris teks untuk satu baris tampilan.</p></div></div>' "$V/admin.blade.php"
+fi
 
 # status jadi dropdown
-sed -i "/box\.innerHTML = /c\\  box.innerHTML = '<details><summary>STATUS</summary><nav><button type=\"button\">Data VPS</button><button type=\"button\">Data Panel</button></nav><div class=\"in\" hidden>Memuat...</div><div class=\"in\" hidden>Memuat...</div></details>';" $T/liquid3.js
-sed -i "s/querySelector('\.in:not(\[hidden\])')/querySelector('details[open] .in:not([hidden])')/" $T/liquid3.js
+if [ -f "$T/liquid3.js" ]; then
+  sed -i "/box\.innerHTML = /c\    box.innerHTML = '<details><summary>STATUS</summary><nav><button type=\"button\">Data VPS</button><button type=\"button\">Data Panel</button></nav><div class=\"in\" hidden>Memuat...</div><div class=\"in\" hidden>Memuat...</div></details>';" "$T/liquid3.js"
+  sed -i "s/querySelector('\.in:not(\[hidden\])')/querySelector('details[open] .in:not([hidden])')/" "$T/liquid3.js"
+fi
 
-cat > $T/liquid5.js <<'JS'
+mkdir -p "$T" "$V"
+
+cat > "$T/liquid5.js" <<'JS'
 (() => {
   const el = (tag, cls, html = '') => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
-
   const login = () => {
     if (!location.pathname.startsWith('/auth/login')) return;
     const form = document.querySelector('#app form');
@@ -60,7 +75,8 @@ cat > $T/liquid5.js <<'JS'
       this.addEventListener('loadend', () => {
         let ok = false;
         try { ok = this.status === 200 && JSON.parse(this.responseText).data.complete; } catch (e) {}
-        if (ok) show('Berhasil masuk', 4000); else pill.remove();
+        if (ok) show('Berhasil masuk', 4000);
+        else pill.remove();
       });
     }
     return open.call(this, method, url, ...rest);
@@ -68,7 +84,7 @@ cat > $T/liquid5.js <<'JS'
 })();
 JS
 
-cat > $T/liquid5.css <<'CSS'
+cat > "$T/liquid5.css" <<'CSS'
 #lq-bg{pointer-events:none}
 .grecaptcha-badge{visibility:hidden!important}
 .lq-welcome{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;margin:0 16px 24px 0;color:#fff;font-size:17px;letter-spacing:4px}
@@ -77,7 +93,6 @@ cat > $T/liquid5.css <<'CSS'
 .lq-legal{text-align:center;font-size:11px;margin-top:12px;color:#c3cbe6}
 .lq-legal a{color:var(--a)}
 #lq-proses{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:12px 24px;border-radius:30px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-weight:700}
-
 /* Status dropdown */
 #lq-stats{width:calc(100% - 30px)!important;padding:0!important;border-radius:16px!important}
 #lq-stats summary{display:flex!important;justify-content:space-between;align-items:center;padding:14px 18px;font-weight:700}
@@ -86,11 +101,9 @@ cat > $T/liquid5.css <<'CSS'
 #lq-stats nav{display:block!important;padding:0 10px 10px}
 #lq-stats nav button{display:block;width:100%;text-align:left;margin-top:6px}
 #lq-stats .in{padding:0 18px 16px!important}
-
 /* Navbar tanpa cahaya */
 #app div:has(>div>#logo){background:rgba(14,18,36,.8)!important;border-bottom:1px solid var(--l)!important}
 #app div:has(>div>#logo) svg,#logo a{filter:none!important;text-shadow:none!important}
-
 /* Ikon baru */
 #app svg[data-icon="search"],#app svg[data-icon="layer-group"],#app svg[data-icon="cogs"],#app svg[data-icon="sign-out-alt"]{width:21px!important;height:21px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #app svg[data-icon="search"] path,#app svg[data-icon="layer-group"] path,#app svg[data-icon="cogs"] path,#app svg[data-icon="sign-out-alt"] path{display:none}
@@ -100,9 +113,14 @@ svg[data-icon="cogs"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 svg[data-icon="sign-out-alt"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9M7 6a8 8 0 1 0 10 0'/%3E%3C/svg%3E")}
 CSS
 
-grep -q 'liquid5' $V/inject.blade.php || sed -i '/liquid4\.js/a <link rel="stylesheet" href="/themes/liquid/liquid5.css">\n<script defer src="/themes/liquid/liquid5.js"></script>' $V/inject.blade.php
-sed -i 's/liquid3\.js?v=4/liquid3.js?v=5/' $V/inject.blade.php
+if [ -f "$V/inject.blade.php" ]; then
+  grep -q 'liquid5' "$V/inject.blade.php" || sed -i '/liquid4\.js/a <link rel="stylesheet" href="/themes/liquid/liquid5.css">\n<script defer src="/themes/liquid/liquid5.js"></script>' "$V/inject.blade.php"
+  sed -i 's/liquid3\.js?v=4/liquid3.js?v=5/' "$V/inject.blade.php"
+fi
 
-chown -R "$(stat -c '%U:%G' storage)" $T $V $C
+for target in "$T" "$V" "$C"; do
+  [ -e "$target" ] && chown -R "$(stat -c '%U:%G' storage)" "$target"
+done
+
 php artisan view:clear
 echo "Selesai. Bersihkan cache browser. Backup: $B"
