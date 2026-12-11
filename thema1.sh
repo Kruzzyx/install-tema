@@ -4,105 +4,127 @@ set -e
 cd "${PANEL_DIR:-/var/www/pterodactyl}"
 T=public/themes/liquid
 V=resources/views/liquid
-C=app/Http/Controllers/Admin/LiquidThemeController.php
 [ "$(id -u)" = 0 ] || { echo "Jalankan sebagai root"; exit 1; }
 [ -f $T/liquid4.js ] || { echo "Pasang thema-update2.sh dulu"; exit 1; }
-B="storage/liquid-backup-v5-$(date +%s)"; mkdir -p "$B"; cp -r $T/liquid3.js $V $C "$B/"
+B="storage/liquid-backup-v5-$(date +%s)"; mkdir -p "$B"; cp -r $T $V routes/admin.php "$B/"
 
-# judul login yang bisa diedit
-if ! grep -q "'title'" $C; then
-  sed -i "s/'enabled' => true, 'color' => 'aurora'/'enabled' => true, 'title' => \"WELCOME TO\\\\nPTERODACTYL\\\\nKRUZZYCPANEL\", 'color' => 'aurora'/" $C
-  sed -i "/\$s\['color'\] = \$r->input('color');/a\\        \$s['title'] = mb_substr(trim((string) \$r->input('title')), 0, 120) ?: \$s['title'];" $C
-fi
-grep -q 'name="title"' $V/admin.blade.php || sed -i '\#box-title">Warna<#i\  <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Teks halaman login</h3></div><div class="box-body"><textarea name="title" rows="3" maxlength="120" class="form-control">{{ $s["title"] }}</textarea><p class="text-muted">Satu baris teks untuk satu baris tampilan.</p></div></div>' $V/admin.blade.php
+# 1. teks login (bisa diedit di admin > tema)
+[ -f $T/login.json ] || printf '{"text":"WELCOME TO\\nPTERODACTYL\\nKRUZZYCPANEL"}' > $T/login.json
 
-# status jadi dropdown
-sed -i "/box\.innerHTML = /c\\  box.innerHTML = '<details><summary>STATUS</summary><nav><button type=\"button\">Data VPS</button><button type=\"button\">Data Panel</button></nav><div class=\"in\" hidden>Memuat...</div><div class=\"in\" hidden>Memuat...</div></details>';" $T/liquid3.js
-sed -i "s/querySelector('\.in:not(\[hidden\])')/querySelector('details[open] .in:not([hidden])')/" $T/liquid3.js
+grep -q 'liquid-login' routes/admin.php || cat >> routes/admin.php <<'PHP'
+
+Route::post('/liquid-login', function (\Illuminate\Http\Request $r) {
+    file_put_contents(public_path('themes/liquid/login.json'), json_encode(['text' => mb_substr(trim((string) $r->input('login_text')), 0, 200)], JSON_UNESCAPED_UNICODE));
+    return back();
+})->name('admin.liquid.login');
+PHP
+
+cat > "$B/box.blade" <<'HTML'
+@php $lqText = json_decode((string) @file_get_contents(public_path('themes/liquid/login.json')), true)['text'] ?? "WELCOME TO\nPTERODACTYL\nKRUZZYCPANEL"; @endphp
+<div class="row"><div class="col-xs-12"><div class="box">
+  <div class="box-header with-border"><h3 class="box-title">Teks Halaman Login</h3></div>
+  <form method="POST" action="/admin/liquid-login">@csrf
+    <div class="box-body">
+      <textarea name="login_text" class="form-control" rows="3" maxlength="200">{{ $lqText }}</textarea>
+      <p class="text-muted" style="margin:8px 0 0">Satu baris = satu teks. Baris 1 kecil, baris berikutnya besar.</p>
+    </div>
+    <div class="box-footer"><button class="btn btn-primary" type="submit">Simpan</button></div>
+  </form>
+</div></div></div>
+HTML
+grep -q 'liquid-login' $V/admin.blade.php || BOX="$B/box.blade" perl -0777 -pi -e 'open F,"<",$ENV{BOX}; local $/; $b=<F>; s/(.*)\@endsection/$1$b\@endsection/s' $V/admin.blade.php
 
 cat > $T/liquid5.js <<'JS'
 (() => {
-  const el = (tag, cls, html = '') => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
+  // Ganti ikon navbar di sini (stroke 24x24). Kunci = data-icon bawaan FontAwesome.
+  const P = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONS = {
+    'search': P('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+    'layer-group': P('<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>'),
+    'cogs': P('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+    'sign-out-alt': P('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>')
+  };
+  let text = 'WELCOME TO\nPTERODACTYL\nKRUZZYCPANEL', st = '', seen = false;
+
+  const icons = () => document.querySelectorAll('#app div:has(>div>#logo) svg[data-icon]').forEach(s => {
+    const h = ICONS[s.getAttribute('data-icon')];
+    if (!h) return;
+    s.insertAdjacentHTML('afterend', h);
+    s.remove();
+  });
 
   const login = () => {
     if (!location.pathname.startsWith('/auth/login')) return;
-    const form = document.querySelector('#app form');
-    const img = form && form.querySelector('img');
-    if (!img || form.querySelector('.lq-welcome')) return;
-    const title = el('div', 'lq-welcome');
-    (window.LQ.title || '').split(/\r?\n/).forEach(line => title.appendChild(el('span', '')).textContent = line);
-    img.parentElement.before(title);
-    img.parentElement.style.display = 'none';
-    const head = form.parentElement.querySelector('h2');
-    if (head) head.style.display = 'none';
-    // teks ini wajib ada kalau lencana reCAPTCHA disembunyikan
-    form.appendChild(el('p', 'lq-legal', 'Dilindungi reCAPTCHA. Berlaku <a href="https://policies.google.com/privacy">Kebijakan Privasi</a> dan <a href="https://policies.google.com/terms">Persyaratan</a> Google.'));
-  };
-  new MutationObserver(login).observe(document.body, { childList: true, subtree: true });
-  login();
-
-  // indikator proses lalu berhasil
-  const pill = el('div', '');
-  pill.id = 'lq-proses';
-  let timer;
-  const show = (text, ms) => {
-    pill.textContent = text;
-    document.body.appendChild(pill);
-    clearTimeout(timer);
-    timer = setTimeout(() => pill.remove(), ms);
-  };
-  document.addEventListener('submit', () => {
-    if (location.pathname.startsWith('/auth/login')) show('Memproses...', 15000);
-  }, true);
-  const open = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-    if (String(url).endsWith('/auth/login') && String(method).toUpperCase() === 'POST') {
-      this.addEventListener('loadend', () => {
-        let ok = false;
-        try { ok = this.status === 200 && JSON.parse(this.responseText).data.complete; } catch (e) {}
-        if (ok) show('Berhasil masuk', 4000); else pill.remove();
-      });
+    const img = document.querySelector('form img');
+    if (img && !document.querySelector('.lq-welcome')) {
+      const w = document.createElement('div');
+      w.className = 'lq-welcome';
+      text.split('\n').forEach(l => { const s = document.createElement('span'); s.textContent = l.trim(); w.append(s); });
+      img.style.display = 'none';
+      img.parentElement.prepend(w);
     }
-    return open.call(this, method, url, ...rest);
+    const b = document.querySelector('form button[type=submit]');
+    if (!b || st !== 'proses') return;
+    if (b.disabled) { seen = true; return; }
+    if (!seen) return;
+    seen = false;
+    setTimeout(() => {
+      const bad = document.querySelector('form [class*=MessageBox], form [role=alert], form input[name=code]');
+      st = bad ? '' : 'ok';
+      bad ? b.removeAttribute('data-lq') : b.dataset.lq = 'ok';
+    }, 500);
   };
+
+  const start = () => { st = 'proses'; seen = false; const b = document.querySelector('form button[type=submit]'); if (b) b.dataset.lq = 'proses'; };
+  document.addEventListener('click', e => { if (e.target.closest('form button[type=submit]') && location.pathname.startsWith('/auth/login')) start(); });
+  document.addEventListener('submit', () => { if (location.pathname.startsWith('/auth/login') && st !== 'proses') start(); }, true);
+
+  // STATUS dropdown
+  document.addEventListener('click', e => { const h = e.target.closest('#lq-stats h3'); if (h) h.parentElement.classList.toggle('open'); });
+
+  let q = 0;
+  const run = () => { cancelAnimationFrame(q); q = requestAnimationFrame(() => { icons(); login(); }); };
+  fetch('/themes/liquid/login.json?' + Date.now()).then(r => r.json()).then(j => { if (j.text) text = j.text; }).catch(() => {}).finally(() => {
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+    run();
+  });
 })();
 JS
 
 cat > $T/liquid5.css <<'CSS'
-#lq-bg{pointer-events:none}
+/* reCAPTCHA disembunyikan */
 .grecaptcha-badge{visibility:hidden!important}
-.lq-welcome{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;margin:0 16px 24px 0;color:#fff;font-size:17px;letter-spacing:4px}
-.lq-welcome span:nth-child(2){font-size:30px;font-weight:700;letter-spacing:2px}
-.lq-welcome span:nth-child(3){font-size:24px;font-weight:700;color:var(--a)}
-.lq-legal{text-align:center;font-size:11px;margin-top:12px;color:#c3cbe6}
-.lq-legal a{color:var(--a)}
-#lq-proses{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:12px 24px;border-radius:30px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-weight:700}
 
-/* Status dropdown */
-#lq-stats{width:calc(100% - 30px)!important;padding:0!important;border-radius:16px!important}
-#lq-stats summary{display:flex!important;justify-content:space-between;align-items:center;padding:14px 18px;font-weight:700}
-#lq-stats summary::after{content:"▾";transition:transform .2s}
-#lq-stats details[open] summary::after{transform:rotate(180deg)}
-#lq-stats nav{display:block!important;padding:0 10px 10px}
-#lq-stats nav button{display:block;width:100%;text-align:left;margin-top:6px}
-#lq-stats .in{padding:0 18px 16px!important}
+/* Teks pengganti gambar login */
+.lq-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;padding:6px 0 12px}
+.lq-welcome span{font-size:clamp(22px,8vw,32px);font-weight:800;line-height:1.15;background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lq-welcome span:first-child{font-size:13px;letter-spacing:6px;background:none;color:#fff;opacity:.8}
 
-/* Navbar tanpa cahaya */
-#app div:has(>div>#logo){background:rgba(14,18,36,.8)!important;border-bottom:1px solid var(--l)!important}
-#app div:has(>div>#logo) svg,#logo a{filter:none!important;text-shadow:none!important}
+/* Tombol login: LOGIN -> PROSES -> BERHASIL MASUK */
+form button[type=submit][data-lq]{font-size:0!important}
+form button[type=submit][data-lq]>*{display:none!important}
+form button[type=submit][data-lq]::after{font-size:14px;font-weight:700;letter-spacing:1px}
+form button[type=submit][data-lq=proses]::after{content:'PROSES...'}
+form button[type=submit][data-lq=ok]::after{content:'BERHASIL MASUK'}
 
-/* Ikon baru */
-#app svg[data-icon="search"],#app svg[data-icon="layer-group"],#app svg[data-icon="cogs"],#app svg[data-icon="sign-out-alt"]{width:21px!important;height:21px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-#app svg[data-icon="search"] path,#app svg[data-icon="layer-group"] path,#app svg[data-icon="cogs"] path,#app svg[data-icon="sign-out-alt"] path{display:none}
-svg[data-icon="search"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E")}
-svg[data-icon="layer-group"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='3' width='18' height='7' rx='2'/%3E%3Crect x='3' y='14' width='18' height='7' rx='2'/%3E%3Cpath d='M7 6.5h.1M7 17.5h.1'/%3E%3C/svg%3E")}
-svg[data-icon="cogs"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='2.5'/%3E%3Ccircle cx='8' cy='17' r='2.5'/%3E%3C/svg%3E")}
-svg[data-icon="sign-out-alt"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9M7 6a8 8 0 1 0 10 0'/%3E%3C/svg%3E")}
+/* STATUS dropdown */
+#lq-stats{padding:0!important;overflow:hidden;border-radius:18px}
+#lq-stats h3{margin:0;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:15px;letter-spacing:2px;cursor:pointer}
+#lq-stats h3::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+#lq-stats.open h3::after{transform:rotate(-135deg)}
+#lq-stats:not(.open) :is(nav,.in){display:none!important}
+#lq-stats.open nav{grid-template-columns:1fr;padding:0 12px 6px}
+#lq-stats .in{padding:6px 18px 14px}
+
+/* Navbar: tanpa cahaya, hanya ikon */
+#app div:has(>div>#logo),.main-header .navbar,.main-header .logo{background:rgba(10,13,28,.92)!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+#app div:has(>div>#logo) a,.main-header .navbar a{background:none!important;box-shadow:none!important;text-shadow:none!important}
+#app div:has(>div>#logo) svg,.main-header .navbar i,#logo a{filter:none!important;text-shadow:none!important}
+#app div:has(>div>#logo) a.active svg{color:var(--a)!important}
 CSS
 
-grep -q 'liquid5' $V/inject.blade.php || sed -i '/liquid4\.js/a <link rel="stylesheet" href="/themes/liquid/liquid5.css">\n<script defer src="/themes/liquid/liquid5.js"></script>' $V/inject.blade.php
-sed -i 's/liquid3\.js?v=4/liquid3.js?v=5/' $V/inject.blade.php
+grep -q 'liquid5' $V/inject.blade.php || sed -i '/liquid4\.js/a <link rel="stylesheet" href="/themes/liquid/liquid5.css?v=5">\n<script defer src="/themes/liquid/liquid5.js?v=5"></script>' $V/inject.blade.php
 
-chown -R "$(stat -c '%U:%G' storage)" $T $V $C
+chown -R "$(stat -c '%U:%G' storage)" $T $V routes/admin.php
 php artisan view:clear
-echo "Selesai. Bersihkan cache browser. Backup: $B"
+echo "Selesai. Ctrl+F5 / bersihkan cache browser. Backup: $B"
