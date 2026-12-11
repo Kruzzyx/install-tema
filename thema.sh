@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v3.1 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -119,8 +119,6 @@ html.lenis, html.lenis body { height: auto; }
 [data-glass] { background-image: none !important; }
 [data-glass="outer"], [data-glass="bar"] {
   background-color: var(--g-fill) !important;
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(150%);
-  backdrop-filter: blur(var(--g-blur)) saturate(150%);
   border: 1px solid var(--g-line) !important;
   box-shadow: var(--g-shadow) !important;
 }
@@ -336,7 +334,7 @@ html body { min-height: 100vh; background: transparent !important; -webkit-backd
   background-color: var(--g-fill) !important; border: 1px solid var(--g-line) !important;
   border-radius: var(--g-r) !important; transition: background-color .18s, border-color .18s;
 }
-[data-glass="row"]:hover { background-color: var(--g-fill2) !important; border-color: color-mix(in srgb, var(--g-accent) 55%, transparent) !important; }
+a[data-glass="row"]:hover { background-color: var(--g-fill2) !important; }
 #app .status-bar { top: 12px; bottom: 12px; right: 10px; height: auto; margin: 0; width: 4px; border-radius: 4px; opacity: .9; }
 
 #app { text-shadow: 0 1px 3px rgba(0,0,0,.55); }
@@ -346,6 +344,90 @@ html body { min-height: 100vh; background: transparent !important; -webkit-backd
 /* Login di tengah layar */
 html.glass-auth #app { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 html.glass-auth #app > * { width: 100%; }
+
+/* ============================================================
+   v4 - teks netral, kartu login, dan admin
+   ============================================================ */
+/* Teks tidak ikut warna aksen */
+a, a:hover, a:focus { color: #dfe6ff; }
+.content a:not(.btn), .main-footer a { color: #dfe6ff !important; text-decoration: none; }
+.content a:not(.btn):hover { text-decoration: underline; }
+code, pre, #app code, #app pre { color: #e6e9ff !important; border: 1px solid rgba(255,255,255,.12) !important; }
+
+/* Panel: kelas warna asli komponen (activity, statistik, dll) */
+#app .bg-gray-700, #app .bg-neutral-700 { background-color: var(--g-fill) !important; }
+#app .bg-gray-600, #app .bg-neutral-600 { background-color: var(--g-fill2) !important; }
+#app .border-gray-800, #app .border-gray-900 { border-color: var(--g-line) !important; }
+
+/* Tab: tanpa scrollbar yang kelihatan */
+[data-glass="bar"], [data-glass="bar"] * { scrollbar-width: none; }
+[data-glass="bar"] ::-webkit-scrollbar, [data-glass="bar"]::-webkit-scrollbar { display: none; }
+
+/* Login: blur dipasang di ::before supaya badge reCAPTCHA tidak ikut terkurung */
+html.glass-auth #app form > div {
+  position: relative; z-index: 0; background: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.glass-auth #app form > div::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--g-fill);
+  -webkit-backdrop-filter: blur(var(--g-blur)); backdrop-filter: blur(var(--g-blur));
+}
+html.glass-auth #app form::before { display: none !important; }
+.g-avatar {
+  width: 116px; height: 116px; margin: 4px auto 18px; padding: 4px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--g-accent2), var(--g-accent));
+  box-shadow: 0 0 0 6px rgba(255,255,255,.08), 0 12px 36px color-mix(in srgb, var(--g-accent) 45%, transparent);
+}
+.g-avatar > * { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #12142b; }
+
+/* ---------- Admin ---------- */
+.box, .info-box, .small-box, .nav-tabs-custom, .callout, .panel, .well {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.box, .nav-tabs-custom { overflow: visible; position: relative; }
+.box.box-primary, .box.box-info, .box.box-danger, .box.box-success, .box.box-warning, .box { border-top: 1px solid var(--g-line) !important; }
+.box > .box-header { padding: 15px 16px; }
+.box-header .box-title { font-weight: 650; display: inline-flex; align-items: center; gap: 8px; }
+.box-header .box-title::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: linear-gradient(var(--g-accent), var(--g-accent2)); }
+.box.box-danger .box-title::before { background: #f87171; }
+.box.box-success .box-title::before { background: #4ade80; }
+.box.box-warning .box-title::before { background: #fbbf24; }
+.content-header > h1 { font-weight: 700; }
+.content-header > h1 > small { display: block; margin: 4px 0 0; padding: 0; font-size: 14px; font-weight: 400; }
+.content-header > .breadcrumb {
+  position: static; float: none; display: inline-block; margin: 10px 0 0; padding: 6px 14px;
+  background: var(--g-fill) !important; border: 1px solid var(--g-line); border-radius: 30px;
+}
+.table > thead > tr, .table > thead > tr > th, .table > tbody > tr:first-child > th { background: rgba(255,255,255,.07) !important; }
+.table > tbody > tr:first-child > th, .table > thead > tr > th { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--g-mute) !important; white-space: nowrap; }
+.table > tbody > tr > td { padding: 12px 10px; vertical-align: middle !important; }
+.table-responsive { border: 0 !important; }
+.btn { font-weight: 600; transition: filter .15s, transform .15s; }
+.btn:active { transform: scale(.97); }
+.btn-success { background: linear-gradient(135deg, #34d399, #6ee7b7) !important; color: #052e1d !important; }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #f87171) !important; color: #fff !important; }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #fcd34d) !important; color: #2b1a00 !important; }
+.btn-info { background: linear-gradient(135deg, #38bdf8, #7dd3fc) !important; color: #05263a !important; }
+.label, .badge { border-radius: 20px; padding: 4px 10px; font-weight: 600; }
+.label-default { background: rgba(255,255,255,.16) !important; color: var(--g-text) !important; }
+.pagination > li > a, .pagination > li > span { background: var(--g-fill) !important; border-color: var(--g-line) !important; color: var(--g-text) !important; }
+.pagination > .active > a, .pagination > .active > span { background: linear-gradient(135deg, var(--g-accent2), var(--g-accent)) !important; color: #0b0d22 !important; }
+.form-control { min-height: 38px; box-shadow: none; }
+.input-group .form-control { border-radius: 10px 0 0 10px !important; }
+.input-group-btn > .btn { border-radius: 0 10px 10px 0 !important; min-height: 38px; }
+.select2-dropdown, .select2-container--default .select2-search--dropdown .select2-search__field { background: #171a36 !important; border-color: var(--g-line) !important; color: var(--g-text) !important; }
+.select2-container--default .select2-results__option[aria-selected=true] { background: rgba(255,255,255,.12) !important; }
+.select2-container--default .select2-selection--single .select2-selection__rendered { color: var(--g-text) !important; }
+.checkbox label, .radio label { color: var(--g-text); }
+.sidebar-menu > li > a { margin: 2px 8px; border-radius: 12px; border-left: 0 !important; }
+.sidebar-menu > li.active > a { background: linear-gradient(90deg, color-mix(in srgb, var(--g-accent2) 35%, transparent), color-mix(in srgb, var(--g-accent) 12%, transparent)) !important; }
+.sidebar-menu > li.header { font-size: 11px; letter-spacing: .1em; padding-top: 16px; }
+@media (max-width: 767px) {
+  .main-sidebar { background: rgba(13,15,34,.97) !important; }
+  .box-header > .box-tools { position: static; float: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .box-header > .box-tools form { flex: 1 1 100%; margin: 0; }
+  .box-header > .box-tools .input-group { width: 100% !important; }
+}
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -399,7 +481,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   /* ---------- Latar belakang ---------- */
   function background() {
     var wrap = h('div', 'glass-bg'), layer = h('div', '', 'glass-layer');
-    if (C.bg_blur > 0) { layer.style.filter = 'blur(' + C.bg_blur + 'px)'; layer.style.transform = 'scale(1.08)'; }
+    if (C.bg_zoom > 100) layer.style.transform = 'scale(' + C.bg_zoom / 100 + ')';
     var t = C.bg_type;
 
     if (t === 'video' && C.bg_video) {
@@ -460,8 +542,8 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     return false;
   }
 
-  function scan(nodes) {
-    var list = [];
+  function scan(nodes, parents) {
+    var list = (parents || []).slice();
     nodes.forEach(function (n) {
       if (!n || n.nodeType !== 1) return;
       list.push(n);
@@ -475,6 +557,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       if (SKIP[el.tagName] || (el.id && el.id.indexOf('glass-') === 0)) { seen.add(el); return; }
       if (el.closest('#glass-bg,#glass-grain,.xterm,.ace_editor,.cm-editor,.sidebar-menu,.main-header')) { seen.add(el); return; }
       if (isAdmin) return; /* admin di-style lewat CSS AdminLTE */
+      if (root.classList.contains('glass-auth') && el.closest('#app form')) return;
       var cs = getComputedStyle(el), c = rgb(cs.backgroundColor);
       if (!c || c.a === 0) return;
       var r = el.getBoundingClientRect();
@@ -488,7 +571,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       if (l > .52 || s > .6) return;
       if (big) { decisions.set(el, 'bare'); order.push(el); return; }
       if (r.width < 110 || r.height < 34) return;
-      if (r.top <= 2 && r.width >= vw * .95 && r.height <= 130) { decisions.set(el, 'bar'); order.push(el); return; }
+      if (r.width >= vw * .95 && r.height <= 130 && el.querySelectorAll('a').length >= 3) { decisions.set(el, 'bar'); order.push(el); return; }
       decisions.set(el, ancestorGlass(el, decisions) ? 'inner' : (r.height < 90 ? 'row' : 'outer'));
       order.push(el);
     });
@@ -551,6 +634,22 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     for (var i = 0; i < n.length; i++) n[i].setAttribute('data-lenis-prevent', '');
   }
 
+  /* ---------- Gambar di form login ---------- */
+  function loginAvatar() {
+    if (!C.login_show || !root.classList.contains('glass-auth')) return;
+    var form = document.querySelector('#app form');
+    if (!form || form.querySelector('.g-avatar')) return;
+    var src = C.login_media || '/assets/svgs/pterodactyl.svg';
+    var box = h('figure', '', 'g-avatar'), el = h(/\.(mp4|webm)$/i.test(src) ? 'video' : 'img');
+    if (el.tagName === 'VIDEO') {
+      el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+      el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+    } else { el.alt = ''; }
+    el.src = src;
+    box.appendChild(el);
+    form.insertBefore(box, form.firstChild);
+  }
+
   /* ---------- Menu admin ---------- */
   function adminMenu() {
     var m = document.querySelector('.sidebar-menu');
@@ -568,7 +667,16 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   function flush() {
     scheduled = false;
     var q = queue; queue = [];
-    safe(function () { scan(q); });
+    safe(function () {
+      var parents = [];
+      q.forEach(function (n) {
+        for (var p = n.parentElement; p && p.id !== 'app' && p !== document.body; p = p.parentElement) {
+          if (parents.indexOf(p) < 0) parents.unshift(p);
+        }
+      });
+      scan(q, parents);
+    });
+    safe(loginAvatar);
     safe(markScrollables);
     safe(bento);
     clearTimeout(entTimer); entTimer = setTimeout(function () { safe(entrance); }, 140);
@@ -589,7 +697,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
   function afterRoute() {
     authClass();
     safe(function () { scan([document.getElementById('app') || document.body]); });
-    safe(bento); safe(entrance);
+    safe(bento); safe(entrance); safe(loginAvatar);
   }
   function onRoute() {
     var p = location.pathname;
@@ -617,7 +725,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     safe(adminMenu);
     authClass();
 
-    var afterFirst = function () { safe(function () { scan([document.getElementById('app') || document.body]); }); safe(bento); safe(entrance); };
+    var afterFirst = function () { safe(function () { scan([document.getElementById('app') || document.body]); }); safe(bento); safe(entrance); safe(loginAvatar); };
     afterFirst();
     [600, 1600, 3200, 6000].forEach(function (ms) { setTimeout(afterFirst, ms); });
   }
@@ -633,44 +741,67 @@ cat > "$CTRL" <<'__GLASS_PHP__'
 namespace Pterodactyl\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
+use Symfony\Component\Process\Process;
 use Pterodactyl\Http\Controllers\Controller;
+use Symfony\Component\Process\ExecutableFinder;
 
 class GlassThemeController extends Controller
 {
+    // Warna rekomendasi: [nama, warna 1, warna 2, latar bergerak 1, 2, 3]
+    const PALETTES = [
+        'langit' => ['Langit (disarankan)', '#38bdf8', '#818cf8', '#1e3a8a', '#0e7490', '#4c1d95'],
+        'ungu' => ['Ungu', '#c4b5fd', '#f0abfc', '#4c1d95', '#86198f', '#1e1b4b'],
+        'zamrud' => ['Zamrud', '#34d399', '#22d3ee', '#065f46', '#155e75', '#1e3a8a'],
+        'senja' => ['Senja', '#fdba74', '#f9a8d4', '#9a3412', '#9d174d', '#4c1d95'],
+    ];
+
     const DEFAULTS = [
         'admin_only' => false,
         'owner_id' => null,
+        'palette' => 'langit',
         'bg_type' => 'gradient',
         'bg_color' => '#0b0d22',
-        'c1' => '#4c1d95',
-        'c2' => '#0e7490',
-        'c3' => '#9d174d',
         'bg_image' => '',
         'bg_video' => '',
         'bg_blur' => 0,
         'bg_dim' => 0.35,
-        'glass_alpha' => 0.08,
+        'bg_zoom' => 100,
+        'login_show' => true,
+        'login_media' => '',
         'glass_blur' => 18,
         'grain' => 0.09,
         'radius' => 16,
-        'accent' => '#7dd3fc',
-        'accent2' => '#a78bfa',
         'bento' => true,
         'smooth' => true,
+    ];
+
+    // Jenis file ditentukan dari isi file, bukan dari nama yang dikirim browser.
+    const IMAGES = [
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
+        'image/gif' => 'gif', 'image/avif' => 'avif', 'image/bmp' => 'bmp', 'image/x-ms-bmp' => 'bmp',
+    ];
+
+    // Bisa langsung diputar browser
+    const VIDEOS = [
+        'video/mp4' => 'mp4', 'video/x-m4v' => 'mp4', 'video/quicktime' => 'mp4', 'video/webm' => 'webm',
     ];
 
     public static function load(): array
     {
         $p = storage_path('app/glass-theme.json');
         $d = file_exists($p) ? json_decode(file_get_contents($p), true) : [];
+        $cfg = array_merge(self::DEFAULTS, array_intersect_key(is_array($d) ? $d : [], self::DEFAULTS));
+        if (!isset(self::PALETTES[$cfg['palette']])) {
+            $cfg['palette'] = 'langit';
+        }
 
-        return array_merge(self::DEFAULTS, array_intersect_key(is_array($d) ? $d : [], self::DEFAULTS));
+        return $cfg;
     }
 
-    // Dipakai langsung oleh layout, jadi semua halaman & semua user selalu dapat setting terbaru.
     public static function publicJson(): string
     {
         $cfg = array_diff_key(self::load(), ['admin_only' => 1, 'owner_id' => 1]);
+        [, $cfg['accent'], $cfg['accent2'], $cfg['c1'], $cfg['c2'], $cfg['c3']] = self::PALETTES[$cfg['palette']];
 
         return json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
@@ -678,11 +809,11 @@ class GlassThemeController extends Controller
     public function index(Request $request)
     {
         $cfg = self::load();
-        $uid = (int) $request->user()->id;
 
         return view('admin.theme.index', [
             'cfg' => $cfg,
-            'locked' => $cfg['admin_only'] && (int) $cfg['owner_id'] !== $uid,
+            'palettes' => self::PALETTES,
+            'locked' => $cfg['admin_only'] && (int) $cfg['owner_id'] !== (int) $request->user()->id,
         ]);
     }
 
@@ -704,58 +835,124 @@ class GlassThemeController extends Controller
             return redirect()->route('admin.theme')->with('glass_ok', 'Tema dikembalikan ke bawaan.');
         }
 
-        $hex = ['required', 'regex:/^#[0-9a-fA-F]{6}$/'];
         $v = $request->validate([
-            'bg_type' => 'required|in:gradient,image,video',
+            'palette' => 'required|in:' . implode(',', array_keys(self::PALETTES)),
+            'bg_mode' => 'required|in:gradient,media',
             'bg_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https?:\/\/)[^\s"\'<>]*$/'],
-            'bg_file' => 'nullable|file|mimetypes:image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/x-m4v|max:51200',
+            'bg_file' => 'nullable|file|max:92160',
+            'login_file' => 'nullable|file|max:20480',
             'bg_dim' => 'required|numeric|min:0|max:0.9',
-            'accent' => $hex,
-            'accent2' => $hex,
+            'bg_zoom' => 'required|numeric|min:100|max:200',
         ]);
 
         $new = $cfg;
-        $new['bg_type'] = $v['bg_type'];
+        $new['palette'] = $v['palette'];
         $new['bg_dim'] = (float) $v['bg_dim'];
-        $new['accent'] = $v['accent'];
-        $new['accent2'] = $v['accent2'];
+        $new['bg_zoom'] = (int) $v['bg_zoom'];
         $new['grain'] = $request->boolean('grain') ? 0.09 : 0;
         $new['bento'] = $request->boolean('bento');
         $new['smooth'] = $request->boolean('smooth');
+        $new['login_show'] = $request->boolean('login_show');
 
-        // Link: jenis ditebak dari akhiran file
+        if ($v['bg_mode'] === 'gradient') {
+            $new['bg_type'] = 'gradient';
+        } elseif ($new['bg_type'] !== 'image' && $new['bg_type'] !== 'video') {
+            $new['bg_type'] = $new['bg_video'] ? 'video' : ($new['bg_image'] ? 'image' : 'gradient');
+        }
+
         $url = (string) ($v['bg_url'] ?? '');
         if ($url !== '') {
-            $isVideo = (bool) preg_match('/\.(mp4|webm|m4v)(\?.*)?$/i', $url);
+            $isVideo = $this->isVideo($url);
             $new[$isVideo ? 'bg_video' : 'bg_image'] = $url;
             $new['bg_type'] = $isVideo ? 'video' : 'image';
         }
 
-        // Upload: gambar atau video, jenisnya otomatis
         if ($request->hasFile('bg_file')) {
-            $f = $request->file('bg_file');
-            $isVideo = strpos((string) $f->getMimeType(), 'video/') === 0;
-            $ext = strtolower((string) $f->guessExtension());
-            if ($isVideo) {
-                $ext = $ext === 'webm' ? 'webm' : 'mp4';
+            $path = $this->store($request->file('bg_file'), 'bg');
+            if (!$path) {
+                return $this->unsupported('bg_file');
             }
-            $name = 'bg-' . time() . '.' . ($ext ?: 'jpg');
-            $f->move(public_path('themes/glass/uploads'), $name);
-            $new[$isVideo ? 'bg_video' : 'bg_image'] = '/themes/glass/uploads/' . $name;
+            $isVideo = $this->isVideo($path);
+            $new[$isVideo ? 'bg_video' : 'bg_image'] = $path;
             $new['bg_type'] = $isVideo ? 'video' : 'image';
         }
 
-        if ($request->boolean('admin_only')) {
-            $new['admin_only'] = true;
-            $new['owner_id'] = $uid;
-        } else {
-            $new['admin_only'] = false;
-            $new['owner_id'] = null;
+        if ($request->boolean('login_reset')) {
+            $new['login_media'] = '';
+        }
+        if ($request->hasFile('login_file')) {
+            $path = $this->store($request->file('login_file'), 'login');
+            if (!$path) {
+                return $this->unsupported('login_file');
+            }
+            $new['login_media'] = $path;
         }
 
+        $new['admin_only'] = $request->boolean('admin_only');
+        $new['owner_id'] = $new['admin_only'] ? $uid : null;
         $this->persist($new);
 
         return redirect()->route('admin.theme')->with('glass_ok', 'Tema disimpan.');
+    }
+
+    private function isVideo(string $path): bool
+    {
+        return (bool) preg_match('/\.(mp4|webm|m4v|mov)(\?.*)?$/i', $path);
+    }
+
+    private function unsupported(string $field)
+    {
+        return redirect()->route('admin.theme')->withErrors([
+            $field => 'Format file ini tidak bisa diputar browser. Pakai JPG, PNG, GIF, WEBP, MP4 atau WEBM (format video lain butuh ffmpeg di server).',
+        ]);
+    }
+
+    // Simpan upload. Mengembalikan URL, atau null kalau formatnya tidak didukung.
+    private function store($file, string $prefix): ?string
+    {
+        $mime = (string) $file->getMimeType();
+        $ext = self::IMAGES[$mime] ?? self::VIDEOS[$mime] ?? null;
+        $isVideo = strpos($mime, 'video/') === 0;
+        $ffmpeg = $isVideo ? (new ExecutableFinder())->find('ffmpeg') : null;
+        if (!$ext && !$ffmpeg) {
+            return null;
+        }
+
+        $dir = public_path('themes/glass/uploads');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $base = $prefix . '-' . time() . '-' . bin2hex(random_bytes(3));
+        $raw = $base . ($ext ? '.' . $ext : '.src');
+        $file->move($dir, $raw);
+
+        if (!$ffmpeg) {
+            return '/themes/glass/uploads/' . $raw;
+        }
+
+        // Ada ffmpeg: buang suara, dan ubah format lain (mkv, avi, dll) jadi MP4.
+        $out = $base . '-v.' . ($ext === 'webm' ? 'webm' : 'mp4');
+        $codec = $ext ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2'];
+        try {
+            $p = new Process(array_merge([$ffmpeg, '-y', '-i', "$dir/$raw", '-an'], $codec, ["$dir/$out"]));
+            $p->setTimeout(240);
+            $p->run();
+            $ok = $p->isSuccessful();
+        } catch (\Throwable $e) {
+            $ok = false;
+        }
+        if ($ok) {
+            @unlink("$dir/$raw");
+
+            return '/themes/glass/uploads/' . $out;
+        }
+        @unlink("$dir/$out");
+        if ($ext) {
+            return '/themes/glass/uploads/' . $raw;
+        }
+        @unlink("$dir/$raw");
+
+        return null;
     }
 
     private function persist(array $cfg): void
@@ -782,7 +979,7 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
 
 @section('content')
     <style>
-        .g-row { display:flex !important; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; margin:0; font-weight:400 !important; }
+        .g-row { display:flex !important; justify-content:space-between; align-items:center; gap:12px; padding:11px 0; margin:0; font-weight:400 !important; }
         .g-sw { position:relative; flex:none; width:46px; height:26px; }
         .g-sw input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; z-index:1; cursor:pointer; }
         .g-sw i { position:absolute; inset:0; border-radius:26px; background:rgba(128,128,128,.55); transition:background .2s; }
@@ -790,7 +987,28 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
         .g-sw input:checked + i { background:#22c55e; }
         .g-sw input:checked + i::after { transform:translateX(20px); }
         .g-sw input:focus-visible + i { outline:2px solid #7dd3fc; outline-offset:2px; }
-        .g-prev { display:block; width:100%; height:160px; object-fit:cover; border-radius:10px; margin-bottom:10px; }
+
+        .g-prev { position:relative; overflow:hidden; height:340px; border-radius:16px; border:1px solid rgba(255,255,255,.18); background:#0b0d22; margin-bottom:14px; }
+        .g-prev > .m { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .g-prev > .d { position:absolute; inset:0; background:#05060f; pointer-events:none; }
+        .g-prev > span { position:absolute; left:12px; bottom:10px; font-size:12px; padding:3px 10px; border-radius:20px; background:rgba(0,0,0,.55); }
+
+        .g-pick { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px; }
+        .g-pick label { position:relative; margin:0; }
+        .g-pick input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+        .g-pick span { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-height:64px; padding:10px; border-radius:14px; text-align:center; font-weight:600; background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.12); }
+        .g-pick input:checked + span { border-color:var(--g-accent,#38bdf8); background:rgba(255,255,255,.12); }
+        .g-pick input:focus-visible + span { outline:2px solid #fff; }
+        .g-dot { width:100%; height:22px; border-radius:8px; }
+
+        .g-drop { display:flex !important; flex-direction:column; align-items:center; gap:6px; padding:22px 14px; margin-bottom:14px; text-align:center; cursor:pointer; border:2px dashed rgba(255,255,255,.3); border-radius:16px; background:rgba(255,255,255,.04); position:relative; }
+        .g-drop:hover, .g-drop:focus-within { border-color:var(--g-accent,#38bdf8); background:rgba(255,255,255,.08); }
+        .g-drop input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .g-drop i { font-size:30px; color:var(--g-accent,#38bdf8); }
+        .g-drop small { word-break:break-all; font-weight:400; }
+        .g-range { width:100%; margin:4px 0 14px; accent-color:var(--g-accent,#38bdf8); }
+        .g-ava { width:96px; height:96px; margin:0 auto 12px; padding:4px; border-radius:50%; background:linear-gradient(135deg,var(--g-accent2,#818cf8),var(--g-accent,#38bdf8)); }
+        .g-ava > * { width:100%; height:100%; border-radius:50%; object-fit:cover; background:#12142b; }
     </style>
 
     @if(session('glass_ok'))<div class="alert alert-success">{{ session('glass_ok') }}</div>@endif
@@ -806,53 +1024,81 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
         {!! csrf_field() !!}
         <fieldset @if($locked) disabled @endif style="border:0;margin:0;padding:0;min-width:0;">
             <div class="row">
-                <div class="col-xs-12 col-md-6">
+                <div class="col-xs-12 col-md-7">
                     <div class="box box-primary">
-                        <div class="box-header with-border"><h3 class="box-title">Latar belakang</h3></div>
+                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-picture-o"></i> Latar belakang</h3></div>
                         <div class="box-body">
-                            @if($cfg['bg_type'] === 'video' && $cfg['bg_video'])
-                                <video class="g-prev" src="{{ $cfg['bg_video'] }}" muted autoplay loop playsinline></video>
-                            @elseif($cfg['bg_type'] === 'image' && $cfg['bg_image'])
-                                <img class="g-prev" src="{{ $cfg['bg_image'] }}" alt="Latar sekarang">
-                            @endif
-                            <div class="form-group">
-                                <label>Pakai</label>
-                                <select name="bg_type" class="form-control">
-                                    @foreach(['gradient' => 'Warna bergerak', 'image' => 'Gambar', 'video' => 'Video (tanpa suara)'] as $k => $l)
-                                        <option value="{{ $k }}" @if($cfg['bg_type'] === $k) selected @endif>{{ $l }}</option>
-                                    @endforeach
-                                </select>
+                            <div class="g-prev" id="g-prev">
+                                @if($cfg['bg_type'] === 'video' && $cfg['bg_video'])
+                                    <video class="m" src="{{ $cfg['bg_video'] }}" muted autoplay loop playsinline></video>
+                                @elseif($cfg['bg_type'] === 'image' && $cfg['bg_image'])
+                                    <img class="m" src="{{ $cfg['bg_image'] }}" alt="">
+                                @endif
+                                <div class="d" id="g-dim"></div>
+                                <span>Pratinjau</span>
                             </div>
-                            <div class="form-group">
-                                <label>Upload gambar / video baru</label>
-                                <input type="file" name="bg_file" accept="image/*,video/mp4,video/webm" class="form-control">
-                                <p class="help-block">Maksimal 50 MB. Video harus MP4 atau WEBM.</p>
+                            <div class="g-pick">
+                                <label><input type="radio" name="bg_mode" value="media" @if($cfg['bg_type'] !== 'gradient') checked @endif><span><i class="fa fa-film"></i> Gambar / Video</span></label>
+                                <label><input type="radio" name="bg_mode" value="gradient" @if($cfg['bg_type'] === 'gradient') checked @endif><span><i class="fa fa-magic"></i> Warna bergerak</span></label>
                             </div>
-                            <div class="form-group">
-                                <label>Atau tempel link (boleh kosong)</label>
-                                <input type="text" name="bg_url" class="form-control" placeholder="https://...">
-                            </div>
+                            <label class="g-drop">
+                                <i class="fa fa-cloud-upload"></i>
+                                <b>Pilih gambar atau video</b>
+                                <small class="text-muted">Video tanpa suara, maksimal 90 MB</small>
+                                <input type="file" name="bg_file" accept="image/*,video/*">
+                            </label>
+                            <input type="text" name="bg_url" class="form-control" placeholder="Atau tempel link https://..." style="margin-bottom:14px;">
+                            <label>Perbesar latar: <span id="g-zv"></span>%</label>
+                            <input type="range" class="g-range" name="bg_zoom" min="100" max="200" step="5" value="{{ $cfg['bg_zoom'] }}">
                             <label>Gelapkan latar</label>
-                            <input type="range" name="bg_dim" min="0" max="0.9" step="0.05" value="{{ $cfg['bg_dim'] }}" style="width:100%;">
+                            <input type="range" class="g-range" name="bg_dim" min="0" max="0.9" step="0.05" value="{{ $cfg['bg_dim'] }}">
                         </div>
                     </div>
                 </div>
-                <div class="col-xs-12 col-md-6">
+                <div class="col-xs-12 col-md-5">
                     <div class="box box-primary">
-                        <div class="box-header with-border"><h3 class="box-title">Tampilan</h3></div>
+                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-tint"></i> Warna</h3></div>
                         <div class="box-body">
-                            <div class="row">
-                                <div class="col-xs-6"><label>Warna tombol 1</label><input type="color" name="accent" value="{{ $cfg['accent'] }}" class="form-control" style="height:38px;padding:3px;"></div>
-                                <div class="col-xs-6"><label>Warna tombol 2</label><input type="color" name="accent2" value="{{ $cfg['accent2'] }}" class="form-control" style="height:38px;padding:3px;"></div>
+                            <div class="g-pick" style="margin:0;">
+                                @foreach($palettes as $key => $p)
+                                    <label><input type="radio" name="palette" value="{{ $key }}" @if($cfg['palette'] === $key) checked @endif><span><b class="g-dot" style="background:linear-gradient(90deg,{{ $p[2] }},{{ $p[1] }})"></b>{{ $p[0] }}</span></label>
+                                @endforeach
                             </div>
-                    <label class="g-row"><span>Daftar server model kotak</span>
-                        <span class="g-sw"><input type="checkbox" name="bento" value="1" @if($cfg['bento']) checked @endif><i></i></span></label>
-                    <label class="g-row"><span>Scroll halus</span>
-                        <span class="g-sw"><input type="checkbox" name="smooth" value="1" @if($cfg['smooth']) checked @endif><i></i></span></label>
-                    <label class="g-row"><span>Efek bintik (grain)</span>
-                        <span class="g-sw"><input type="checkbox" name="grain" value="1" @if($cfg['grain'] > 0) checked @endif><i></i></span></label>
-                    <label class="g-row"><span>Kunci tema (hanya saya yang bisa ubah)</span>
-                        <span class="g-sw"><input type="checkbox" name="admin_only" value="1" @if($cfg['admin_only']) checked @endif><i></i></span></label>
+                        </div>
+                    </div>
+                    <div class="box box-primary">
+                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-user-circle"></i> Gambar di login</h3></div>
+                        <div class="box-body">
+                            <div class="g-ava">
+                                @if(preg_match('/\.(mp4|webm)$/i', $cfg['login_media']))
+                                    <video src="{{ $cfg['login_media'] }}" muted autoplay loop playsinline></video>
+                                @else
+                                    <img src="{{ $cfg['login_media'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="">
+                                @endif
+                            </div>
+                            <label class="g-drop">
+                                <i class="fa fa-upload"></i>
+                                <b>Ganti gambar / video</b>
+                                <small class="text-muted">Maksimal 20 MB</small>
+                                <input type="file" name="login_file" accept="image/*,video/*">
+                            </label>
+                            <label class="g-row"><span>Tampilkan di login</span>
+                                <span class="g-sw"><input type="checkbox" name="login_show" value="1" @if($cfg['login_show']) checked @endif><i></i></span></label>
+                            <label class="g-row"><span>Kembali ke gambar bawaan</span>
+                                <span class="g-sw"><input type="checkbox" name="login_reset" value="1"><i></i></span></label>
+                        </div>
+                    </div>
+                    <div class="box box-primary">
+                        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-sliders"></i> Fitur</h3></div>
+                        <div class="box-body">
+                            <label class="g-row"><span>Daftar server model kotak</span>
+                                <span class="g-sw"><input type="checkbox" name="bento" value="1" @if($cfg['bento']) checked @endif><i></i></span></label>
+                            <label class="g-row"><span>Scroll halus</span>
+                                <span class="g-sw"><input type="checkbox" name="smooth" value="1" @if($cfg['smooth']) checked @endif><i></i></span></label>
+                            <label class="g-row"><span>Efek bintik</span>
+                                <span class="g-sw"><input type="checkbox" name="grain" value="1" @if($cfg['grain'] > 0) checked @endif><i></i></span></label>
+                            <label class="g-row"><span>Kunci tema (hanya saya)</span>
+                                <span class="g-sw"><input type="checkbox" name="admin_only" value="1" @if($cfg['admin_only']) checked @endif><i></i></span></label>
                         </div>
                     </div>
                 </div>
@@ -865,6 +1111,51 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
             </div>
         </fieldset>
     </form>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script>
+        (function () {
+            var prev = document.getElementById('g-prev'), dim = document.getElementById('g-dim');
+            var zoom = document.querySelector('[name="bg_zoom"]'), dark = document.querySelector('[name="bg_dim"]');
+            function sync() {
+                var m = prev.querySelector('.m');
+                if (m) m.style.transform = 'scale(' + zoom.value / 100 + ')';
+                dim.style.opacity = dark.value;
+                document.getElementById('g-zv').textContent = zoom.value;
+            }
+            function media(file) {
+                var el = document.createElement(file.type.indexOf('video/') === 0 ? 'video' : 'img');
+                if (el.tagName === 'VIDEO') { el.muted = true; el.autoplay = true; el.loop = true; el.playsInline = true; }
+                el.src = URL.createObjectURL(file);
+                return el;
+            }
+            zoom.addEventListener('input', sync);
+            dark.addEventListener('input', sync);
+            [].forEach.call(document.querySelectorAll('.g-drop input'), function (input) {
+                input.addEventListener('change', function () {
+                    var f = input.files[0];
+                    if (!f) return;
+                    input.parentNode.querySelector('small').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
+                    var el = media(f);
+                    if (input.name === 'bg_file') {
+                        var old = prev.querySelector('.m');
+                        if (old) old.remove();
+                        el.className = 'm';
+                        prev.insertBefore(el, prev.firstChild);
+                        document.querySelector('[name="bg_mode"][value="media"]').checked = true;
+                    } else {
+                        var ava = document.querySelector('.g-ava');
+                        ava.innerHTML = '';
+                        ava.appendChild(el);
+                    }
+                    sync();
+                });
+            });
+            sync();
+        })();
+    </script>
 @endsection
 __GLASS_BLADE__
 
