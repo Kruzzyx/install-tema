@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v13 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v14 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -287,6 +287,7 @@ body.u #toad,body.u #t2,body.u .md{display:none}body.u .tabs{grid-template-colum
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #080b14 inset!important;-webkit-text-fill-color:#fff!important}
 input[type=file].fld{padding:12px 14px}
 #lg .cut{background:var(--line);clip-path:none}
+#cap{display:flex;justify-content:center;margin-top:10px;overflow:hidden}
 #lg .cut>.in{clip-path:none;border-left:3px solid var(--blue)}
 #lg input{clip-path:none}
 #lg .btn{background:linear-gradient(90deg,var(--yl),var(--red));clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
@@ -329,6 +330,13 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .c3d{width:130px;height:130px;margin-bottom:12px}
 .ring{inset:-2px}
 .top .c3d .mark{width:120px;height:120px}
+.c3d.custom .mark{display:none!important}
+#lgi{position:relative;width:110px;height:110px;object-fit:cover;filter:drop-shadow(0 0 14px rgba(25,240,255,.6))}
+#icp{display:block;width:130px;height:130px;margin:0 auto 14px;border:1px solid var(--cy);background:#080b14}
+.swt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;color:var(--text);font-size:15px}
+.swt input{appearance:none;flex:none;width:52px;height:28px;padding:0;border-radius:14px;background:#1c2640;border:1px solid var(--line);position:relative;cursor:pointer;clip-path:none}
+.swt input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#7f93b8;transition:.2s}
+.swt input:checked{background:var(--blue)}.swt input:checked::after{left:27px;background:#fff}
 img.mark{pointer-events:none}
 .top .c3d img.mark{transform:scale(2.4);animation:logo3d 4s ease-in-out infinite}
 @keyframes logo3d{0%,100%{transform:translateY(0) scale(2.4) perspective(500px) rotateY(-28deg)}50%{transform:translateY(-7px) scale(2.5) perspective(500px) rotateY(28deg)}}
@@ -541,7 +549,7 @@ function captcha(){
   $('go').disabled=true;$('msg').textContent='Memverifikasi captcha...';
   capT=setTimeout(function(){capGagal('Captcha tidak merespons. Cek reCAPTCHA di panel.')},60000);
   function run(){grecaptcha.ready(function(){try{
-    if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',
+    if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',badge:'inline',
       callback:function(t){clearTimeout(capT);capTok=t;doLogin()},
       'error-callback':function(){capGagal('Captcha error. Cek site key dan domain reCAPTCHA.')}});
     else grecaptcha.reset(capId);
@@ -794,7 +802,7 @@ function adTab(k){
 }
 
 /* ---------- tema ---------- */
-var TH={pal:0,mode:'none',url:'',mus:'',dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
+var TH={pal:0,mode:'none',url:'',mus:'',ico:'',pos:'default',own:0,dim:45,ga:100,snd:0,vol:60,lgl:'',lgn:'Kruzzy'};
 var PAL=[['Cyber','#19f0ff','#2d6bff','#ff2b3d'],['Autobot','#4aa3ff','#1f5bff','#ff2b3d'],['Decepticon','#d58bff','#7c3aed','#ff2bd6'],['Energon','#4be3a0','#19f0ff','#ffd21f'],['Bumblebee','#ffd21f','#ff9f1c','#ff2b3d']];
 function play(v){var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){})})}
 function thApply(){
@@ -806,15 +814,22 @@ function thApply(){
   if(m==='img'&&im.getAttribute('src')!==TH.url)im.src=TH.url;
   var h=$('lg').querySelector('h2'),t='PTERODACTYL '+String(TH.lgn).toUpperCase();h.textContent=t;h.setAttribute('data-t',t);
   lv.hidden=true;
+  var box=document.querySelector('#lg .c3d'),li=$('lgi'),pk=!!TH.ico||TH.pos!=='default';
+  box.classList.toggle('custom',pk);
+  if(pk){if(!li){li=document.createElement('img');li.id='lgi';li.alt='';box.appendChild(li)}li.src=TH.ico||LOGO;li.style.objectPosition=TH.pos==='default'?'center':TH.pos}
+  else if(li)li.remove();
 }
 function seg(id,o,c){return '<div class="seg" id="'+id+'">'+o.map(function(x){return '<button type="button" data-v="'+x[0]+'"'+(x[0]===c?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div>'}
 function rg(id,l,v,a,b){return '<label for="'+id+'">'+l+': <span id="'+id+'v">'+v+'%</span></label><input class="mr" id="'+id+'" type="range" min="'+a+'" max="'+b+'" value="'+v+'">'}
 function themeView(){
   var b=$('adm-body');
+  if(TH.own&&me.id!==1){b.innerHTML='<div class="panel"><h2>Dilarang</h2><p>Tema hanya bisa diubah oleh admin utama (ID 1).</p></div>';return}
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'"><label for="bf">ATAU PILIH FILE GAMBAR / VIDEO (maks 30 MB)</label><input class="fld" id="bf" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
   '<div class="panel"><h2>Musik</h2><p>Video latar selalu bisu. Isi link file audio, atau unggah dari HP. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'"><label for="mf">ATAU UNGGAH MP3 / MP4 (maks 30 MB)</label><input class="fld" id="mf" type="file" accept=".mp3,.mp4,.m4a,.ogg,audio/*,video/mp4">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
+  '<div class="panel"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.pos==='default'?'contain':'cover')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
+  (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
   var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
@@ -832,6 +847,10 @@ function themeView(){
   }
   $('mf').onchange=function(){unggah(this,function(u){$('mus').value=u})};
   $('bf').onchange=function(){unggah(this,function(u){keep();TH.url=u;TH.mode=/\.(mp4|webm)$/i.test(u)?'vid':'img';thApply();themeView()})};
+  $('if').onchange=function(){unggah(this,function(u){keep();TH.ico=u;thApply();themeView()})};
+  $('icd').onclick=function(){TH.ico='';TH.pos='default';re()};
+  [].forEach.call(b.querySelectorAll('#pos button'),function(x){x.onclick=function(){TH.pos=x.getAttribute('data-v');re()}});
+  if($('own'))$('own').onchange=function(){TH.own=this.checked?1:0};
   $('thsave').onclick=function(){if(/youtu\.?be|spotify\.com|tiktok\.com/i.test($('mus').value)){toast('Link YouTube/Spotify/TikTok tidak bisa. Pakai file mp3/mp4.');return}keep();thApply();raw('POST','/kruzzy/theme',TH).then(function(){toast('Tema disimpan untuk semua pengguna.')}).catch(fail)};
 }
 
@@ -1195,6 +1214,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 #dim{background:#000;opacity:0}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}
 #m{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;padding:10px 14px;font:700 13px system-ui,sans-serif;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px;opacity:.9}
+#tap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,7,12,.75);font:700 18px system-ui,sans-serif;color:#19f0ff}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -1204,6 +1224,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 <iframe id="f" title="Panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
 <audio id="a" loop preload="auto"></audio>
 <button id="m" type="button">♪ OFF</button>
+<div id="tap" hidden><span>♪ Ketuk untuk masuk</span></div>
 <script src="frame.js?v=__VER__"></script>
 <script src="shell.js?v=__VER__"></script>
 </body>
@@ -1216,7 +1237,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   var pref=null;try{pref=localStorage.getItem('kz_music')}catch(e){}
   function want(){return pref?pref==='on':!!+TH.snd}
   function label(){btn.textContent=a.paused?'♪ OFF':'♪ ON'}
-  function play(){if(want()&&a.paused&&a.getAttribute('src'))a.play().catch(function(){})}
+  function play(){if(want()&&a.paused&&a.getAttribute('src'))a.play().then(function(){$('tap').hidden=true}).catch(function(e){if(e.name==='NotAllowedError')$('tap').hidden=false})}
   window.kzGesture=play;
   a.onplay=a.onpause=label;
   a.onerror=function(){var u=a.getAttribute('src');if(u){bad[u]=1;source()}};
@@ -1232,7 +1253,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     try{localStorage.setItem('kz_music',pref)}catch(e){}
     if(pref==='on')play();else a.pause();
   };
-  ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(e){if(e.target!==btn)play()},true)});
+  ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(e){if(e.target!==btn)play();if(e.type!=='keydown')setTimeout(function(){$('tap').hidden=true},50)},true)});
   window.kzTheme=function(t){
     Object.assign(TH,t||{});
     var m=TH.url?TH.mode:'none';
@@ -1329,6 +1350,12 @@ Route::get('/kruzzy/stats', function (Request $request) {
 
 Route::post('/kruzzy/musik', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
+
+    $file0 = storage_path('app/kruzzy-theme.json');
+    $old = is_file($file0) ? json_decode(file_get_contents($file0), true) : [];
+    if (!empty($old['own']) && (int) $request->user()->id !== 1) {
+        return response()->json(['message' => 'Dilarang: tema hanya bisa diubah admin utama (ID 1).'], 403);
+    }
     $request->validate(['lagu' => 'required|file|max:30720|mimetypes:audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,video/mp4,video/webm,audio/webm,image/png,image/jpeg,image/gif,image/webp']);
 
     $file = $request->file('lagu');
@@ -1350,11 +1377,20 @@ Route::get('/kruzzy/lagu/{name}', function (string $name) {
 Route::post('/kruzzy/theme', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
 
+    $file0 = storage_path('app/kruzzy-theme.json');
+    $old = is_file($file0) ? json_decode(file_get_contents($file0), true) : [];
+    if (!empty($old['own']) && (int) $request->user()->id !== 1) {
+        return response()->json(['message' => 'Dilarang: tema hanya bisa diubah admin utama (ID 1).'], 403);
+    }
+
     $data = $request->validate([
         'pal' => 'required|integer|between:0,4',
         'mode' => 'required|in:none,img,vid',
         'url' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
         'mus' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
+        'ico' => ['nullable', 'string', 'max:600', 'regex:~^https?://[^\s"\'<>]+$~'],
+        'pos' => 'required|in:default,top,center,bottom',
+        'own' => 'required|integer|between:0,1',
         'dim' => 'required|integer|between:0,85',
         'ga' => 'required|integer|between:40,100',
         'snd' => 'required|integer|between:0,1',
@@ -1366,6 +1402,10 @@ Route::post('/kruzzy/theme', function (Request $request) {
     $data['url'] ??= '';
     $data['lgl'] ??= '';
     $data['mus'] ??= '';
+    $data['ico'] ??= '';
+    if ((int) $request->user()->id !== 1) {
+        $data['own'] = 0;
+    }
     file_put_contents(storage_path('app/kruzzy-theme.json'), json_encode($data), LOCK_EX);
 
     return response()->json(['ok' => true]);
