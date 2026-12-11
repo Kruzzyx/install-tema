@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4.7 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.8 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -595,14 +595,6 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
         b.style.left = [-12, 42, 12][n] + 'vw';
         b.style.top = [-18, 6, 42][n] + 'vh';
         layer.appendChild(b);
-        if (G && !reduce) {
-          G.to(b, {
-            x: function () { return G.utils.random(-.2, .2) * innerWidth; },
-            y: function () { return G.utils.random(-.16, .16) * innerHeight; },
-            scale: function () { return G.utils.random(.8, 1.25); },
-            duration: G.utils.random(14, 24), ease: 'sine.inOut', repeat: -1, yoyo: true, repeatRefresh: true
-          });
-        }
       });
     }
     wrap.appendChild(layer);
@@ -931,6 +923,8 @@ class GlassThemeController extends Controller
         'ungu' => ['Ungu', '#c4b5fd', '#f0abfc', '#4c1d95', '#86198f', '#1e1b4b'],
         'zamrud' => ['Zamrud', '#34d399', '#22d3ee', '#065f46', '#155e75', '#1e3a8a'],
         'senja' => ['Senja', '#fdba74', '#f9a8d4', '#9a3412', '#9d174d', '#4c1d95'],
+        'merah' => ['Merah', '#fb7185', '#fca5a5', '#881337', '#7f1d1d', '#4c1d95'],
+        'emas' => ['Emas', '#facc15', '#fde68a', '#854d0e', '#713f12', '#1e293b'],
     ];
 
     const DEFAULTS = [
@@ -972,6 +966,10 @@ class GlassThemeController extends Controller
         $cfg = array_merge(self::DEFAULTS, array_intersect_key(is_array($d) ? $d : [], self::DEFAULTS));
         if (!isset(self::PALETTES[$cfg['palette']])) {
             $cfg['palette'] = 'langit';
+        }
+        $type = $cfg['bg_type'];
+        if (!($type === 'video' && $cfg['bg_video']) && !($type === 'image' && $cfg['bg_image'])) {
+            $cfg['bg_type'] = $cfg['bg_video'] ? 'video' : ($cfg['bg_image'] ? 'image' : 'gradient');
         }
 
         return $cfg;
@@ -1016,8 +1014,6 @@ class GlassThemeController extends Controller
 
         $v = $request->validate([
             'palette' => 'required|in:' . implode(',', array_keys(self::PALETTES)),
-            'bg_mode' => 'required|in:gradient,media',
-            'bg_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https?:\/\/)[^\s"\'<>]*$/'],
             'bg_file' => 'nullable|file|max:92160',
             'login_file' => 'nullable|file|max:20480',
             'login_title' => 'nullable|string|max:40',
@@ -1034,19 +1030,6 @@ class GlassThemeController extends Controller
         $new['smooth'] = $request->boolean('smooth');
         $new['login_show'] = $request->boolean('login_show');
         $new['login_title'] = trim((string) ($v['login_title'] ?? '')) ?: self::DEFAULTS['login_title'];
-
-        if ($v['bg_mode'] === 'gradient') {
-            $new['bg_type'] = 'gradient';
-        } elseif ($new['bg_type'] !== 'image' && $new['bg_type'] !== 'video') {
-            $new['bg_type'] = $new['bg_video'] ? 'video' : ($new['bg_image'] ? 'image' : 'gradient');
-        }
-
-        $url = (string) ($v['bg_url'] ?? '');
-        if ($url !== '') {
-            $isVideo = $this->isVideo($url);
-            $new[$isVideo ? 'bg_video' : 'bg_image'] = $url;
-            $new['bg_type'] = $isVideo ? 'video' : 'image';
-        }
 
         if ($request->hasFile('bg_file')) {
             $path = $this->store($request->file('bg_file'), 'bg');
@@ -1188,8 +1171,8 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
         .g-drop i { font-size:30px; color:var(--g-accent,#38bdf8); }
         .g-drop small { word-break:break-all; font-weight:400; }
         .g-range { width:100%; margin:4px 0 14px; accent-color:var(--g-accent,#38bdf8); }
-        .g-ava { width:96px; height:96px; margin:0 auto 12px; padding:4px; border-radius:50%; background:linear-gradient(135deg,var(--g-accent2,#818cf8),var(--g-accent,#38bdf8)); }
-        .g-ava > * { width:100%; height:100%; border-radius:50%; object-fit:cover; background:#12142b; }
+        .g-ava { width:96px; height:96px; margin:0 auto 12px; padding:4px; border-radius:22px; background:linear-gradient(135deg,var(--g-accent2,#818cf8),var(--g-accent,#38bdf8)); }
+        .g-ava > * { width:100%; height:100%; border-radius:18px; object-fit:cover; background:#12142b; }
     </style>
 
     @if(session('glass_ok'))<div class="alert alert-success">{{ session('glass_ok') }}</div>@endif
@@ -1218,17 +1201,12 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
                                 <div class="d" id="g-dim"></div>
                                 <span>Pratinjau</span>
                             </div>
-                            <div class="g-pick">
-                                <label><input type="radio" name="bg_mode" value="media" @if($cfg['bg_type'] !== 'gradient') checked @endif><span><i class="fa fa-film"></i> Gambar / Video</span></label>
-                                <label><input type="radio" name="bg_mode" value="gradient" @if($cfg['bg_type'] === 'gradient') checked @endif><span><i class="fa fa-magic"></i> Warna bergerak</span></label>
-                            </div>
                             <label class="g-drop">
                                 <i class="fa fa-cloud-upload"></i>
                                 <b>Pilih gambar atau video</b>
                                 <small class="text-muted">Video tanpa suara, maksimal 90 MB</small>
                                 <input type="file" name="bg_file" accept="image/*,video/*">
                             </label>
-                            <input type="text" name="bg_url" class="form-control" placeholder="Atau tempel link https://..." style="margin-bottom:14px;">
                             <label>Perbesar latar: <span id="g-zv"></span>%</label>
                             <input type="range" class="g-range" name="bg_zoom" min="100" max="200" step="5" value="{{ $cfg['bg_zoom'] }}">
                             <label>Gelapkan latar</label>
@@ -1327,7 +1305,6 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
                         if (old) old.remove();
                         el.className = 'm';
                         prev.insertBefore(el, prev.firstChild);
-                        document.querySelector('[name="bg_mode"][value="media"]').checked = true;
                     } else {
                         var ava = document.querySelector('.g-ava');
                         ava.innerHTML = '';
