@@ -120,13 +120,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $lq = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::settings();
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=1">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=2">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq, JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=1"></script>
+<script defer src="/themes/liquid/liquid.js?v=2"></script>
 BLADE
 
 cat > resources/views/liquid/admin.blade.php <<'BLADE'
@@ -139,6 +139,9 @@ cat > resources/views/liquid/admin.blade.php <<'BLADE'
 <form method="POST" action="{{ route('admin.liquid.update') }}" enctype="multipart/form-data">
 @csrf
 <fieldset @disabled(!$can) class="lq-bento">
+  <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Background sekarang</h3></div><div class="box-body"><div class="lq-preview">
+    @if($s['type'] === 'video')<video src="{{ $s['bg'] }}" muted autoplay loop playsinline></video>@elseif($s['bg'])<img src="{{ $s['bg'] }}" alt="Background">@endif
+  </div></div></div>
   <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Warna</h3></div><div class="box-body lq-colors">
     @foreach($colors as $n => $c)
       <label><input type="radio" name="color" value="{{ $n }}" @checked($s['color'] === $n)>
@@ -204,9 +207,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .xterm-viewport{background:transparent!important}.xterm canvas{mix-blend-mode:screen}
 
 /* Bento */
-#app div:has(>a[href^="/server/"]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
-#app div:has(>a[href^="/server/"])>a{margin:0!important}
-#app div:has(>a[href^="/server/"])>a:first-child{grid-column:1/-1;min-height:120px}
+#app div:has(>a[href^="/server/"][class*="Row"]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+#app div:has(>a[href^="/server/"][class*="Row"])>a{margin:0!important}
+#app div:has(>a[href^="/server/"][class*="Row"])>a:first-child{grid-column:1/-1;min-height:120px}
 .lq-bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.lq-bento .box{margin:0}.lq-wide{grid-column:1/-1}
 .lq-colors{display:flex;flex-wrap:wrap;gap:16px}.lq-colors label{text-align:center;cursor:pointer}.lq-colors input{position:absolute;opacity:0}
 .lq-colors span{display:block;width:64px;height:64px;border-radius:20px;border:3px solid transparent;transition:.25s}
@@ -220,6 +223,55 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 #lq-skel i{border-radius:20px;background:linear-gradient(100deg,#ffffff0d 30%,#ffffff26 50%,#ffffff0d 70%) 0 0/200% 100%;animation:lq 1.1s linear infinite}
 @keyframes lq{to{background-position:-200% 0}}
 @media(max-width:700px){#lq-skel{grid-template-columns:1fr}}
+/* ===== v2: menu server ===== */
+[class*="SubNavigation"]{background:transparent!important;backdrop-filter:none;box-shadow:none!important;padding:10px 12px}
+[class*="SubNavigation"]>div{display:flex!important;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;max-width:1200px;margin:0 auto;padding:6px;border:1px solid var(--l);border-radius:18px;background:var(--g);backdrop-filter:blur(18px) saturate(170%);scrollbar-width:none}
+[class*="SubNavigation"]>div>a,[class*="SubNavigation"]>div>div>a{flex:0 0 auto;margin:0!important;padding:9px 15px!important;border-radius:12px;color:var(--t)!important;transition:background .2s}
+[class*="SubNavigation"] a:hover{background:rgba(255,255,255,.12)}
+[class*="SubNavigation"] a.active{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b1020!important;box-shadow:none!important;font-weight:600}
+
+/* Activity dan panel abu-abu */
+#app .bg-gray-700,#app .bg-gray-800,#app .bg-neutral-700,[data-lq]{background:var(--g)!important;border-color:var(--l)!important;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+#app .bg-gray-700{border:1px solid var(--l);border-radius:20px;overflow:hidden}
+#app .border-gray-800,#app .border-gray-700{border-color:rgba(255,255,255,.12)!important}
+#app button[data-lq]{border:1px solid var(--l)!important;border-radius:12px!important}
+
+/* Navbar */
+[class*="NavigationBar"] a:hover,[class*="NavigationBar"] button:hover,[class*="NavigationBar"] a.active{background:rgba(255,255,255,.1)!important;box-shadow:inset 0 -2px var(--a)!important}
+#logo a{background:linear-gradient(135deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:700}
+
+/* Admin: header kotak, pencarian, breadcrumb */
+.content-header>.breadcrumb{position:static;float:none;background:var(--g)!important;border:1px solid var(--l);border-radius:14px;margin-top:10px}
+.breadcrumb a,.breadcrumb>.active{color:var(--t)!important}
+.box-header.with-border{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px}
+.box-header .box-tools{position:static!important;margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box-header .box-tools form{display:flex;gap:8px;align-items:center}
+.box-header .box-tools .input-group{display:flex;width:auto!important;gap:6px}
+.box-header .box-tools input.form-control{width:200px!important;min-width:0;height:38px;float:none;border-radius:12px!important}
+.box-header .box-tools .input-group-btn{width:auto;display:flex;gap:6px}
+.box-header .box-tools .btn{height:38px;border-radius:12px!important;margin:0!important}
+.alert{background:var(--g)!important;border:1px solid var(--a)!important;border-radius:16px!important;color:var(--t)!important}
+.label{border-radius:8px;padding:4px 9px}
+.table>tbody>tr>td,.table>tbody>tr>th{padding:13px 12px;vertical-align:middle}
+@media(max-width:767px){
+ .box-header .box-tools,.box-header .box-tools form,.box-header .box-tools .input-group{width:100%!important;margin:0}
+ .box-header .box-tools input.form-control{flex:1;width:100%!important}
+ .content{padding:12px}
+}
+
+/* Halaman Tema */
+.lq-bento{border:0;padding:0;margin:0;min-width:0}
+.lq-bento .box{padding:8px;overflow:hidden}
+.lq-colors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(min-width:768px){.lq-colors{grid-template-columns:repeat(6,1fr)}}
+.lq-colors label{margin:0}.lq-colors span{width:100%;height:72px;margin-bottom:6px}
+.lq-colors input:checked+span{transform:none;box-shadow:0 0 22px var(--a)}
+.lq-bento input[type=file]{width:100%;padding:22px 14px;border:2px dashed var(--l);border-radius:16px;background:rgba(0,0,0,.18);color:var(--t)}
+.lq-bento input[type=file]::file-selector-button{background:linear-gradient(135deg,var(--a),var(--b));border:0;border-radius:10px;padding:8px 14px;margin-right:12px;color:#0b1020;font-weight:600}
+.lq-bento .lq-wide:last-child .box-body{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+@media(max-width:600px){.lq-bento .btn-primary{width:100%;padding:12px}}
+.lq-preview{height:180px;border-radius:16px;background:linear-gradient(135deg,var(--a),var(--b));overflow:hidden}
+.lq-preview img,.lq-preview video{width:100%;height:100%;object-fit:cover}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -241,6 +293,18 @@ cat > public/themes/liquid/liquid.js <<'JS'
     addEventListener('pagehide', () => sessionStorage.setItem('lqTime', au.currentTime));
     play();
   }
+
+  // sapu panel abu-abu/putih yang nama class-nya acak
+  const skip = '.xterm,.CodeMirror,.ace_editor,input,select,textarea,#lq-skel,.lq-switch,.lq-colors,[role="menu"]';
+  const sweep = () => document.querySelectorAll('#app div, #app button, .content-wrapper div').forEach(el => {
+    if (el.dataset.lq || el.closest(skip) || el.offsetWidth < 70 || el.offsetHeight < 30) return;
+    const [r, g, b, a = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    if (a > 0.8 && ((hi - lo < 45 && hi > 35 && hi < 150) || lo > 225)) el.dataset.lq = 1;
+  });
+  let wait;
+  new MutationObserver(() => { clearTimeout(wait); wait = setTimeout(sweep, 80); }).observe(document.body, { childList: true, subtree: true });
+  sweep();
 
   if (calm) return;
   if (window.Lenis) {
