@@ -1,0 +1,277 @@
+#!/usr/bin/env bash
+# Liquid Glass untuk Pterodactyl 1.x
+# Pasang: bash thema.sh      Lepas: bash thema.sh uninstall
+set -e
+P="${PANEL_DIR:-/var/www/pterodactyl}"
+W="$P/resources/views/templates/wrapper.blade.php"
+A="$P/resources/views/layouts/admin.blade.php"
+R="$P/routes/admin.php"
+C="$P/app/Http/Controllers/Admin/LiquidThemeController.php"
+[ "$(id -u)" = 0 ] || { echo "Jalankan sebagai root"; exit 1; }
+[ -f "$W" ] && [ -f "$A" ] && [ -f "$R" ] || { echo "Panel tidak ditemukan di $P"; exit 1; }
+cd "$P"
+
+clean() {
+  sed -i '/liquid\.inject/d;/admin\.liquid/d;/themes\/magma/d' "$W" "$A"
+  sed -i '/LiquidThemeController/d' "$R"
+}
+refresh() { php artisan view:clear; php artisan route:clear; php artisan config:clear; }
+
+if [ "$1" = uninstall ]; then
+  clean; rm -rf "$C" public/themes/liquid resources/views/liquid; refresh
+  echo "Tema dilepas."; exit 0
+fi
+
+command -v ffmpeg >/dev/null || { apt-get update && apt-get install -y ffmpeg; }
+B="$P/storage/liquid-backup-$(date +%s)"; mkdir -p "$B"; cp "$W" "$A" "$R" "$B/"
+mkdir -p public/themes/liquid/uploads resources/views/liquid
+
+cat > "$C" <<'PHP'
+<?php
+
+namespace Pterodactyl\Http\Controllers\Admin;
+
+use Illuminate\Http\Request;
+use Symfony\Component\Process\Process;
+use Pterodactyl\Http\Controllers\Controller;
+
+class LiquidThemeController extends Controller
+{
+    public const COLORS = [
+        'aurora' => ['#67e8f9', '#a78bfa'], 'ocean' => ['#38bdf8', '#3b82f6'],
+        'sakura' => ['#f9a8d4', '#c084fc'], 'emerald' => ['#6ee7b7', '#14b8a6'],
+        'sunset' => ['#fdba74', '#fb7185'], 'gold' => ['#fde68a', '#f59e0b'],
+    ];
+
+    public static function settings(): array
+    {
+        $f = storage_path('app/liquid.json');
+        $s = is_file($f) ? json_decode(file_get_contents($f), true) : [];
+
+        return array_merge(['color' => 'aurora', 'bg' => null, 'type' => null, 'music' => null, 'lock' => true], $s ?: []);
+    }
+
+    private function allowed(Request $r): bool
+    {
+        return $r->user()->id === 1 || !self::settings()['lock'];
+    }
+
+    public function index(Request $r)
+    {
+        return view('liquid.admin', ['s' => self::settings(), 'colors' => self::COLORS, 'can' => $this->allowed($r), 'owner' => $r->user()->id === 1]);
+    }
+
+    public function update(Request $r)
+    {
+        abort_unless($this->allowed($r), 403, 'Hanya admin utama yang boleh mengubah tema.');
+        $r->validate(['color' => 'required|in:' . implode(',', array_keys(self::COLORS)), 'bg' => 'nullable|file|max:92160', 'music' => 'nullable|file|max:92160']);
+        $s = self::settings();
+        $s['color'] = $r->input('color');
+        if ($r->user()->id === 1) {
+            $s['lock'] = $r->boolean('lock');
+        }
+        if ($r->boolean('no_bg')) {
+            $s['bg'] = $s['type'] = null;
+        }
+        if ($r->boolean('no_music')) {
+            $s['music'] = null;
+        }
+        $dir = public_path('themes/liquid/uploads');
+
+        if ($file = $r->file('bg')) {
+            $ext = strtolower($file->getClientOriginalExtension());
+            $video = in_array($ext, ['mp4', 'webm']);
+            abort_unless($video || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']), 422, 'Format background tidak didukung.');
+            $name = 'bg-' . time() . '.' . $ext;
+            if ($video) {
+                // -an membuang suara video
+                $this->ffmpeg([$file->getRealPath(), '-an', '-c:v', 'copy', "$dir/$name"]);
+            } else {
+                abort_unless(str_starts_with($file->getMimeType(), 'image/'), 422, 'File bukan gambar.');
+                $file->move($dir, $name);
+            }
+            $s['bg'] = "/themes/liquid/uploads/$name";
+            $s['type'] = $video ? 'video' : 'image';
+        }
+
+        if ($file = $r->file('music')) {
+            $name = 'music-' . time() . '.mp3';
+            $this->ffmpeg([$file->getRealPath(), '-vn', '-c:a', 'libmp3lame', '-b:a', '128k', "$dir/$name"]);
+            $s['music'] = "/themes/liquid/uploads/$name";
+        }
+
+        file_put_contents(storage_path('app/liquid.json'), json_encode($s));
+
+        return redirect()->route('admin.liquid')->with('lq', 'Tema disimpan.');
+    }
+
+    private function ffmpeg(array $args): void
+    {
+        $p = new Process(array_merge(['ffmpeg', '-y', '-i'], $args));
+        $p->setTimeout(240);
+        $p->run();
+        abort_unless($p->isSuccessful(), 422, 'ffmpeg gagal memproses file.');
+    }
+}
+PHP
+
+cat > resources/views/liquid/inject.blade.php <<'BLADE'
+@php
+    $lq = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::settings();
+    $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
+@endphp
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=1">
+<style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
+<script>window.LQ={!! json_encode($lq, JSON_HEX_TAG) !!}</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script defer src="/themes/liquid/liquid.js?v=1"></script>
+BLADE
+
+cat > resources/views/liquid/admin.blade.php <<'BLADE'
+@extends('layouts.admin')
+@section('title') Tema @endsection
+@section('content-header') <h1>Tema Liquid Glass</h1> @endsection
+@section('content')
+@if(session('lq'))<div class="alert alert-success">{{ session('lq') }}</div>@endif
+@unless($can)<div class="alert alert-warning">Terkunci: hanya admin ID 1 yang boleh mengubah tema.</div>@endunless
+<form method="POST" action="{{ route('admin.liquid.update') }}" enctype="multipart/form-data">
+@csrf
+<fieldset @disabled(!$can) class="lq-bento">
+  <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Warna</h3></div><div class="box-body lq-colors">
+    @foreach($colors as $n => $c)
+      <label><input type="radio" name="color" value="{{ $n }}" @checked($s['color'] === $n)>
+      <span style="background:linear-gradient(135deg,{{ $c[0] }},{{ $c[1] }})"></span>{{ ucfirst($n) }}</label>
+    @endforeach
+  </div></div>
+  <div class="box"><div class="box-header"><h3 class="box-title">Background</h3></div><div class="box-body">
+    <input type="file" name="bg" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm">
+    <p class="text-muted">Gambar atau video, maks 90 MB. Suara video dibuang.</p>
+    <label><input type="checkbox" name="no_bg" value="1"> Hapus background</label>
+  </div></div>
+  <div class="box"><div class="box-header"><h3 class="box-title">Musik</h3></div><div class="box-body">
+    <input type="file" name="music" accept="audio/*">
+    <p class="text-muted">{{ $s['music'] ? 'Musik terpasang.' : 'Belum ada musik.' }}</p>
+    <label><input type="checkbox" name="no_music" value="1"> Hapus musik</label>
+  </div></div>
+  <div class="box lq-wide"><div class="box-body">
+    <label class="lq-switch"><input type="checkbox" name="lock" value="1" @checked($s['lock']) @disabled(!$owner)><i></i> Hanya admin 1 yang boleh edit tema</label>
+    <button type="submit" class="btn btn-primary pull-right">Simpan tema</button>
+  </div></div>
+</fieldset>
+</form>
+@endsection
+BLADE
+
+cat > public/themes/liquid/liquid.css <<'CSS'
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+:root{--g:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));--s:rgba(14,18,36,.55);--l:rgba(255,255,255,.2);--t:#eef2ff}
+html{background:radial-gradient(at 15% 10%,color-mix(in srgb,var(--b) 55%,#080a18),transparent 55%),radial-gradient(at 90% 85%,color-mix(in srgb,var(--a) 45%,#080a18),transparent 55%),#080a18 fixed;min-height:100%}
+body,.wrapper,.content-wrapper,.right-side,#app>div{background:transparent!important}
+body{color:var(--t)!important;font-family:Outfit,system-ui,sans-serif!important}
+#lq-bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.6)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99999;opacity:.08;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Kaca: client + admin */
+.box,.small-box,.info-box,.nav-tabs-custom,.panel,.well,.callout,
+[class*="GreyRowBox"],[class*="TitledGreyBox_"],[class*="stat_block"],[class*="chart_container"],[class*="FileRow"],[class*="LoginFormContainer"] form>div,[class*="ServerConsole"] [class*="terminal"]{background:var(--g)!important;border:1px solid var(--l)!important;border-radius:20px!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.25)!important;backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);color:var(--t)!important}
+.box:focus-within{position:relative;z-index:30}
+[class*="FileRow"]{border-radius:12px!important}
+.main-header .navbar,.main-header .logo,.main-sidebar,[class*="NavigationBar"]:not(a),[class*="SubNavigation"]{background:var(--s)!important;backdrop-filter:blur(22px) saturate(170%)}
+.sidebar-menu>li.header{background:transparent!important}
+.sidebar-menu>li>a{border-radius:12px;margin:2px 8px;transition:.25s}
+.sidebar-menu>li:hover>a,.sidebar-menu>li.active>a{background:var(--g)!important;border-left-color:var(--a)!important;color:#fff!important}
+[class*="SubNavigation"] a.active{box-shadow:inset 0 -2px var(--a)!important}
+
+/* Bagian admin yang biasanya masih putih */
+.box-header,.box-body,.box-footer,.table,.table tr,.table th,.table td,.table-responsive,.nav-tabs-custom>.tab-content,.nav-tabs-custom>.nav-tabs,.panel-body,.panel-heading,.panel-footer,.modal-header,.modal-body,.modal-footer,.main-footer,.content-header{background:transparent!important;border-color:var(--l)!important;color:var(--t)!important}
+.table-hover>tbody>tr:hover,.nav-tabs-custom>.nav-tabs>li.active>a,.nav-stacked>li>a:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+.nav-tabs-custom>.nav-tabs>li.active{border-top-color:var(--a)!important}
+.nav a,.box-title,.content-header>h1,label,h1,h2,h3,h4,.nav-tabs-custom>.nav-tabs>li>a{color:var(--t)!important}
+.modal-content,.dropdown-menu,.select2-dropdown,.swal2-popup,.sweet-alert,[class*="Modal__ModalContainer"]>div,[class*="DropdownMenu"],[role="menu"]{background:rgba(24,28,52,.94)!important;border:1px solid var(--l)!important;border-radius:16px!important;color:var(--t)!important}
+.dropdown-menu a,.sweet-alert h2,.sweet-alert p,.select2-results__option,[role="menu"] *{color:var(--t)!important}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.form-control,.input-group-addon,.select2-selection,.select2-search__field,.pagination>li>a,.pagination>li>span,.btn-default,.list-group-item,pre,code,.CodeMirror,.CodeMirror-gutters,.ace_editor,.ace_gutter{background:var(--s)!important;border-color:var(--l)!important;color:var(--t)!important;border-radius:10px}
+.select2-selection__rendered,.select2-selection__choice,.text-muted,.help-block,.small{color:#c3cbe6!important}
+.select2-selection__choice,.select2-results__option--highlighted,.pagination>.active>a,.pagination>.active>span{background:var(--b)!important;color:#fff!important}
+.small-box,.info-box{overflow:hidden}.info-box-icon{background:rgba(255,255,255,.12)!important}
+
+.btn-primary,.btn-success,button[type=submit]{background:linear-gradient(135deg,var(--a),var(--b))!important;border:0!important;color:#0b1020!important;font-weight:600;border-radius:12px!important}
+.btn,button{transition:transform .18s,filter .18s}.btn:hover,button:hover{filter:brightness(1.12)}.btn:active,button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--a)!important}
+[class*="LoginFormContainer"] form>div{padding:2rem!important}
+[class*="LoginFormContainer"] label{color:var(--t)!important}
+.xterm-viewport{background:transparent!important}.xterm canvas{mix-blend-mode:screen}
+
+/* Bento */
+#app div:has(>a[href^="/server/"]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+#app div:has(>a[href^="/server/"])>a{margin:0!important}
+#app div:has(>a[href^="/server/"])>a:first-child{grid-column:1/-1;min-height:120px}
+.lq-bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.lq-bento .box{margin:0}.lq-wide{grid-column:1/-1}
+.lq-colors{display:flex;flex-wrap:wrap;gap:16px}.lq-colors label{text-align:center;cursor:pointer}.lq-colors input{position:absolute;opacity:0}
+.lq-colors span{display:block;width:64px;height:64px;border-radius:20px;border:3px solid transparent;transition:.25s}
+.lq-colors input:checked+span{border-color:#fff;transform:scale(1.1)}.lq-colors input:focus-visible+span{outline:2px solid #fff}
+.lq-switch input{position:absolute;opacity:0}.lq-switch i{display:inline-block;width:46px;height:26px;border-radius:20px;background:#555d7a;vertical-align:middle;position:relative;margin-right:8px;transition:.25s}
+.lq-switch i::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.25s}
+.lq-switch input:checked+i{background:var(--b)}.lq-switch input:checked+i::after{left:23px}
+
+/* Skeleton */
+#lq-skel{position:fixed;inset:0;z-index:9998;background:#0b0e1f;display:grid;grid-template-columns:2fr 1fr;grid-auto-rows:140px;gap:16px;padding:80px 6vw;align-content:start;transition:opacity .35s}
+#lq-skel i{border-radius:20px;background:linear-gradient(100deg,#ffffff0d 30%,#ffffff26 50%,#ffffff0d 70%) 0 0/200% 100%;animation:lq 1.1s linear infinite}
+@keyframes lq{to{background-position:-200% 0}}
+@media(max-width:700px){#lq-skel{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+CSS
+
+cat > public/themes/liquid/liquid.js <<'JS'
+(() => {
+  const s = window.LQ || {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const add = (tag, props) => document.body.appendChild(Object.assign(document.createElement(tag), props));
+
+  const skel = add('div', { id: 'lq-skel', innerHTML: '<i></i>'.repeat(6) });
+  setTimeout(() => { skel.style.opacity = 0; setTimeout(() => skel.remove(), 350); }, 600);
+
+  if (s.bg) add(s.type === 'video' ? 'video' : 'img', { id: 'lq-bg', src: s.bg, muted: true, loop: true, autoplay: true, playsInline: true, alt: '' });
+
+  if (s.music) {
+    const au = add('audio', { src: s.music, loop: true, volume: 0.5 });
+    au.currentTime = +sessionStorage.getItem('lqTime') || 0;
+    const play = () => au.play().then(() => ['pointerdown', 'keydown'].forEach(e => removeEventListener(e, play, true))).catch(() => {});
+    ['pointerdown', 'keydown'].forEach(e => addEventListener(e, play, true));
+    addEventListener('pagehide', () => sessionStorage.setItem('lqTime', au.currentTime));
+    play();
+  }
+
+  if (calm) return;
+  if (window.Lenis) {
+    const lenis = new Lenis({ prevent: n => !!n.closest('.xterm,.CodeMirror,.ace_editor,textarea,pre,.modal,.select2-container,[role="dialog"]') });
+    const raf = t => { lenis.raf(t); requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+  }
+  if (window.gsap) gsap.from('.content .box, .small-box', { y: 24, opacity: 0, duration: .6, stagger: .06, delay: .5, clearProps: 'all' });
+
+  const q = '[class*="GreyRowBox"],[class*="TitledGreyBox_"],[class*="stat_block"],[class*="LoginFormContainer"]';
+  const seen = new WeakSet();
+  const show = () => document.querySelectorAll(q).forEach((el, i) => {
+    if (seen.has(el) || !window.Motion) return;
+    seen.add(el);
+    Motion.animate(el, { opacity: [0, 1] }, { duration: .45, delay: Math.min(i * .04, .4) });
+  });
+  new MutationObserver(show).observe(document.body, { childList: true, subtree: true });
+  show();
+})();
+JS
+
+clean
+sed -i 's#</head>#@include("liquid.inject")\n</head>#' "$W" "$A"
+sed -i '/<li class="header">MANAGEMENT<\/li>/i <li class="{{ Route::currentRouteName() === '\''admin.liquid'\'' ? '\''active'\'' : '\'''\'' }}"><a href="{{ route('\''admin.liquid'\'') }}"><i class="fa fa-paint-brush"></i> <span>Tema</span></a></li>' "$A"
+cat >> "$R" <<'PHP'
+Route::get('/liquid', [\Pterodactyl\Http\Controllers\Admin\LiquidThemeController::class, 'index'])->name('admin.liquid');
+Route::post('/liquid', [\Pterodactyl\Http\Controllers\Admin\LiquidThemeController::class, 'update'])->name('admin.liquid.update');
+PHP
+
+OWNER="$(stat -c '%U:%G' storage)"
+chown -R "$OWNER" public/themes/liquid resources/views/liquid "$C"
+refresh
+grep -q 'admin.liquid' "$A" || echo "PERINGATAN: menu sidebar gagal dipasang, buka /admin/liquid manual."
+echo "Selesai. Buka /admin/liquid. Backup: $B"
