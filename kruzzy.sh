@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v8 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v9 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -32,24 +32,34 @@ bersihkan() {
   rm -f "$P/routes/kruzzy.php"
 }
 # nginx bawaan panduan Pterodactyl melarang frame (DENY); ubah ke SAMEORIGIN (hanya domain sendiri)
+CATATAN="$P/storage/kruzzy-frame"
+POLA="X-Frame-Options[ \"']+"
+daftar_nginx() { nginx -T 2>/dev/null | sed -n 's/^# configuration file \(.*\):$/\1/p' || true; }
 atur_frame() {
-  local dari="$1" ke="$2" f daftar
+  local dari="$1" ke="$2" f
   command -v nginx >/dev/null 2>&1 || return 0
-  daftar="$(grep -rlF "$P/public" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null || true)"
-  for f in $daftar; do
+  for f in $(daftar_nginx); do
     f="$(readlink -f "$f")"
-    grep -qE "X-Frame-Options[ \"']+$dari" "$f" || continue
+    grep -qiE "$POLA$dari" "$f" || continue
     cp -p "$f" "$f.kzbak"
-    sed -i -E "s/(X-Frame-Options[ \"']+)$dari/\1$ke/g" "$f"
-    if nginx -t >/dev/null 2>&1; then rm -f "$f.kzbak"; else mv "$f.kzbak" "$f"; fi
+    sed -i -E "s/($POLA)$dari/\1$ke/Ig" "$f"
+    if nginx -t >/dev/null 2>&1; then rm -f "$f.kzbak"; echo "nginx: $f -> $ke"; echo "$f" >> "$CATATAN"; else mv "$f.kzbak" "$f"; fi
   done
-  nginx -s reload >/dev/null 2>&1 || true
+  nginx -s reload >/dev/null 2>&1 || systemctl reload nginx >/dev/null 2>&1 || true
+}
+cek_frame() {
+  local url kepala
+  url="$(sed -n 's/^APP_URL=//p' "$P/.env" 2>/dev/null | tr -d "\"'\r" || true)"
+  kepala="$([ -n "$url" ] && curl -skI --max-time 10 "${url%/}/auth/login" 2>/dev/null || true)"
+  if [ -z "$kepala" ]; then echo "CEK BINGKAI: tidak bisa mengakses panel dari VPS."
+  elif echo "$kepala" | grep -qiE "x-frame-options: *deny|frame-ancestors +'none'"; then echo "CEK BINGKAI: GAGAL, server masih menolak (DENY). Musik akan putus saat pindah halaman."
+  else echo "CEK BINGKAI: OK"; fi
 }
 segarkan() { (cd "$P" && php artisan route:clear && php artisan view:clear) >/dev/null; }
 
 if [ "${1:-}" = "copot" ]; then
   bersihkan; segarkan
-  if [ -f "$P/storage/kruzzy-frame" ]; then atur_frame SAMEORIGIN DENY; rm -f "$P/storage/kruzzy-frame"; fi
+  if [ -f "$CATATAN" ]; then atur_frame SAMEORIGIN DENY; rm -f "$CATATAN"; fi
   echo "Tema sudah dicopot. Panel kembali seperti semula."
   exit 0
 fi
@@ -1063,17 +1073,57 @@ cat > "$D/fx.js" <<'KZ_EOF_FX_JS'
 })();
 KZ_EOF_FX_JS
 cat > "$D/frame.js" <<'KZ_EOF_FRAME'
-/* semua halaman panel tampil di dalam shell.html supaya musik & latar tidak putus */
+/* bingkai (musik tidak putus), latar cadangan, dan ikon inisial */
 (function(){
-  var top_=window===window.parent;
-  if(top_){
-    var no=false;try{no=sessionStorage.getItem('kz_noframe')==='1'}catch(e){}
-    if(!no)location.replace('/themes/kruzzy/shell.html#'+encodeURIComponent(location.pathname+location.search+location.hash));
+  var doc=document.documentElement;
+  function ready(fn){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fn);else fn()}
+  var boot=fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()});
+
+  /* "Kruzzy Cpanel" dan "KruzzyCpanel" = KC */
+  function initials(n){
+    n=String(n||'').trim();
+    var caps=/[a-z]/.test(n)?n.match(/[A-Z]/g):null;
+    if(!caps)caps=n.split(/[\s_-]+/).filter(Boolean).map(function(w){return w[0].toUpperCase()});
+    return caps.slice(0,3).join('')||'P';
+  }
+  function icon(name){
+    var c=document.createElement('canvas');c.width=c.height=192;var x=c.getContext('2d'),t=initials(name);
+    var g=x.createLinearGradient(0,0,192,192);g.addColorStop(0,'#19f0ff');g.addColorStop(.5,'#2d6bff');g.addColorStop(1,'#ff2b3d');
+    x.fillStyle=g;x.fillRect(0,0,192,192);x.fillStyle='#0c0f19';x.fillRect(10,10,172,172);
+    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='800 '+(t.length>2?68:92)+'px Orbitron,Arial,sans-serif';x.fillText(t,96,102);
+    var url=c.toDataURL('image/png');
+    ready(function(){
+      [].forEach.call(document.querySelectorAll('link[rel*="icon"]'),function(l){l.remove()});
+      ['icon','apple-touch-icon'].forEach(function(rel){var l=document.createElement('link');l.rel=rel;l.href=url;document.head.appendChild(l)});
+    });
+    if(window.MediaMetadata&&navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:location.hostname,artwork:[{src:url,sizes:'192x192',type:'image/png'}]});
+  }
+  boot.then(function(j){icon(j.name)}).catch(function(){});
+  if(/\/shell\.html$/.test(location.pathname))return;
+
+  if(window!==window.parent){
+    doc.classList.add('kz-framed');
+    ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(){try{parent.kzGesture()}catch(e){}},true)});
+    document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener'}},true);
     return;
   }
-  document.documentElement.classList.add('kz-framed');
-  ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(){try{parent.kzGesture()}catch(e){}},true)});
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener'}},true);
+  var no=0;try{no=+sessionStorage.getItem('kz_noframe')||0}catch(e){}
+  if(Date.now()-no>60000){location.replace('/themes/kruzzy/shell.html#'+encodeURIComponent(location.pathname+location.search+location.hash));return}
+
+  /* bingkai ditolak server: tetap tampilkan latar kustom di halaman ini */
+  if(/\/app\.html$/.test(location.pathname))return;
+  boot.then(function(j){
+    var t=j.theme||{};if(!t.url||t.mode==='none')return;
+    ready(function(){
+      var css=document.createElement('style');
+      css.textContent='html{background:#06070c!important}body,.wrapper,.content-wrapper,.right-side{background:transparent!important}body::before,body::after{display:none!important}#kz-bg,#kz-dim{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}#kz-bg{z-index:-3}#kz-dim{z-index:-2;background:#000}';
+      var m=document.createElement(t.mode==='vid'?'video':'img');m.id='kz-bg';
+      if(t.mode==='vid'){m.muted=true;m.loop=true;m.autoplay=true;m.playsInline=true}
+      m.src=t.url;
+      var d=document.createElement('div');d.id='kz-dim';d.style.opacity=t.dim/100;
+      document.head.appendChild(css);document.body.appendChild(m);document.body.appendChild(d);
+    });
+  }).catch(function(){});
 })();
 KZ_EOF_FRAME
 cat > "$D/shell.html" <<'KZ_EOF_SHELL'
@@ -1100,6 +1150,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 <iframe id="f" title="Panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
 <audio id="a" loop preload="auto"></audio>
 <button id="m" type="button">♪ OFF</button>
+<script src="frame.js?v=__VER__"></script>
 <script src="shell.js?v=__VER__"></script>
 </body>
 </html>
@@ -1154,7 +1205,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   var first=wanted();
   fetch('/auth/login',{credentials:'same-origin'}).then(function(r){
     var x=r.headers.get('x-frame-options')||'',c=r.headers.get('content-security-policy')||'';
-    if(/deny/i.test(x)||/frame-ancestors\s+'none'/i.test(c)){sessionStorage.setItem('kz_noframe','1');location.replace(first);return}
+    if(/deny/i.test(x)||/frame-ancestors\s+'none'/i.test(c)){sessionStorage.setItem('kz_noframe',Date.now());location.replace(first);return}
     sessionStorage.removeItem('kz_noframe');
     f.src=first;f.onload=sync;setInterval(sync,500);
   }).catch(function(){f.src=first;f.onload=sync;setInterval(sync,500)});
@@ -1269,8 +1320,8 @@ php -l "$R" >/dev/null
 segarkan
 (cd "$P" && php artisan route:list) | grep 'kruzzy/boot' >/dev/null
 trap - ERR
-if command -v nginx >/dev/null 2>&1 && grep -rqE "X-Frame-Options[ \"']+DENY" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null; then
-  touch "$P/storage/kruzzy-frame"; atur_frame DENY SAMEORIGIN
-fi
+atur_frame DENY SAMEORIGIN
+sleep 2
+cek_frame
 echo "Link: /themes/$NAMA/app.html"
 echo "Tema terpasang. Buka panel lalu muat ulang halamannya."
