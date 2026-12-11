@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4.1 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.3 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -455,8 +455,21 @@ html.glass-auth #app .g-eye {
 }
 html.glass-auth #app .g-eye.on { opacity: 1; }
 .grecaptcha-badge { visibility: hidden !important; }
-.g-legal { display: block; margin-top: 18px; text-align: center; font-size: 11px; color: var(--g-mute); }
-html.glass-auth #app .g-legal a { text-decoration: underline; }
+
+/* ---------- Login mengikuti ukuran HP (tanpa kunci layar) ---------- */
+html body { min-height: 100dvh; }
+html.glass-auth body { margin: 0; min-height: 0; }
+html.glass-auth #app { min-height: 100vh; min-height: 100svh; box-sizing: border-box; justify-content: center; }
+html.glass-auth #app > *, html.glass-auth #app > * > * { margin-top: 0; margin-bottom: 0; }
+html.glass-auth #app form {
+  width: min(92vw, 420px) !important; max-width: none !important; padding: 0 !important;
+  margin-left: calc(50% - min(46vw, 210px)) !important; margin-right: 0 !important;
+}
+html.glass-auth #app form > div { padding: clamp(16px, 3.4svh, 30px) clamp(16px, 6vw, 24px) !important; }
+html.glass-auth #app .g-head { margin-bottom: clamp(10px, 2.6svh, 22px); }
+html.glass-auth #app .g-head .g-avatar { width: clamp(60px, 13svh, 104px); height: clamp(60px, 13svh, 104px); margin-bottom: clamp(8px, 2svh, 18px); }
+html.glass-auth #app .g-name { font-size: clamp(19px, 6vw, 25px); }
+html.glass-auth #app input:not([type="checkbox"]), html.glass-auth #app button[type="submit"] { min-height: clamp(40px, 6.4svh, 48px); }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -507,6 +520,29 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
     s.setProperty('--g-grain', C.grain);
   }
 
+  /* ---------- Video selalu jalan, tanpa suara ---------- */
+  var videos = [];
+  function playAll() {
+    if (document.hidden) return;
+    videos = videos.filter(function (v) { return v.isConnected; });
+    videos.forEach(function (v) {
+      v.muted = true;
+      if (v.error || v.networkState === 3) v.load();
+      if (v.paused || v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    });
+  }
+  function keepPlaying(v) {
+    videos.push(v);
+    v.addEventListener('volumechange', function () { if (!v.muted) v.muted = true; });
+    v.addEventListener('pause', function () { setTimeout(playAll, 150); });
+    v.addEventListener('canplay', playAll);
+    setTimeout(playAll, 0);
+  }
+  ['visibilitychange', 'pageshow', 'focus', 'online', 'touchstart', 'click'].forEach(function (ev) {
+    (ev === 'visibilitychange' ? document : window).addEventListener(ev, playAll, { passive: true, capture: true });
+  });
+  setInterval(playAll, 1500);
+
   /* ---------- Latar belakang ---------- */
   function background() {
     var wrap = h('div', 'glass-bg'), layer = h('div', '', 'glass-layer');
@@ -519,11 +555,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       v.playsInline = true; v.volume = 0; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       layer.appendChild(v);
-      v.addEventListener('volumechange', function () { if (!v.muted) v.muted = true; });
-      var play = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
-      play();
-      document.addEventListener('touchstart', play, { once: true, passive: true });
-      document.addEventListener('visibilitychange', function () { if (!document.hidden) play(); });
+      keepPlaying(v);
     } else if (t === 'image' && C.bg_image) {
       var i = h('div', '', 'g-img');
       i.style.backgroundImage = 'url("' + String(C.bg_image).replace(/"/g, '%22') + '")';
@@ -646,7 +678,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
 
   /* ---------- Lenis (scroll halus) ---------- */
   function lenis() {
-    if (!C.smooth || reduce || !window.Lenis) return;
+    if (!C.smooth || reduce || !window.Lenis || /^\/auth\//.test(location.pathname)) return;
     var l = new Lenis({
       duration: 1.1, smoothWheel: true,
       easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
@@ -683,6 +715,7 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
         } else { el.alt = ''; }
         el.src = src;
         box.appendChild(el);
+        if (el.tagName === 'VIDEO') keepPlaying(el);
         head.appendChild(box);
       }
       if (isLogin) {
@@ -710,12 +743,6 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       });
     }
 
-    /* Badge reCAPTCHA disembunyikan; Google mewajibkan keterangan ini sebagai gantinya */
-    var rc = window.SiteConfiguration && window.SiteConfiguration.recaptcha;
-    if (rc && rc.enabled && !card.querySelector(':scope > .g-legal')) {
-      card.appendChild(h('footer', '', 'g-legal',
-        'Dilindungi reCAPTCHA · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Ketentuan</a>'));
-    }
   }
 
   /* ---------- Menu admin ---------- */
