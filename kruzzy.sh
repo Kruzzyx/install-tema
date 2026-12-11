@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v9 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v10 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -47,6 +47,13 @@ atur_frame() {
   done
   nginx -s reload >/dev/null 2>&1 || systemctl reload nginx >/dev/null 2>&1 || true
 }
+# Pterodactyl juga mengirim DENY dari PHP (middleware SetSecurityHeaders)
+frame_panel() {
+  local f
+  for f in $(grep -rl "X-Frame-Options" "$P/app/Http" 2>/dev/null || true); do
+    sed -i -E "/X-Frame-Options/s/(['\"])$1(['\"])/\\1$2\\2/" "$f"
+  done
+}
 cek_frame() {
   local url kepala
   url="$(sed -n 's/^APP_URL=//p' "$P/.env" 2>/dev/null | tr -d "\"'\r" || true)"
@@ -59,6 +66,7 @@ segarkan() { (cd "$P" && php artisan route:clear && php artisan view:clear) >/de
 
 if [ "${1:-}" = "copot" ]; then
   bersihkan; segarkan
+  frame_panel SAMEORIGIN DENY
   if [ -f "$CATATAN" ]; then atur_frame SAMEORIGIN DENY; rm -f "$CATATAN"; fi
   echo "Tema sudah dicopot. Panel kembali seperti semula."
   exit 0
@@ -1321,6 +1329,7 @@ segarkan
 (cd "$P" && php artisan route:list) | grep 'kruzzy/boot' >/dev/null
 trap - ERR
 atur_frame DENY SAMEORIGIN
+frame_panel DENY SAMEORIGIN
 sleep 2
 cek_frame
 echo "Link: /themes/$NAMA/app.html"
