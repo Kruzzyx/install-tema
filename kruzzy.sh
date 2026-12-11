@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v14 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v15 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -291,6 +291,13 @@ input[type=file].fld{padding:12px 14px}
 #lg .cut>.in{clip-path:none;border-left:3px solid var(--blue)}
 #lg input{clip-path:none}
 #lg .btn{background:linear-gradient(90deg,var(--yl),var(--red));clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+#lg .cut{border-radius:30px 0 30px 0;overflow:hidden}
+#lg .cut>.in{border-radius:29px 0 29px 0}
+#lg input{border-radius:16px 0 16px 0}
+#lg .btn{clip-path:none;border-radius:18px 0 18px 0}
+#lg .c3d.custom{width:136px;height:136px}
+#lg .c3d.custom .ring,#lg .c3d.custom .cube{display:none}
+#lg .c3d #lgi{width:128px;height:128px;border:2px solid var(--cy);border-radius:30px 0 30px 0;filter:none;box-shadow:0 0 22px rgba(25,240,255,.35)}
 input.mr{width:100%;height:28px;padding:0;margin:4px 0 12px;background:none;border:0;clip-path:none;accent-color:var(--cy)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:12px}
 .seg button{height:42px;border:1px solid var(--line);background:#080b14;color:var(--mut);font:inherit;font-weight:700;font-size:15px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
@@ -840,7 +847,7 @@ function themeView(){
   function unggah(input,selesai){
     var f=input.files[0];if(!f)return;
     if(f.size>31457280){toast('File lebih dari 30 MB.');return}
-    var d=new FormData();d.append('lagu',f);toast('Mengunggah...');
+    var d=new FormData();d.append('lagu',f);if(input.id==='mf')d.append('jenis','musik');toast('Mengunggah...');
     fetch('/kruzzy/musik',{method:'POST',credentials:'same-origin',headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest','X-XSRF-TOKEN':cookie('XSRF-TOKEN')},body:d})
     .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.message||(j.errors&&j.errors[0]&&j.errors[0].detail)||'Unggah gagal ('+r.status+')');return j})})
     .then(function(j){selesai(j.url);toast('Terunggah. Tekan Simpan untuk semua.')}).catch(fail);
@@ -1239,7 +1246,9 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   function label(){btn.textContent=a.paused?'♪ OFF':'♪ ON'}
   function play(){if(want()&&a.paused&&a.getAttribute('src'))a.play().then(function(){$('tap').hidden=true}).catch(function(e){if(e.name==='NotAllowedError')$('tap').hidden=false})}
   window.kzGesture=play;
-  a.onplay=a.onpause=label;
+  var stop=false,coba=0;
+  a.onplay=label;
+  a.onpause=function(){label();if(document.hidden&&!stop&&want()&&Date.now()-coba>5000){coba=Date.now();setTimeout(play,300)}};
   a.onerror=function(){var u=a.getAttribute('src');if(u){bad[u]=1;source()}};
   /* video selalu bisu; suara hanya dari musik */
   function source(){
@@ -1251,7 +1260,7 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   btn.onclick=function(){
     pref=a.paused?'on':'off';
     try{localStorage.setItem('kz_music',pref)}catch(e){}
-    if(pref==='on')play();else a.pause();
+    stop=pref!=='on';if(pref==='on')play();else a.pause();
   };
   ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(e){if(e.target!==btn)play();if(e.type!=='keydown')setTimeout(function(){$('tap').hidden=true},50)},true)});
   window.kzTheme=function(t){
@@ -1264,8 +1273,8 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
   };
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!v.hidden)v.play().catch(function(){})});
   if('mediaSession' in navigator){
-    navigator.mediaSession.setActionHandler('play',function(){pref='on';a.play()});
-    navigator.mediaSession.setActionHandler('pause',function(){pref='off';a.pause()});
+    navigator.mediaSession.setActionHandler('play',function(){pref='on';stop=false;a.play()});
+    navigator.mediaSession.setActionHandler('pause',function(){pref='off';stop=true;a.pause()});
   }
   function wanted(){var p='/';try{p=decodeURIComponent(location.hash.slice(1))||'/'}catch(e){}return /^\/(?![\/\\])/.test(p)&&p.indexOf('/themes/kruzzy/shell.html')!==0?p:'/'}
   function sync(){
@@ -1362,7 +1371,20 @@ Route::post('/kruzzy/musik', function (Request $request) {
     $ext = strtolower($file->getClientOriginalExtension());
     abort_unless(in_array($ext, ['mp3', 'mp4', 'm4a', 'ogg', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp'], true), 422);
     $name = 'lagu' . time() . '.' . $ext;
-    $file->move(storage_path('app/kruzzy-musik'), $name);
+    $dir = storage_path('app/kruzzy-musik');
+    $file->move($dir, $name);
+
+    if ($request->input('jenis') === 'musik') {
+        $mp3 = 'lagu' . time() . 'a.mp3';
+        $p = new \Symfony\Component\Process\Process(['/usr/bin/ffmpeg', '-nostdin', '-y', '-i', "$dir/$name", '-vn', '-b:a', '128k', "$dir/$mp3"]);
+        $p->setTimeout(120);
+        $p->run();
+        if (! $p->isSuccessful()) {
+            return response()->json(['message' => 'Gagal mengambil audio. Pastikan ffmpeg terpasang dan file punya suara.'], 422);
+        }
+        @unlink("$dir/$name");
+        $name = $mp3;
+    }
 
     return response()->json(['url' => url('/kruzzy/lagu/' . $name)]);
 });
@@ -1372,7 +1394,7 @@ Route::get('/kruzzy/lagu/{name}', function (string $name) {
     abort_unless(is_file($path), 404);
 
     return response()->file($path);
-})->where('name', 'lagu[0-9]+\.(mp3|mp4|m4a|ogg|webm|png|jpg|jpeg|gif|webp)')->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
+})->where('name', 'lagu[0-9]+a?\.(mp3|mp4|m4a|ogg|webm|png|jpg|jpeg|gif|webp)')->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
 
 Route::post('/kruzzy/theme', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
@@ -1431,6 +1453,20 @@ if [ -f "$A" ]; then sed -i "s#<head>#<head>\n        <script src=\"/themes/$NAM
 grep -qF "$REQ" "$R"
 grep -q "themes/$NAMA/redirect.js" "$W"
 php -l "$R" >/dev/null
+# pasang ffmpeg dan ubah musik mp4 yang sudah diunggah menjadi mp3
+command -v ffmpeg >/dev/null 2>&1 || { echo "Memasang ffmpeg..."; apt-get install -y ffmpeg >/dev/null 2>&1 || echo "ffmpeg gagal dipasang: jalankan 'apt install ffmpeg'."; }
+TJ="$P/storage/app/kruzzy-theme.json"
+if command -v ffmpeg >/dev/null 2>&1 && [ -f "$TJ" ]; then
+  LG="$(grep -oE '"mus":"[^"]*"' "$TJ" | grep -oE 'lagu[0-9]+\.(mp4|webm)' || true)"
+  if [ -n "$LG" ] && [ -f "$P/storage/app/kruzzy-musik/$LG" ]; then
+    BR="${LG%.*}a.mp3"
+    if ffmpeg -nostdin -y -i "$P/storage/app/kruzzy-musik/$LG" -vn -b:a 128k "$P/storage/app/kruzzy-musik/$BR" >/dev/null 2>&1; then
+      chown --reference="$TJ" "$P/storage/app/kruzzy-musik/$BR"; chmod 644 "$P/storage/app/kruzzy-musik/$BR"
+      sed -i -E "s/(\"mus\":\"[^\"]*)$LG/\\1$BR/" "$TJ"
+      echo "Musik diubah jadi audio saja: $BR"
+    fi
+  fi
+fi
 segarkan
 (cd "$P" && php artisan route:list) | grep 'kruzzy/boot' >/dev/null
 trap - ERR
