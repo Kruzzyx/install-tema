@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v16 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v18 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -285,7 +285,10 @@ body.u #toad,body.u #t2,body.u .md{display:none}body.u .tabs{grid-template-colum
 #lgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.6)}
 .cut>.in,.panel,.arow{background-color:rgba(12,15,25,var(--ga,1))}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #080b14 inset!important;-webkit-text-fill-color:#fff!important}
-input[type=file].fld{padding:12px 14px}
+input[type=file].fld{padding:8px;display:flex;align-items:center;font-size:14px;color:var(--mut);cursor:pointer;border:1px dashed var(--cy);border-left:3px solid var(--cy);border-radius:18px 0 18px 0;background:linear-gradient(135deg,rgba(25,240,255,.07),rgba(255,43,61,.05)),#080b14;transition:box-shadow .2s,border-color .2s}
+input[type=file].fld:hover,input[type=file].fld:focus-visible{outline:none;box-shadow:0 0 0 1px var(--cy),0 0 18px rgba(25,240,255,.3)}
+input[type=file].fld::file-selector-button,input[type=file].fld::-webkit-file-upload-button{margin-right:12px;padding:11px 16px;border:0;cursor:pointer;font:800 12px 'Orbitron',sans-serif;letter-spacing:2px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border-radius:14px 0 14px 0;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:filter .2s,transform .15s}
+input[type=file].fld::file-selector-button:active{transform:scale(.95);filter:brightness(1.2)}
 #lg .cut{background:var(--line);clip-path:none}
 #cap{display:flex;justify-content:center;margin-top:10px;overflow:hidden}
 #lg .cut>.in{clip-path:none;border-left:3px solid var(--blue)}
@@ -557,12 +560,14 @@ window.addEventListener('hashchange',render);
 function shake(t){$('msg').textContent=t;var c=document.querySelector('#lg .cut');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
 function loggedIn(){sessionStorage.removeItem('kz_seen');sessionStorage.setItem('kz_login','1');location.replace(location.pathname+'#/');location.reload()}
 var capTok='',capId=null,capT;
-function capGagal(t){clearTimeout(capT);$('go').disabled=false;shake(t)}
+var btT;
+function tombol(t,kunci){clearTimeout(btT);var g=$('go');g.textContent=t;g.disabled=!!kunci}
+function gagal(t){tombol('GAGAL',false);btT=setTimeout(function(){tombol('MASUK',false)},1500);shake(t)}
+function capGagal(t){clearTimeout(capT);gagal(t)}
 function captcha(){
-  $('go').disabled=true;$('msg').textContent='Memverifikasi captcha...';
+  tombol('PROSES...',true);$('msg').textContent='';
   capT=setTimeout(function(){capGagal('Captcha tidak merespons. Cek reCAPTCHA di panel.')},60000);
   function run(){grecaptcha.ready(function(){try{
-    if(!document.querySelector('.rcn'))$('cap').insertAdjacentHTML('afterend','<p class="rcn">Dilindungi reCAPTCHA · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Persyaratan</a></p>');
     if(capId===null)capId=grecaptcha.render('cap',{sitekey:boot.sitekey,size:'invisible',badge:'inline',
       callback:function(t){clearTimeout(capT);capTok=t;doLogin()},
       'error-callback':function(){capGagal('Captcha error. Cek site key dan domain reCAPTCHA.')}});
@@ -576,11 +581,12 @@ function doLogin(){
   var u=$('u').value.trim(),p=$('p').value;$('msg').textContent='';
   if(!u||!p){shake('Isi username/email dan password.');return}
   if(boot.recaptcha&&!capTok){captcha();return}
-  $('go').disabled=true;
+  tombol('PROSES...',true);
   raw('GET','/sanctum/csrf-cookie').then(function(){return raw('POST','/auth/login',{user:u,password:p,'g-recaptcha-response':capTok})}).then(function(j){
-    if(j.data.complete)return loggedIn();
+    if(j.data.complete){tombol('BERHASIL',true);setTimeout(loggedIn,800);return}
+    tombol('MASUK',false);
     confTok=j.data.confirmation_token;$('f1').hidden=true;$('f2').hidden=false;$('otp').focus();
-  }).catch(function(e){shake(e.message)}).then(function(){capTok='';$('go').disabled=false});
+  }).catch(function(e){gagal(e.message)}).then(function(){capTok=''});
 }
 function doOtp(){
   var v=$('otp').value.trim(),b={confirmation_token:confTok};
@@ -1292,11 +1298,21 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     navigator.mediaSession.setActionHandler('pause',function(){pref='off';stop=true;a.pause()});
   }
   function wanted(){var p='/';try{p=decodeURIComponent(location.hash.slice(1))||'/'}catch(e){}return /^\/(?![\/\\])/.test(p)&&p.indexOf('/themes/kruzzy/shell.html')!==0?p:'/'}
+  /* alamat di browser = link asli Pterodactyl (bukan shell.html) */
+  function tampil(l){
+    if(/\/app\.html$/.test(l.pathname)){
+      var h=l.hash.replace(/^#/,'')||'/';
+      if(h==='/login')return '/auth/login';
+      if(h==='/search')return '/';
+      return /^\/(?![\/\\])/.test(h)?h:'/';
+    }
+    return l.pathname+l.search+l.hash;
+  }
   function sync(){
     try{
       var l=f.contentWindow.location;if(l.href==='about:blank')return;
       var p=l.pathname+l.search+l.hash;
-      if(p!==last){last=p;history.replaceState(null,'','#'+encodeURIComponent(p))}
+      if(p!==last){last=p;history.replaceState(null,'',tampil(l))}
       if(f.contentDocument.title)document.title=f.contentDocument.title;
     }catch(e){}
   }
@@ -1334,6 +1350,10 @@ Route::get('/kruzzy/boot', function (Request $request) {
         'use_totp' => (bool) ($user?->use_totp),
     ]);
 })->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
+
+Route::get('/admin/theme', function () {
+    return redirect('/themes/__NAMA__/app.html#/admin/theme');
+});
 
 Route::get('/kruzzy/stats', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
@@ -1455,6 +1475,7 @@ if [ -f "$MP3" ]; then cp "$MP3" "$D/musik.mp3"; fi
 chmod 755 "$D"; chmod 644 "$D"/* "$P/routes/kruzzy.php"
 chown -R --reference="$P/public" "$D"
 chown --reference="$R" "$P/routes/kruzzy.php"
+sed -i "s#__NAMA__#$NAMA#g" "$P/routes/kruzzy.php"
 php -l "$P/routes/kruzzy.php" >/dev/null
 
 # sambungkan ke panel
