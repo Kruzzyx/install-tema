@@ -156,13 +156,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=5">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=6">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=5"></script>
+<script defer src="/themes/liquid/liquid.js?v=6"></script>
 @endif
 BLADE
 
@@ -345,14 +345,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-chip{padding:7px 14px;border-radius:999px;background:rgba(0,0,0,.2);border:1px solid var(--l);font-size:13px}.lq-chip b{color:var(--a)}
 #lq-music{position:fixed;left:14px;bottom:14px;z-index:9997;padding:8px 14px;border-radius:999px;border:1px solid var(--l)!important;background:var(--s)!important;color:var(--t)!important;backdrop-filter:blur(16px);font-weight:600}
 #lq-music.off{opacity:.6}
-/* ===== v4: admin seimbang ===== */
-.box-body::before,.box-body::after,.box-header::before,.box-header::after,.row::before,.row::after,.lq-colors::before,.lq-colors::after{display:none!important}
-.content{max-width:1400px;margin:0 auto;padding:16px}
-.content .row{display:flex;flex-wrap:wrap}
-.content .row>[class*=col-]{display:flex;flex-direction:column;float:none}
-.content .row>[class*=col-]>.box,.content .row>[class*=col-]>.small-box,.content .row>[class*=col-]>.nav-tabs-custom{flex:1 1 auto;width:100%}
-.small-box{display:flex;flex-direction:column;justify-content:space-between}
-.box,.content-header>.breadcrumb,.alert,.nav-tabs-custom{border-radius:20px!important}
+/* halaman Tema saja (tata letak admin lain tidak diubah) */
+.lq-colors::before,.lq-colors::after,.lq-bento .box-body::before,.lq-bento .box-body::after{display:none!important}
 .lq-switch{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}.lq-switch i{margin:0;flex:none}
 .lq-actions .btn{flex:1 1 auto;padding:10px 16px}
 .lq-bento .lq-wide:last-child .box-body{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
@@ -446,8 +440,8 @@ cat > public/themes/liquid/liquid.js <<'JS'
     if (old || !host) return;
     const w = document.createElement('details');
     w.id = 'lq-widget';
-    w.innerHTML = '<summary><span class="lq-head"><b>STATUS SISTEM</b><small class="lq-sub">Ketuk untuk membuka</small></span></summary>'
-      + '<div class="lq-tabs">' + (s.admin ? '<button type="button" class="lq-tab" data-t="vps">DATA VPS</button>' : '') + '<button type="button" class="lq-tab" data-t="srv">DATA SERVER</button></div>'
+    w.innerHTML = '<summary><span class="lq-head"><b>SERVER</b><small class="lq-sub">Ketuk untuk membuka</small></span></summary>'
+      + '<div class="lq-tabs">' + (s.admin ? '<button type="button" class="lq-tab" data-t="vps">DATA VPS</button>' : '') + '<button type="button" class="lq-tab" data-t="srv">DATA SERVER PANEL</button></div>'
       + '<div class="lq-body">Memuat...</div>';
     w.addEventListener('click', e => { const b = e.target.closest('.lq-tab'); if (b) { st.tab = b.dataset.t; view(); refresh(); } });
     host.prepend(w);
