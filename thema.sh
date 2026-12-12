@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v4.8 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v4.9 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -497,6 +497,10 @@ html.glass-auth #app div[style*="height: 2px"], html.glass-auth #app [data-glass
 /* jarak teks Username / Password */
 html.glass-auth #app form label { display: block; margin: 0 0 10px 2px; line-height: 1.4; letter-spacing: .04em; }
 html.glass-auth #app form input[name="username"] { margin-bottom: 6px; }
+
+/* avatar login tanpa bingkai biru */
+.g-avatar, html.glass-auth #app .g-head .g-avatar { padding: 0 !important; background: none !important; box-shadow: none !important; }
+.g-avatar > *, html.glass-auth #app .g-head .g-avatar > * { background: transparent !important; border-radius: 28px !important; }
 __GLASS_CSS__
 
 say "Menulis glass.js ..."
@@ -1171,8 +1175,8 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
         .g-drop i { font-size:30px; color:var(--g-accent,#38bdf8); }
         .g-drop small { word-break:break-all; font-weight:400; }
         .g-range { width:100%; margin:4px 0 14px; accent-color:var(--g-accent,#38bdf8); }
-        .g-ava { width:96px; height:96px; margin:0 auto 12px; padding:4px; border-radius:22px; background:linear-gradient(135deg,var(--g-accent2,#818cf8),var(--g-accent,#38bdf8)); }
-        .g-ava > * { width:100%; height:100%; border-radius:18px; object-fit:cover; background:#12142b; }
+        .g-ava { width:96px; height:96px; margin:0 auto 12px; padding:0; border-radius:22px; background:none; box-shadow:none; }
+        .g-ava > * { width:100%; height:100%; border-radius:22px; object-fit:cover; background:transparent; }
     </style>
 
     @if(session('glass_ok'))<div class="alert alert-success">{{ session('glass_ok') }}</div>@endif
