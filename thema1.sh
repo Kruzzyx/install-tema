@@ -134,6 +134,7 @@ class LiquidThemeController extends Controller
         return response()->json([
             'cpu' => round(100 * (1 - ($b[1] - $a[1]) / max(1, $b[0] - $a[0])), 1),
             'cores' => max(1, count(preg_grep('/^processor/', file('/proc/cpuinfo')))),
+            'uptime' => (int) file_get_contents('/proc/uptime'),
             'ram' => [$m['MemTotal'], $m['MemTotal'] - $m['MemAvailable']],
             'disk' => [disk_total_space('/'), disk_total_space('/') - disk_free_space('/')],
         ]);
@@ -155,13 +156,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=4">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=5">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=4"></script>
+<script defer src="/themes/liquid/liquid.js?v=5"></script>
 @endif
 BLADE
 
@@ -325,18 +326,23 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .content-header>h1{margin:0 0 8px}
 .lq-actions{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
 @media(max-width:600px){.lq-actions,.lq-actions .btn{width:100%}}
-#lq-widget{display:grid;gap:12px;margin-bottom:16px}
-@media(min-width:700px){#lq-widget{grid-template-columns:1fr 1fr;align-items:start}}
-#lq-widget details{background:var(--g);border:1px solid var(--l);border-radius:20px;box-shadow:inset 0 1px 1px rgba(255,255,255,.35);backdrop-filter:blur(18px) saturate(170%);overflow:hidden}
-#lq-widget summary{cursor:pointer;list-style:none;padding:14px 18px;font-weight:700;letter-spacing:.08em;display:flex;justify-content:space-between}
+#lq-widget{margin-bottom:16px;border:1px solid var(--l);border-radius:22px;background:var(--g);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.25);overflow:hidden;color:var(--t)}
+#lq-widget summary{cursor:pointer;list-style:none;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #lq-widget summary::-webkit-details-marker{display:none}
-#lq-widget summary::after{content:"\25BE";transition:transform .25s}
-#lq-widget details[open] summary::after{transform:rotate(180deg)}
-.lq-body{padding:0 18px 16px;display:grid;gap:6px}
-.lq-row{display:flex;justify-content:space-between;gap:10px;font-size:14px}.lq-row span{color:#c3cbe6}
-.lq-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:8px}
-.lq-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--b));transition:width .6s}
+#lq-widget summary::after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .3s}
+#lq-widget[open] summary::after{transform:rotate(-135deg)}
+.lq-head{display:grid;gap:4px}.lq-head b{font-size:15px;letter-spacing:.08em}.lq-sub{color:#c3cbe6;font-size:13px}
+.lq-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:0 18px}
+.lq-tab{padding:11px 8px;border-radius:14px;border:1px solid var(--l)!important;background:rgba(0,0,0,.18)!important;color:var(--t)!important;font-weight:600;letter-spacing:.06em;font-size:13px}
+.lq-tab.on{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b1020!important;border-color:transparent!important}
+.lq-body{padding:14px 18px 18px;display:grid;gap:4px}
+.lq-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:8px}.lq-row span{color:#c3cbe6;letter-spacing:.06em}
+.lq-bar{height:9px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+.lq-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--a),var(--b));transition:width .6s}
 .lq-bar i.hot{background:linear-gradient(90deg,#fb923c,#ef4444)}
+.lq-cap{color:#9aa4c7;font-size:12px}
+.lq-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lq-chip{padding:7px 14px;border-radius:999px;background:rgba(0,0,0,.2);border:1px solid var(--l);font-size:13px}.lq-chip b{color:var(--a)}
 #lq-music{position:fixed;left:14px;bottom:14px;z-index:9997;padding:8px 14px;border-radius:999px;border:1px solid var(--l)!important;background:var(--s)!important;color:var(--t)!important;backdrop-filter:blur(16px);font-weight:600}
 #lq-music.off{opacity:.6}
 /* ===== v4: admin seimbang ===== */
@@ -376,60 +382,83 @@ cat > public/themes/liquid/liquid.js <<'JS'
     paint(); kick();
   }
 
-  // widget dashboard: DATA VPS | DATA SERVER (awalnya tertutup)
-  const gb = n => (n / 1073741824).toFixed(1) + ' GB', mb = n => n >= 1024 ? (n / 1024).toFixed(1) + ' GB' : Math.round(n) + ' MB';
-  const bar = (k, v, t) => `<div class="lq-row"><span>${k}</span><b>${t}</b></div><div class="lq-bar"><i class="${v > 85 ? 'hot' : ''}" style="width:${Math.min(v, 100)}%"></i></div>`;
-  const line = (k, v) => `<div class="lq-row"><span>${k}</span><b>${v}</b></div>`;
-  const vps = async el => {
-    try {
-      const r = await fetch('/admin/liquid/stats', { headers: { Accept: 'application/json' } });
-      if (!r.ok) throw 0;
-      const d = await r.json();
-      el.innerHTML = bar('RAM', 100 * d.ram[1] / d.ram[0], gb(d.ram[1]) + ' / ' + gb(d.ram[0]))
-        + bar('CORE (' + d.cores + ')', d.cpu, d.cpu.toFixed(0) + '%')
-        + bar('DISK', 100 * d.disk[1] / d.disk[0], gb(d.disk[1]) + ' / ' + gb(d.disk[0]));
-    } catch (e) { el.textContent = 'Data VPS tidak tersedia.'; }
+  // kotak gabungan DATA VPS | DATA SERVER (awalnya tertutup)
+  const by = n => n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : Math.round(n / 1048576) + ' MB';
+  const mb = n => n >= 1024 ? (n / 1024).toFixed(1) + ' GB' : Math.round(n) + ' MB';
+  const up = t => { const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60); return d ? d + 'h ' + h + 'j' : h ? h + 'j ' + m + 'm' : m + 'm'; };
+  const bar = (k, v, t, cap) => `<div class="lq-row"><span>${k}</span><b>${t}</b></div><div class="lq-bar"><i class="${v > 85 ? 'hot' : ''}" style="width:${Math.min(v, 100)}%"></i></div>${cap ? `<small class="lq-cap">${cap}</small>` : ''}`;
+  const chip = (k, v) => `<span class="lq-chip">${k} <b>${v}</b></span>`;
+  const st = { tab: s.admin ? 'vps' : 'srv', vps: null, srv: null };
+  const H = { Accept: 'application/vnd.pterodactyl.v1+json' };
+
+  const getVps = async () => {
+    try { const r = await fetch('/admin/liquid/stats', { headers: { Accept: 'application/json' } }); if (!r.ok) throw 0; st.vps = await r.json(); }
+    catch (e) { st.vps = false; }
   };
-  const srv = async el => {
+  const getSrv = async () => {
     try {
-      const h = { Accept: 'application/vnd.pterodactyl.v1+json' };
-      const l = await (await fetch('/api/client?per_page=50' + (s.admin ? '&type=admin-all' : ''), { headers: h })).json();
-      const rs = await Promise.all(l.data.slice(0, 30).map(x => fetch('/api/client/servers/' + x.attributes.identifier + '/resources', { headers: h }).then(r => r.json()).then(j => [x.attributes, j.attributes]).catch(() => [x.attributes, null])));
-      let on = 0, ram = 0, rmax = 0, cpu = 0, disk = 0, dmax = 0, rx = 0, tx = 0;
+      const l = await (await fetch('/api/client?per_page=50' + (s.admin ? '&type=admin-all' : ''), { headers: H })).json();
+      const rs = await Promise.all(l.data.slice(0, 30).map(x => fetch('/api/client/servers/' + x.attributes.identifier + '/resources', { headers: H }).then(r => r.json()).then(j => [x.attributes, j.attributes]).catch(() => [x.attributes, null])));
+      const o = { on: 0, total: rs.length, ram: 0, rmax: 0, cpu: 0, disk: 0, dmax: 0, rx: 0, tx: 0, nodes: new Set(l.data.map(x => x.attributes.node)).size };
       rs.forEach(([a, u]) => {
-        rmax += a.limits.memory; dmax += a.limits.disk;
+        o.rmax += a.limits.memory; o.dmax += a.limits.disk;
         if (!u) return;
-        if (u.current_state === 'running') on++;
-        const q = u.resources; ram += q.memory_bytes / 1048576; disk += q.disk_bytes / 1048576; cpu += q.cpu_absolute; rx += q.network_rx_bytes; tx += q.network_tx_bytes;
+        if (u.current_state === 'running') o.on++;
+        const q = u.resources;
+        o.ram += q.memory_bytes / 1048576; o.disk += q.disk_bytes / 1048576; o.cpu += q.cpu_absolute; o.rx += q.network_rx_bytes; o.tx += q.network_tx_bytes;
       });
-      el.innerHTML = line('Server online', on + ' / ' + rs.length) + line('Server offline', rs.length - on)
-        + bar('RAM terpakai', rmax ? 100 * ram / rmax : 0, mb(ram) + ' / ' + (rmax ? mb(rmax) : '\u221E'))
-        + bar('CPU total', cpu, cpu.toFixed(0) + '%')
-        + bar('Disk terpakai', dmax ? 100 * disk / dmax : 0, mb(disk) + ' / ' + (dmax ? mb(dmax) : '\u221E'))
-        + line('Network \u2193 / \u2191', gb(rx) + ' / ' + gb(tx));
-    } catch (e) { el.textContent = 'Data server tidak tersedia.'; }
+      st.srv = o;
+    } catch (e) { st.srv = false; }
   };
-  const refresh = () => {
-    const v = document.querySelector('#lq-vps'), z = document.querySelector('#lq-srv');
-    if (v && v.open) vps(v.querySelector('.lq-body'));
-    if (z && z.open) srv(z.querySelector('.lq-body'));
+
+  const view = () => {
+    const w = document.getElementById('lq-widget');
+    if (!w) return;
+    const v = st.vps, z = st.srv, el = w.querySelector('.lq-body');
+    if (v) w.querySelector('.lq-sub').textContent = 'RAM ' + Math.round(100 * v.ram[1] / v.ram[0]) + '% · CPU ' + Math.round(v.cpu) + '% · Disk ' + Math.round(100 * v.disk[1] / v.disk[0]) + '%' + (v.uptime ? ' · uptime ' + up(v.uptime) : '');
+    else if (!s.admin) w.querySelector('.lq-sub').textContent = 'Data server kamu';
+    w.querySelectorAll('.lq-tab').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab));
+    if (st.tab === 'vps') {
+      el.innerHTML = v === false ? 'Data VPS tidak tersedia.' : !v ? 'Memuat...'
+        : bar('RAM', 100 * v.ram[1] / v.ram[0], by(v.ram[1]) + ' / ' + by(v.ram[0]), 'dari RAM VPS')
+        + bar('CORE', v.cpu, v.cpu.toFixed(0) + '%', 'rata-rata ' + v.cores + ' core VPS')
+        + bar('DISK', 100 * v.disk[1] / v.disk[0], by(v.disk[1]) + ' / ' + by(v.disk[0]), 'dari disk VPS')
+        + (z ? `<div class="lq-chips">${chip('Server aktif', z.on + '/' + z.total)}${chip('Node', z.nodes)}</div>` : '');
+    } else {
+      el.innerHTML = z === false ? 'Data server tidak tersedia.' : !z ? 'Memuat...'
+        : `<div class="lq-chips" style="margin:0 0 4px">${chip('Online', z.on + '/' + z.total)}${chip('Offline', z.total - z.on)}${chip('Node', z.nodes)}</div>`
+        + bar('RAM terpakai', z.rmax ? 100 * z.ram / z.rmax : 0, mb(z.ram) + ' / ' + (z.rmax ? mb(z.rmax) : '\u221E'))
+        + bar('CPU total', z.cpu, z.cpu.toFixed(0) + '%')
+        + bar('DISK terpakai', z.dmax ? 100 * z.disk / z.dmax : 0, mb(z.disk) + ' / ' + (z.dmax ? mb(z.dmax) : '\u221E'))
+        + `<div class="lq-chips">${chip('Network \u2193', by(z.rx))}${chip('\u2191', by(z.tx))}</div>`;
+    }
+  };
+  const refresh = async () => {
+    const w = document.getElementById('lq-widget');
+    if (!w) return;
+    await Promise.all([s.admin ? getVps() : 0, w.open ? getSrv() : 0]);
+    view();
   };
   const mount = () => {
     const old = document.getElementById('lq-widget');
     if (location.pathname !== '/') return old && old.remove();
     const host = document.querySelector('[class*="ContentContainer"]');
     if (old || !host) return;
-    const w = document.createElement('div');
+    const w = document.createElement('details');
     w.id = 'lq-widget';
-    w.innerHTML = (s.admin ? '<details id="lq-vps"><summary>DATA VPS</summary><div class="lq-body">Memuat...</div></details>' : '')
-      + '<details id="lq-srv"><summary>DATA SERVER</summary><div class="lq-body">Memuat...</div></details>';
+    w.innerHTML = '<summary><span class="lq-head"><b>STATUS SISTEM</b><small class="lq-sub">Ketuk untuk membuka</small></span></summary>'
+      + '<div class="lq-tabs">' + (s.admin ? '<button type="button" class="lq-tab" data-t="vps">DATA VPS</button>' : '') + '<button type="button" class="lq-tab" data-t="srv">DATA SERVER</button></div>'
+      + '<div class="lq-body">Memuat...</div>';
+    w.addEventListener('click', e => { const b = e.target.closest('.lq-tab'); if (b) { st.tab = b.dataset.t; view(); refresh(); } });
     host.prepend(w);
+    view(); refresh();
   };
-  addEventListener('toggle', e => e.target.closest && e.target.closest('#lq-widget') && refresh(), true);
-  setInterval(mount, 1000); setInterval(refresh, 5000);
+  addEventListener('toggle', e => { if (e.target.id === 'lq-widget') { view(); refresh(); } }, true);
+  setInterval(mount, 1000);
+  setInterval(() => { const w = document.getElementById('lq-widget'); if (w && w.open) refresh(); }, 5000);
 
   // sapu panel abu-abu/putih yang nama class-nya acak
-  const skip = '.xterm,.CodeMirror,.ace_editor,input,select,textarea,#lq-skel,.lq-switch,.lq-colors,[role="menu"]';
+  const skip = '#lq-widget,.xterm,.CodeMirror,.ace_editor,input,select,textarea,#lq-skel,.lq-switch,.lq-colors,[role="menu"]';
   const sweep = () => document.querySelectorAll('#app div, #app button, .content-wrapper div').forEach(el => {
     if (el.dataset.lq || el.closest(skip) || el.offsetWidth < 70 || el.offsetHeight < 30) return;
     const [r, g, b, a = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
