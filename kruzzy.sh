@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v20 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v22 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -10,9 +10,6 @@ R="$P/routes/base.php"
 SIMPAN="$P/storage/kruzzy-folder"
 LAMA="$(cat "$SIMPAN" 2>/dev/null || echo kruzzy)"
 NAMA="${NAMA:-}"
-if [ "${1:-}" != "copot" ] && [ -z "$NAMA" ] && [ -t 0 ]; then
-  read -rp "Nama folder tema (tampil di link) [$LAMA]: " NAMA
-fi
 NAMA="${NAMA:-$LAMA}"
 [[ "$NAMA" =~ ^[a-z0-9][a-z0-9_-]{1,29}$ ]] && [ "$NAMA" != pterodactyl ] || { echo "Nama folder: huruf kecil/angka/-/_ (2-30), bukan 'pterodactyl'."; exit 1; }
 if [ "${1:-}" != "copot" ] && [ "$NAMA" != "$LAMA" ] && [ -e "$P/public/themes/$NAMA" ]; then echo "Folder themes/$NAMA sudah dipakai."; exit 1; fi
@@ -360,7 +357,10 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 .panel,.cut,.cut>.in,.cht,.arow,.m,.ddl{overflow:hidden}
 #lg .cut,#lg .cut>.in{border-radius:30px 0 30px 0!important}
 #u,#p,#otp,#go2,#lg .fd{border-radius:16px 0 16px 0!important;clip-path:none!important}
-#lg .fd input{border-radius:0!important}
+/* form login: keempat sudut melengkung */
+#lg .cut,#lg .cut>.in,#lg .c3d #lgi{border-radius:30px!important}
+#lg .fd,#lg .fd input,#u,#p,#otp{border-radius:16px!important}
+#lg .btn,#go,#go2{border-radius:18px!important}
 input[type=file].fld{padding:8px 10px;font-size:14px;color:var(--mut);cursor:pointer}
 input[type=file]::file-selector-button{margin-right:12px;padding:10px 16px;font:700 12px inherit;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border:0;border-radius:14px 0 14px 0;cursor:pointer}
 input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
