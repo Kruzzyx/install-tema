@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=9">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=10">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=9"></script>
+<script defer src="/themes/liquid/liquid.js?v=10"></script>
 @endif
 BLADE
 
@@ -376,8 +376,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 /* login */
 .grecaptcha-badge{visibility:hidden!important}
 .lq-title{width:100%;min-width:220px;font-size:26px;font-weight:600;line-height:1.2;text-align:center;padding:14px 4px 0;margin:0;color:var(--t);overflow-wrap:anywhere;text-wrap:balance}
-.lq-av{position:relative;aspect-ratio:1;box-sizing:border-box;padding:5px;border-radius:24px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 0 24px color-mix(in srgb,var(--a) 50%,transparent)}
-.lq-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:19px}
+.lq-av{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden}
+.lq-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:24px}
 #app .lq-av{width:220px;max-width:100%;margin:0 auto}
 #app form button[type=submit][data-lq-state]{position:relative;color:transparent!important;pointer-events:none}
 #app form button[type=submit][data-lq-state]::after{content:"PROSES (CEK RECAPTCHA)";position:absolute;inset:0;display:grid;place-items:center;color:#0b1020;font-weight:700;font-size:13px;letter-spacing:.05em;animation:lqp 1s infinite}
@@ -495,8 +495,20 @@ cat > public/themes/liquid/liquid.js <<'JS'
   let bt;
   const setBtn = v => { const b = document.querySelector('#app form button[type=submit]'); if (b) { if (v) b.dataset.lqState = v; else delete b.dataset.lqState; } };
   const fit = el => { let f = 26; el.style.fontSize = f + 'px'; while (f > 13 && el.getBoundingClientRect().height > f * 3.7) el.style.fontSize = --f + 'px'; };
+  // buang sisa tema lama (themes/kruzzy/shell.html) yang menempel di halaman
+  const purge = () => {
+    document.querySelectorAll('iframe[src*="shell.html"],iframe[src*="themes/kruzzy"]').forEach(x => x.remove());
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      if (!n.nodeValue.includes('themes/kruzzy/shell.html') || n.parentElement.closest('script,style')) continue;
+      let top = n.parentElement;
+      for (let e = top; e && e !== document.body && e.id !== 'app'; e = e.parentElement) if (['fixed', 'absolute', 'sticky'].includes(getComputedStyle(e).position)) top = e;
+      top.style.display = 'none';
+    }
+  };
   const login = () => {
     if (!location.pathname.startsWith('/auth/')) return;
+    purge();
     const img = document.querySelector('#app form img');
     if (!img) return;
     let anchor = img;
@@ -568,11 +580,12 @@ cat > public/themes/liquid/liquid.js <<'JS'
 })();
 JS
 
-if grep -qs 'themes/kruzzy' "$W" "$A"; then
-  echo "Ditemukan sisa tema lain (themes/kruzzy):"; grep -n 'themes/kruzzy' "$W" "$A"
-  sed -i -E '/^[[:space:]]*<(link|script)[^>]*themes\/kruzzy[^>]*>(<\/script>)?[[:space:]]*$/d' "$W" "$A"
-  if grep -qs 'themes/kruzzy' "$W" "$A"; then echo "PERINGATAN: masih ada baris themes/kruzzy, hapus manual."; fi
-fi
+for f in $(grep -rIl 'themes/kruzzy' resources/views 2>/dev/null | grep -v '/liquid/'); do
+  echo "Tema lama ditemukan di $f:"; grep -n 'themes/kruzzy' "$f" | cut -c1-160
+  cp "$f" "$B/$(echo "$f" | tr '/' '_')"
+  sed -i -E '/^[[:space:]]*<(link|script)[^>]*themes\/kruzzy[^>]*>(<\/script>)?[[:space:]]*$/d' "$f"
+  grep -q 'themes/kruzzy' "$f" && echo "PERINGATAN: $f masih memuat themes/kruzzy, hapus barisnya manual." || true
+done
 clean
 sed -i 's#</head>#@include("liquid.inject")\n</head>#' "$W" "$A"
 sed -i '/<li class="header">MANAGEMENT<\/li>/i <li class="{{ Route::currentRouteName() === '\''admin.liquid'\'' ? '\''active'\'' : '\'''\'' }}"><a href="{{ route('\''admin.liquid'\'') }}"><i class="fa fa-paint-brush"></i> <span>Tema</span></a></li>' "$A"
