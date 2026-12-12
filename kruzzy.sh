@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v22 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v23 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -336,7 +336,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .top .c3d .mark{width:120px;height:120px}
 .c3d.custom .mark{display:none!important}
 #lgi{position:relative;width:110px;height:110px;object-fit:cover;filter:drop-shadow(0 0 14px rgba(25,240,255,.6))}
-#icp{display:block;width:130px;height:130px;margin:0 auto 14px;border:1px solid var(--cy);background:#080b14}
+#icp{display:block;box-sizing:border-box;width:128px;height:128px;margin:0 auto 14px;border:2px solid var(--cy);border-radius:30px!important;box-shadow:0 0 22px rgba(25,240,255,.35);background:#080b14}
 .swt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;color:var(--text);font-size:15px}
 .swt input{appearance:none;flex:none;width:52px;height:28px;padding:0;border-radius:14px;background:#1c2640;border:1px solid var(--line);position:relative;cursor:pointer;clip-path:none}
 .swt input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#7f93b8;transition:.2s}
@@ -365,8 +365,14 @@ input[type=file].fld{padding:8px 10px;font-size:14px;color:var(--mut);cursor:poi
 input[type=file]::file-selector-button{margin-right:12px;padding:10px 16px;font:700 12px inherit;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border:0;border-radius:14px 0 14px 0;cursor:pointer}
 input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
 #cap,.grecaptcha-badge{visibility:hidden!important;height:0!important;margin:0!important;overflow:hidden}
-#amenu{position:fixed;right:10px;top:62px;z-index:60;width:220px;max-height:70vh;overflow:auto;background:#0c0f19;border:1px solid var(--cy);border-radius:18px 0 18px 0}
-#amenu a{display:block;padding:12px 18px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}
+#amenu{position:fixed;inset:0;z-index:60}
+#amenu .ab{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+#amenu nav{position:absolute;left:0;bottom:0;width:min(78vw,270px);overflow:auto;background:#0c0f19;border-right:1px solid var(--line);animation:sld .22s ease-out}
+@keyframes sld{from{transform:translateX(-100%)}}
+#amenu h4{margin:0;padding:20px 20px 8px;font:700 11px 'Orbitron',sans-serif;letter-spacing:2px;color:var(--mut)}
+#amenu a{display:flex;align-items:center;gap:14px;padding:14px 20px;color:var(--text);text-decoration:none;border-left:3px solid transparent}
+#amenu a svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
+#amenu a.on{background:#10152a;border-left-color:var(--cy);color:var(--cy)}#amenu a.on svg{color:var(--cy)}
 #amenu[hidden]{display:none}
 .rcn{margin-top:10px;text-align:center;font-size:11px;color:var(--mut)}.rcn a{color:inherit;text-decoration:underline}
 </style>
@@ -496,7 +502,7 @@ input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
   <div class="side" id="admtabs"></div>
   <div id="adm-body"></div>
 </section>
-<div id="amenu" hidden><a href="/admin">Overview</a><a href="/admin/settings">Settings</a><a href="/admin/api">Application API</a><a href="/admin/databases">Databases</a><a href="/admin/locations">Locations</a><a href="/admin/nodes">Nodes</a><a href="/admin/servers">Servers</a><a href="/admin/users">Users</a><a href="/admin/mounts">Mounts</a><a href="/admin/nests">Nests</a></div>
+<div id="amenu" hidden></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="app.js?v=__VER__"></script>
@@ -821,6 +827,8 @@ var ADM=[
  ['MANAGEMENT',[['/admin/databases','Databases','M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0'],['/admin/locations','Locations','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-4 5-4 13 0 18 4-5 4-13 0-18'],['/admin/nodes','Nodes','M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4'],['/admin/servers','Servers','M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01'],['/admin/users','Users','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-8 14-8 14 0M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7']]],
  ['SERVICE MANAGEMENT',[['/admin/mounts','Mounts','M4 20L16 8M14 4v2M20 10h-2M19 5l-1 1'],['/admin/nests','Nests','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z']]]];
 $('admtabs').innerHTML=ADM.map(function(g){return '<h4>'+g[0]+'</h4>'+g[1].map(function(a){return '<button type="button" data-k="'+a[0]+'"><svg viewBox="0 0 24 24"><path d="'+a[2]+'"/></svg>'+a[1]+'</button>'}).join('')}).join('');
+$('amenu').innerHTML='<div class="ab"></div><nav>'+ADM.map(function(g,gi){return '<h4>'+g[0]+'</h4>'+(gi?'':'<a href="/admin"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z"/></svg>Overview</a>')+g[1].map(function(a){return '<a href="'+(a[0]==='theme'?'#/admin/theme':a[0])+'"'+(a[0]==='theme'?' class="on"':'')+'><svg viewBox="0 0 24 24"><path d="'+a[2]+'"/></svg>'+a[1]+'</a>'}).join('')}).join('')+'</nav>';
+$('amenu').onclick=function(e){if(e.target.closest('.ab')||e.target.closest('a[href^="#"]')){e.preventDefault();this.hidden=true;$('n-menu').setAttribute('aria-expanded','false')}};
 $('admtabs').onclick=function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');if(k.charAt(0)==='/')location.href=k;else adTab(k)};
 function adTab(k){
   var t=k==='theme';$('admtabs').hidden=t;$('adm-body').innerHTML='';
@@ -854,7 +862,7 @@ function themeView(){
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'"><label for="bf">ATAU PILIH FILE GAMBAR / VIDEO (maks 30 MB)</label><input class="fld" id="bf" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
   '<div class="panel"><h2>Musik</h2><p>Video latar selalu bisu. Isi link file audio, atau unggah dari HP. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'"><label for="mf">ATAU UNGGAH MP3 / MP4 (maks 30 MB)</label><input class="fld" id="mf" type="file" accept=".mp3,.mp4,.m4a,.ogg,audio/*,video/mp4">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
-  '<div class="panel"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.pos==='default'?'contain':'cover')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
+  '<div class="panel"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
@@ -883,7 +891,7 @@ function themeView(){
 
 /* ---------- menu & mulai ---------- */
 $('n-cari').onclick=function(){go('#/search')};$('n-server').onclick=function(){go('#/')};
-$('n-menu').onclick=function(){var m=$('amenu');m.hidden=!m.hidden;this.setAttribute('aria-expanded',String(!m.hidden))};
+$('n-menu').onclick=function(){var m=$('amenu');m.hidden=!m.hidden;m.querySelector('nav').style.top=$('nv').offsetHeight+'px';this.setAttribute('aria-expanded',String(!m.hidden))};
 $('n-admin').onclick=function(){location.href='/admin'};$('n-akun').onclick=function(){go('#/account')};
 $('n-out').onclick=function(){raw('POST','/auth/logout',{}).catch(function(){}).then(function(){me=null;location.replace(location.pathname+'#/login');location.reload()})};
 [].forEach.call(document.querySelectorAll('svg.mark'),function(s){var i=new Image();i.className='mark';i.alt='';i.onload=function(){s.style.display='none';s.parentNode.insertBefore(i,s)};i.src=LOGO});
