@@ -603,4 +603,5 @@ echo "--- Info tema lain (untuk link ganda), kirim hasil ini ke saya kalau masih
 ls public/themes 2>/dev/null | grep -v '^liquid$' || true
 grep -rIl --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=liquid -e 'shell.html' resources app routes public config 2>/dev/null | head -n 10 || true
 grep -rIl 'kruzzy' /etc/nginx 2>/dev/null | head -n 5 || true
+grep -rIn --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=storage --exclude-dir=.git --exclude-dir=liquid --exclude-dir=kruzzy -e 'kruzzy' . 2>/dev/null | cut -c1-180 | head -n 15 || true
 echo "Selesai. Buka /admin/liquid. Backup: $B"
