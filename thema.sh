@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Glass Theme v5.0 untuk Pterodactyl Panel 1.x  (1 file)
+#  Glass Theme v5.1 untuk Pterodactyl Panel 1.x  (1 file)
 #  Pasang   : sudo bash tema.sh
 #  Hapus    : sudo bash tema.sh uninstall
 #  Lokasi lain: PANEL_DIR=/path/panel sudo -E bash tema.sh
@@ -464,7 +464,13 @@ html.glass-auth #app .g-name { font-size: clamp(19px, 6vw, 25px); }
 html.glass-auth #app input:not([type="checkbox"]), html.glass-auth #app button[type="submit"] { min-height: clamp(40px, 6.4svh, 48px); }
 
 /* ---------- Login v4.4: judul, gambar, ikon, status tombol, pesan error ---------- */
-html.glass-auth #app .g-title { display: block; font-size: clamp(18px, 5.6vw, 23px); font-weight: 800; letter-spacing: .08em; color: #fff; text-transform: uppercase; }
+html.glass-auth #app .g-title {
+  display: block; font-family: 'Poppins', var(--g-font); font-weight: 600; color: #fff; text-align: center;
+  font-size: 23px; line-height: 1.35; letter-spacing: .07em; overflow-wrap: anywhere; text-wrap: balance; padding: 0 4px;
+}
+html.glass-auth #app .g-title[data-len="m"] { font-size: 19px; letter-spacing: .06em; }
+html.glass-auth #app .g-title[data-len="l"] { font-size: 16.5px; letter-spacing: .05em; }
+html.glass-auth #app .g-title[data-len="xl"] { font-size: 14.5px; letter-spacing: .04em; line-height: 1.4; }
 html.glass-auth #app .g-head .g-avatar { width: clamp(84px, 19svh, 148px); height: clamp(84px, 19svh, 148px); padding: 4px; border-radius: 34px; }
 html.glass-auth #app .g-head .g-avatar > * { border-radius: 30px; }
 html.glass-auth #app input[name="username"], html.glass-auth #app input[name="email"], html.glass-auth #app input[name="password"] { padding-left: 44px !important; }
@@ -747,6 +753,8 @@ cat > "$PUB/glass.js" <<'__GLASS_JS__'
       if (isLogin) {
         var title = h('strong', '', 'g-title');
         title.textContent = C.login_title || 'Login to Continue';
+        var n = title.textContent.length;
+        title.setAttribute('data-len', n <= 16 ? 's' : n <= 28 ? 'm' : n <= 42 ? 'l' : 'xl');
         head.appendChild(title);
       }
       card.insertBefore(head, card.firstChild);
@@ -1023,7 +1031,7 @@ class GlassThemeController extends Controller
             'palette' => 'required|in:' . implode(',', array_keys(self::PALETTES)),
             'bg_file' => 'nullable|file|max:92160',
             'login_file' => 'nullable|file|max:20480',
-            'login_title' => 'nullable|string|max:40',
+            'login_title' => 'nullable|string|max:60',
             'bg_dim' => 'required|numeric|min:0|max:0.9',
             'bg_zoom' => 'required|numeric|min:100|max:200',
         ]);
@@ -1236,7 +1244,7 @@ cat > "$VIEW_DIR/index.blade.php" <<'__GLASS_BLADE__'
                         <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-user-circle"></i> Halaman login</h3></div>
                         <div class="box-body">
                             <label>Judul login</label>
-                            <input type="text" name="login_title" maxlength="40" value="{{ $cfg['login_title'] }}" class="form-control" placeholder="Login to Continue" style="margin-bottom:16px;">
+                            <input type="text" name="login_title" maxlength="60" value="{{ $cfg['login_title'] }}" class="form-control" placeholder="Login to Continue" style="margin-bottom:16px;">
                             <div class="g-ava">
                                 @if(preg_match('/\.(mp4|webm)$/i', $cfg['login_media']))
                                     <video src="{{ $cfg['login_media'] }}" muted autoplay loop playsinline></video>
@@ -1337,6 +1345,8 @@ cat > "$TMP/head.html" <<'__GLASS_HEAD__'
 <!-- glass-theme -->
 <script>if(/^\/auth\//.test(location.pathname))document.documentElement.classList.add('glass-auth');</script>
 <script>window.GlassTheme={!! \Pterodactyl\Http\Controllers\Admin\GlassThemeController::publicJson() !!};</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap">
 <link rel="stylesheet" href="/themes/glass/glass.css?v={{ @filemtime(public_path('themes/glass/glass.css')) }}">
 <!-- /glass-theme -->
 __GLASS_HEAD__
