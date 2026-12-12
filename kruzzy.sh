@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v27 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v28 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -251,7 +251,7 @@ body.skel #db .cells i{background:linear-gradient(90deg,#131b30,#1f2a4a,#131b30)
 body.skel #db :is(.v,.g small,.note,#mini){color:transparent!important;background:#131b30;animation:pl .8s infinite alternate}
 .sysb{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:none;border:0;color:var(--text);cursor:pointer;text-align:left;padding:0;font:inherit}
 .sysb .o{font-size:15px;letter-spacing:3px;color:var(--cy);font-weight:700}
-.sysb em{font-style:normal;color:var(--mut);font-size:12px}
+.sysb em{order:4;flex-basis:100%;font-style:normal;color:var(--mut);font-size:13px;letter-spacing:1px}.sysb em:empty{display:none}
 .sysb svg{margin-left:auto;width:20px;height:20px;transition:transform .25s}.sysb[aria-expanded=false] svg{transform:rotate(-90deg)}
 .mini{order:3;flex-basis:100%;display:flex;gap:16px;font-size:14px;color:var(--mut)}.mini b{color:var(--text)}
 #sysbody{overflow:hidden;margin-top:10px}
