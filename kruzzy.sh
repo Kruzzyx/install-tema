@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v23 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v24 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -361,6 +361,10 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 #lg .cut,#lg .cut>.in,#lg .c3d #lgi{border-radius:30px!important}
 #lg .fd,#lg .fd input,#u,#p,#otp{border-radius:16px!important}
 #lg .btn,#go,#go2{border-radius:18px!important}
+/* bagian Icon form login di Theme: semua sudut melengkung */
+#icn #icp{border-radius:30px!important}
+#icn .fld,#icn .seg button,#icn .chip{border-radius:16px!important}
+#icn input[type=file]::file-selector-button{border-radius:12px}
 input[type=file].fld{padding:8px 10px;font-size:14px;color:var(--mut);cursor:pointer}
 input[type=file]::file-selector-button{margin-right:12px;padding:10px 16px;font:700 12px inherit;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border:0;border-radius:14px 0 14px 0;cursor:pointer}
 input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
@@ -862,7 +866,7 @@ function themeView(){
   b.innerHTML='<div class="panel"><h2>Warna tema</h2><p>Berlaku untuk semua pengguna.</p><div class="sw" id="sw">'+PAL.map(function(p,i){return '<button class="swb'+(TH.pal===i?' on':'')+'" data-p="'+i+'" type="button" style="--sc:linear-gradient(135deg,'+p[1]+','+p[3]+')"><i></i>'+p[0]+'</button>'}).join('')+'</div></div>'+
   '<div class="panel"><h2>Latar kustom</h2><p>Pakai link gambar atau video (mp4/webm).</p>'+seg('bgm',[['none','Bawaan'],['img','Gambar'],['vid','Video']],TH.mode)+'<label for="bgu">LINK GAMBAR ATAU VIDEO</label><input class="fld" id="bgu" type="url" placeholder="https://.../latar.mp4" value="'+esc(TH.url)+'"><label for="bf">ATAU PILIH FILE GAMBAR / VIDEO (maks 30 MB)</label><input class="fld" id="bf" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm">'+rg('bgd','GELAPKAN LATAR',TH.dim,0,85)+rg('gaa','TRANSPARANSI KARTU',TH.ga,40,100)+'</div>'+
   '<div class="panel"><h2>Musik</h2><p>Video latar selalu bisu. Isi link file audio, atau unggah dari HP. Browser menahan suara sampai layar disentuh.</p><label for="mus">LINK MUSIK MP3 / MP4</label><input class="fld" id="mus" type="url" placeholder="https://.../lagu.mp3" value="'+esc(TH.mus||'')+'"><label for="mf">ATAU UNGGAH MP3 / MP4 (maks 30 MB)</label><input class="fld" id="mf" type="file" accept=".mp3,.mp4,.m4a,.ogg,audio/*,video/mp4">'+seg('snd',[['1','Nyala'],['0','Mati']],TH.snd?'1':'0')+rg('vol','VOLUME MUSIK',TH.vol,0,100)+'</div>'+
-  '<div class="panel"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
+  '<div class="panel" id="icn"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
   '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
