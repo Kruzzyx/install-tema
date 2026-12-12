@@ -48,7 +48,7 @@ class LiquidThemeController extends Controller
         $f = storage_path('app/liquid.json');
         $s = is_file($f) ? json_decode(file_get_contents($f), true) : [];
 
-        return array_merge(['color' => 'aurora', 'bg' => null, 'type' => null, 'music' => null, 'lock' => true, 'off' => false], $s ?: []);
+        return array_merge(['color' => 'aurora', 'bg' => null, 'type' => null, 'music' => null, 'lock' => true, 'off' => false, 'avatar' => null, 'login_text' => ''], $s ?: []);
     }
 
     private function allowed(Request $r): bool
@@ -64,7 +64,7 @@ class LiquidThemeController extends Controller
     public function update(Request $r)
     {
         abort_unless($this->allowed($r), 403, 'Hanya admin utama yang boleh mengubah tema.');
-        $r->validate(['color' => 'required|in:' . implode(',', array_keys(self::COLORS)), 'bg' => 'nullable|file|max:92160', 'music' => 'nullable|file|max:92160']);
+        $r->validate(['color' => 'required|in:' . implode(',', array_keys(self::COLORS)), 'bg' => 'nullable|file|max:92160', 'music' => 'nullable|file|max:92160', 'avatar' => 'nullable|file|max:10240', 'login_text' => 'nullable|string|max:80']);
         $s = self::settings();
         $s['color'] = $r->input('color');
         if ($r->user()->id === 1) {
@@ -81,6 +81,8 @@ class LiquidThemeController extends Controller
             $s['off'] = false;
         } elseif ($act === 'no_bg') {
             $s['bg'] = $s['type'] = null;
+        } elseif ($act === 'no_avatar') {
+            $s['avatar'] = null;
         } elseif ($act === 'no_music') {
             $s['music'] = null;
         } else {
@@ -107,6 +109,17 @@ class LiquidThemeController extends Controller
             $name = 'music-' . time() . '.mp3';
             $this->ffmpeg([$file->getRealPath(), '-vn', '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k', "$dir/$name"]);
             $s['music'] = "/themes/liquid/uploads/$name";
+        }
+
+        if ($act === 'save') {
+            $s['login_text'] = trim(strip_tags((string) $r->input('login_text', '')));
+            if ($file = $r->file('avatar')) {
+                $ext = strtolower($file->getClientOriginalExtension());
+                abort_unless(in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif']) && str_starts_with($file->getMimeType(), 'image/'), 422, 'Format avatar tidak didukung.');
+                $name = 'avatar-' . time() . '.' . $ext;
+                $file->move($dir, $name);
+                $s['avatar'] = "/themes/liquid/uploads/$name";
+            }
         }
 
         file_put_contents(storage_path('app/liquid.json'), json_encode($s));
@@ -156,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=6">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=7">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=6"></script>
+<script defer src="/themes/liquid/liquid.js?v=7"></script>
 @endif
 BLADE
 
@@ -194,6 +207,16 @@ cat > resources/views/liquid/admin.blade.php <<'BLADE'
     <input type="file" name="music" accept="audio/*,video/*,.mp3,.m4a,.mp4,.webm">
     <p class="text-muted">{{ $s['music'] ? 'Musik terpasang.' : 'Belum ada musik.' }} Bisa dari MP3 atau video MP4: hanya suaranya yang diambil, gambar videonya tidak dipakai.</p>
     <button type="submit" name="act" value="no_music" class="btn btn-default btn-sm">Hapus musik</button>
+  </div></div>
+  <div class="box"><div class="box-header"><h3 class="box-title">Avatar login</h3></div><div class="box-body">
+    @if($s['avatar'])<div class="lq-tri" style="width:96px;margin-bottom:10px"><img src="{{ $s['avatar'] }}" alt="Avatar"></div>@endif
+    <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif">
+    <p class="text-muted">Tampil di halaman login dengan bingkai segitiga. Maks 10 MB.</p>
+    <button type="submit" name="act" value="no_avatar" class="btn btn-default btn-sm">Hapus avatar</button>
+  </div></div>
+  <div class="box"><div class="box-header"><h3 class="box-title">Teks login</h3></div><div class="box-body">
+    <input type="text" name="login_text" class="form-control" maxlength="80" value="{{ $s['login_text'] }}" placeholder="Login to Continue">
+    <p class="text-muted">Pengganti judul halaman login. Teks panjang otomatis mengecil. Kosong = bawaan.</p>
   </div></div>
   <div class="box lq-wide"><div class="box-body">
     <label class="lq-switch"><input type="checkbox" name="lock" value="1" @checked($s['lock']) @disabled(!$owner)><i></i> Hanya admin 1 yang boleh edit tema</label>
@@ -350,12 +373,30 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-switch{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}.lq-switch i{margin:0;flex:none}
 .lq-actions .btn{flex:1 1 auto;padding:10px 16px}
 .lq-bento .lq-wide:last-child .box-body{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+/* login */
+.grecaptcha-badge{visibility:hidden!important}
+.lq-rc{margin-top:14px;text-align:center;font-size:12px;color:#9aa4c7}.lq-rc a{color:var(--a)!important}
+.lq-title{font-size:2rem;font-weight:600;line-height:1.2;text-align:center;padding:1rem 8px;color:var(--t);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.lq-tri{position:relative;aspect-ratio:1;background:linear-gradient(135deg,var(--a),var(--b));clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 14px var(--a))}
+.lq-tri img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(50% 9%,92.5% 93%,7.5% 93%)}
+#app .lq-tri{width:min(70%,220px);margin:0 auto}
+#app form button[type=submit][data-lq-state]{position:relative;color:transparent!important;pointer-events:none}
+#app form button[type=submit][data-lq-state]::after{content:"MEMPROSES\2026";position:absolute;inset:0;display:grid;place-items:center;color:#0b1020;font-weight:700;letter-spacing:.06em;animation:lqp 1s infinite}
+#app form button[type=submit][data-lq-state=ok]{background:linear-gradient(135deg,#6ee7b7,#14b8a6)!important}
+#app form button[type=submit][data-lq-state=ok]::after{content:"BERHASIL \2713";animation:none}
+@keyframes lqp{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
 cat > public/themes/liquid/liquid.js <<'JS'
 (() => {
   const s = window.LQ || {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // keluar dari bingkai tema lain (themes/*/shell.html) supaya alamat tidak dobel
+  try {
+    if (top !== self && /\/themes\/.*shell\.html/.test(top.location.pathname) && !sessionStorage.getItem('lqEsc')) {
+      sessionStorage.setItem('lqEsc', 1); top.location.replace(location.href); return;
+    }
+  } catch (e) {}
   const add = (tag, props) => document.body.appendChild(Object.assign(document.createElement(tag), props));
 
   const skel = add('div', { id: 'lq-skel', innerHTML: '<i></i>'.repeat(6) });
@@ -451,6 +492,51 @@ cat > public/themes/liquid/liquid.js <<'JS'
   setInterval(mount, 1000);
   setInterval(() => { const w = document.getElementById('lq-widget'); if (w && w.open) refresh(); }, 5000);
 
+  // halaman login: teks custom, avatar segitiga, reCAPTCHA di belakang layar, status tombol
+  let bt;
+  const setBtn = v => { const b = document.querySelector('#app form button[type=submit]'); if (b) { if (v) b.dataset.lqState = v; else delete b.dataset.lqState; } };
+  const fit = el => { let f = 32; el.style.fontSize = f + 'px'; while (f > 14 && el.getBoundingClientRect().height > f * 2.6) el.style.fontSize = --f + 'px'; };
+  const login = () => {
+    if (!location.pathname.startsWith('/auth/')) return;
+    const h = document.querySelector('#app h2');
+    if (h && s.login_text && location.pathname === '/auth/login' && !document.querySelector('.lq-title')) {
+      const t = document.createElement('h2');
+      t.className = 'lq-title'; t.textContent = s.login_text;
+      h.before(t); h.style.display = 'none'; fit(t);
+    }
+    const img = document.querySelector('#app form img');
+    if (img && s.avatar && !document.querySelector('.lq-tri')) {
+      const d = document.createElement('div');
+      d.className = 'lq-tri'; d.innerHTML = '<img alt="">'; d.firstChild.src = s.avatar;
+      img.before(d); img.style.display = 'none';
+    }
+    const f = document.querySelector('#app form');
+    if (f && !f.querySelector('.lq-rc') && (window.SiteConfiguration || {}).recaptcha?.enabled !== false) {
+      const p = document.createElement('p');
+      p.className = 'lq-rc';
+      p.innerHTML = 'Dilindungi reCAPTCHA \u00b7 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> \u00b7 <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Persyaratan</a>';
+      f.appendChild(p);
+    }
+  };
+  addEventListener('submit', e => {
+    if (location.pathname !== '/auth/login') return;
+    const ins = [...e.target.querySelectorAll('input:not([type=hidden]):not([type=checkbox])')];
+    if (ins.length && ins.every(i => i.value)) { setBtn('busy'); clearTimeout(bt); bt = setTimeout(() => setBtn(''), 25000); }
+  }, true);
+  const xo = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u) {
+    if (String(m).toUpperCase() === 'POST' && /\/auth\/login(\/checkpoint)?\/?$/.test(String(u).split('?')[0])) {
+      this.addEventListener('loadend', () => {
+        let ok = false;
+        try { ok = this.status < 300 && /"complete"\s*:\s*true/.test(this.responseText); } catch (e) {}
+        clearTimeout(bt); setBtn(ok ? 'ok' : '');
+      });
+    }
+    return xo.apply(this, arguments);
+  };
+  addEventListener('resize', () => document.querySelectorAll('.lq-title').forEach(fit));
+  setInterval(login, 500);
+
   // sapu panel abu-abu/putih yang nama class-nya acak
   const skip = '#lq-widget,.xterm,.CodeMirror,.ace_editor,input,select,textarea,#lq-skel,.lq-switch,.lq-colors,[role="menu"]';
   const sweep = () => document.querySelectorAll('#app div, #app button, .content-wrapper div').forEach(el => {
@@ -483,6 +569,11 @@ cat > public/themes/liquid/liquid.js <<'JS'
 })();
 JS
 
+if grep -qs 'themes/kruzzy' "$W" "$A"; then
+  echo "Ditemukan sisa tema lain (themes/kruzzy):"; grep -n 'themes/kruzzy' "$W" "$A"
+  sed -i -E '/^[[:space:]]*<(link|script)[^>]*themes\/kruzzy[^>]*>(<\/script>)?[[:space:]]*$/d' "$W" "$A"
+  if grep -qs 'themes/kruzzy' "$W" "$A"; then echo "PERINGATAN: masih ada baris themes/kruzzy, hapus manual."; fi
+fi
 clean
 sed -i 's#</head>#@include("liquid.inject")\n</head>#' "$W" "$A"
 sed -i '/<li class="header">MANAGEMENT<\/li>/i <li class="{{ Route::currentRouteName() === '\''admin.liquid'\'' ? '\''active'\'' : '\'''\'' }}"><a href="{{ route('\''admin.liquid'\'') }}"><i class="fa fa-paint-brush"></i> <span>Tema</span></a></li>' "$A"
