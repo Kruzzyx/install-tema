@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=7">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=9">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=7"></script>
+<script defer src="/themes/liquid/liquid.js?v=9"></script>
 @endif
 BLADE
 
@@ -209,14 +209,14 @@ cat > resources/views/liquid/admin.blade.php <<'BLADE'
     <button type="submit" name="act" value="no_music" class="btn btn-default btn-sm">Hapus musik</button>
   </div></div>
   <div class="box"><div class="box-header"><h3 class="box-title">Avatar login</h3></div><div class="box-body">
-    @if($s['avatar'])<div class="lq-tri" style="width:96px;margin-bottom:10px"><img src="{{ $s['avatar'] }}" alt="Avatar"></div>@endif
+    @if($s['avatar'])<div class="lq-av" style="width:96px;margin-bottom:10px"><img src="{{ $s['avatar'] }}" alt="Avatar"></div>@endif
     <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif">
-    <p class="text-muted">Tampil di halaman login dengan bingkai segitiga. Maks 10 MB.</p>
+    <p class="text-muted">Tampil di halaman login dengan bingkai kotak. Maks 10 MB.</p>
     <button type="submit" name="act" value="no_avatar" class="btn btn-default btn-sm">Hapus avatar</button>
   </div></div>
   <div class="box"><div class="box-header"><h3 class="box-title">Teks login</h3></div><div class="box-body">
     <input type="text" name="login_text" class="form-control" maxlength="80" value="{{ $s['login_text'] }}" placeholder="Login to Continue">
-    <p class="text-muted">Pengganti judul halaman login. Teks panjang otomatis mengecil. Kosong = bawaan.</p>
+    <p class="text-muted">Tampil di form login tepat di bawah avatar. Teks panjang otomatis mengecil. Kosong = judul bawaan.</p>
   </div></div>
   <div class="box lq-wide"><div class="box-body">
     <label class="lq-switch"><input type="checkbox" name="lock" value="1" @checked($s['lock']) @disabled(!$owner)><i></i> Hanya admin 1 yang boleh edit tema</label>
@@ -375,15 +375,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-bento .lq-wide:last-child .box-body{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 /* login */
 .grecaptcha-badge{visibility:hidden!important}
-.lq-rc{margin-top:14px;text-align:center;font-size:12px;color:#9aa4c7}.lq-rc a{color:var(--a)!important}
-.lq-title{font-size:2rem;font-weight:600;line-height:1.2;text-align:center;padding:1rem 8px;color:var(--t);max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
-.lq-tri{position:relative;aspect-ratio:1;background:linear-gradient(135deg,var(--a),var(--b));clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 14px var(--a))}
-.lq-tri img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:polygon(50% 9%,92.5% 93%,7.5% 93%)}
-#app .lq-tri{width:min(70%,220px);margin:0 auto}
+.lq-title{width:100%;min-width:220px;font-size:26px;font-weight:600;line-height:1.2;text-align:center;padding:14px 4px 0;margin:0;color:var(--t);overflow-wrap:anywhere;text-wrap:balance}
+.lq-av{position:relative;aspect-ratio:1;box-sizing:border-box;padding:5px;border-radius:24px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 0 24px color-mix(in srgb,var(--a) 50%,transparent)}
+.lq-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:19px}
+#app .lq-av{width:220px;max-width:100%;margin:0 auto}
 #app form button[type=submit][data-lq-state]{position:relative;color:transparent!important;pointer-events:none}
-#app form button[type=submit][data-lq-state]::after{content:"MEMPROSES\2026";position:absolute;inset:0;display:grid;place-items:center;color:#0b1020;font-weight:700;letter-spacing:.06em;animation:lqp 1s infinite}
+#app form button[type=submit][data-lq-state]::after{content:"PROSES (CEK RECAPTCHA)";position:absolute;inset:0;display:grid;place-items:center;color:#0b1020;font-weight:700;font-size:13px;letter-spacing:.05em;animation:lqp 1s infinite}
 #app form button[type=submit][data-lq-state=ok]{background:linear-gradient(135deg,#6ee7b7,#14b8a6)!important}
-#app form button[type=submit][data-lq-state=ok]::after{content:"BERHASIL \2713";animation:none}
+#app form button[type=submit][data-lq-state=ok]::after{content:"LOGIN BERHASIL \2713";animation:none}
 @keyframes lqp{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
@@ -492,30 +491,30 @@ cat > public/themes/liquid/liquid.js <<'JS'
   setInterval(mount, 1000);
   setInterval(() => { const w = document.getElementById('lq-widget'); if (w && w.open) refresh(); }, 5000);
 
-  // halaman login: teks custom, avatar segitiga, reCAPTCHA di belakang layar, status tombol
+  // halaman login: teks custom, avatar kotak, reCAPTCHA di belakang layar, status tombol
   let bt;
   const setBtn = v => { const b = document.querySelector('#app form button[type=submit]'); if (b) { if (v) b.dataset.lqState = v; else delete b.dataset.lqState; } };
-  const fit = el => { let f = 32; el.style.fontSize = f + 'px'; while (f > 14 && el.getBoundingClientRect().height > f * 2.6) el.style.fontSize = --f + 'px'; };
+  const fit = el => { let f = 26; el.style.fontSize = f + 'px'; while (f > 13 && el.getBoundingClientRect().height > f * 3.7) el.style.fontSize = --f + 'px'; };
   const login = () => {
     if (!location.pathname.startsWith('/auth/')) return;
+    const img = document.querySelector('#app form img');
+    if (!img) return;
+    let anchor = img;
+    if (s.avatar) {
+      let d = document.querySelector('.lq-av');
+      if (!d) {
+        d = document.createElement('div');
+        d.className = 'lq-av'; d.innerHTML = '<img alt="">'; d.firstChild.src = s.avatar;
+        img.before(d); img.style.display = 'none';
+      }
+      anchor = d;
+    }
     const h = document.querySelector('#app h2');
-    if (h && s.login_text && location.pathname === '/auth/login' && !document.querySelector('.lq-title')) {
+    if (s.login_text && location.pathname === '/auth/login' && !document.querySelector('.lq-title')) {
       const t = document.createElement('h2');
       t.className = 'lq-title'; t.textContent = s.login_text;
-      h.before(t); h.style.display = 'none'; fit(t);
-    }
-    const img = document.querySelector('#app form img');
-    if (img && s.avatar && !document.querySelector('.lq-tri')) {
-      const d = document.createElement('div');
-      d.className = 'lq-tri'; d.innerHTML = '<img alt="">'; d.firstChild.src = s.avatar;
-      img.before(d); img.style.display = 'none';
-    }
-    const f = document.querySelector('#app form');
-    if (f && !f.querySelector('.lq-rc') && (window.SiteConfiguration || {}).recaptcha?.enabled !== false) {
-      const p = document.createElement('p');
-      p.className = 'lq-rc';
-      p.innerHTML = 'Dilindungi reCAPTCHA \u00b7 <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> \u00b7 <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Persyaratan</a>';
-      f.appendChild(p);
+      anchor.after(t); fit(t);
+      if (h) h.style.display = 'none';
     }
   };
   addEventListener('submit', e => {
@@ -587,4 +586,8 @@ OWNER="$(stat -c '%U:%G' storage)"
 chown -R "$OWNER" public/themes/liquid resources/views/liquid "$C"
 refresh
 grep -q 'admin.liquid' "$A" || echo "PERINGATAN: menu sidebar gagal dipasang, buka /admin/liquid manual."
+echo "--- Info tema lain (untuk link ganda), kirim hasil ini ke saya kalau masih dobel ---"
+ls public/themes 2>/dev/null | grep -v '^liquid$' || true
+grep -rIl --exclude-dir=node_modules --exclude-dir=vendor --exclude-dir=liquid -e 'shell.html' resources app routes public config 2>/dev/null | head -n 10 || true
+grep -rIl 'kruzzy' /etc/nginx 2>/dev/null | head -n 5 || true
 echo "Selesai. Buka /admin/liquid. Backup: $B"
