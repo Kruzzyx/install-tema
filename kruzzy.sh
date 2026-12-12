@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v28 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v29 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -869,7 +869,7 @@ function themeView(){
   '<div class="panel" id="icn"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="border-radius:30px!important;object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
-  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button>';
+  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v29</p>';
   var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
