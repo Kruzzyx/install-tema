@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v18 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v20 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -285,10 +285,7 @@ body.u #toad,body.u #t2,body.u .md{display:none}body.u .tabs{grid-template-colum
 #lgv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.6)}
 .cut>.in,.panel,.arow{background-color:rgba(12,15,25,var(--ga,1))}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 60px #080b14 inset!important;-webkit-text-fill-color:#fff!important}
-input[type=file].fld{padding:8px;display:flex;align-items:center;font-size:14px;color:var(--mut);cursor:pointer;border:1px dashed var(--cy);border-left:3px solid var(--cy);border-radius:18px 0 18px 0;background:linear-gradient(135deg,rgba(25,240,255,.07),rgba(255,43,61,.05)),#080b14;transition:box-shadow .2s,border-color .2s}
-input[type=file].fld:hover,input[type=file].fld:focus-visible{outline:none;box-shadow:0 0 0 1px var(--cy),0 0 18px rgba(25,240,255,.3)}
-input[type=file].fld::file-selector-button,input[type=file].fld::-webkit-file-upload-button{margin-right:12px;padding:11px 16px;border:0;cursor:pointer;font:800 12px 'Orbitron',sans-serif;letter-spacing:2px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border-radius:14px 0 14px 0;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:filter .2s,transform .15s}
-input[type=file].fld::file-selector-button:active{transform:scale(.95);filter:brightness(1.2)}
+input[type=file].fld{padding:12px 14px}
 #lg .cut{background:var(--line);clip-path:none}
 #cap{display:flex;justify-content:center;margin-top:10px;overflow:hidden}
 #lg .cut>.in{clip-path:none;border-left:3px solid var(--blue)}
@@ -362,8 +359,15 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 .panel,.fld,.arow,.m,.cht,.btn,.chip,.cut,.cut>.in,.md button,.seg button,.tabs button,.ctabs button,.pwr button,.ddb,.ddl,.term,.cmd,.cmd input,.cp,#toast,#icp{border-radius:18px 0 18px 0!important;clip-path:none!important}
 .panel,.cut,.cut>.in,.cht,.arow,.m,.ddl{overflow:hidden}
 #lg .cut,#lg .cut>.in{border-radius:30px 0 30px 0!important}
-#u,#p{border-radius:0!important;clip-path:none!important}
+#u,#p,#otp,#go2,#lg .fd{border-radius:16px 0 16px 0!important;clip-path:none!important}
+#lg .fd input{border-radius:0!important}
+input[type=file].fld{padding:8px 10px;font-size:14px;color:var(--mut);cursor:pointer}
+input[type=file]::file-selector-button{margin-right:12px;padding:10px 16px;font:700 12px inherit;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cy));border:0;border-radius:14px 0 14px 0;cursor:pointer}
+input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
 #cap,.grecaptcha-badge{visibility:hidden!important;height:0!important;margin:0!important;overflow:hidden}
+#amenu{position:fixed;right:10px;top:62px;z-index:60;width:220px;max-height:70vh;overflow:auto;background:#0c0f19;border:1px solid var(--cy);border-radius:18px 0 18px 0}
+#amenu a{display:block;padding:12px 18px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--line)}
+#amenu[hidden]{display:none}
 .rcn{margin-top:10px;text-align:center;font-size:11px;color:var(--mut)}.rcn a{color:inherit;text-decoration:underline}
 </style>
 </head>
@@ -375,6 +379,7 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 
 <nav class="nv" id="nv" aria-label="Menu utama" hidden>
   <svg class="mark"><use href="#mk"/></svg><b class="o"></b>
+  <button type="button" id="n-menu" aria-label="Menu admin" title="Menu admin" aria-expanded="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button type="button" id="n-cari" aria-label="Cari" title="Cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   <button type="button" id="n-server" aria-label="Server" title="Server"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
   <button type="button" id="n-admin" aria-label="Admin" title="Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
@@ -491,6 +496,7 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
   <div class="side" id="admtabs"></div>
   <div id="adm-body"></div>
 </section>
+<div id="amenu" hidden><a href="/admin">Overview</a><a href="/admin/settings">Settings</a><a href="/admin/api">Application API</a><a href="/admin/databases">Databases</a><a href="/admin/locations">Locations</a><a href="/admin/nodes">Nodes</a><a href="/admin/servers">Servers</a><a href="/admin/users">Users</a><a href="/admin/mounts">Mounts</a><a href="/admin/nests">Nests</a></div>
 <div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="app.js?v=__VER__"></script>
@@ -539,6 +545,7 @@ function go(h){if(location.hash===h)render();else location.hash=h}
 function section(id){
   ['ld','lg','db','sc','ac','ad'].forEach(function(s){$(s).classList.toggle('on',s===id)});
   $('nv').hidden=id==='ld'||id==='lg';
+  $('n-menu').hidden=id!=='ad';$('amenu').hidden=true;$('n-menu').setAttribute('aria-expanded','false');
   var on={db:'n-server',sc:'n-server',ac:'n-akun',ad:'n-admin'}[id];
   ['n-cari','n-server','n-admin','n-akun'].forEach(function(n){if(n===on)$(n).setAttribute('aria-current','page');else $(n).removeAttribute('aria-current')});
   window.scrollTo(0,0);
@@ -876,6 +883,7 @@ function themeView(){
 
 /* ---------- menu & mulai ---------- */
 $('n-cari').onclick=function(){go('#/search')};$('n-server').onclick=function(){go('#/')};
+$('n-menu').onclick=function(){var m=$('amenu');m.hidden=!m.hidden;this.setAttribute('aria-expanded',String(!m.hidden))};
 $('n-admin').onclick=function(){location.href='/admin'};$('n-akun').onclick=function(){go('#/account')};
 $('n-out').onclick=function(){raw('POST','/auth/logout',{}).catch(function(){}).then(function(){me=null;location.replace(location.pathname+'#/login');location.reload()})};
 [].forEach.call(document.querySelectorAll('svg.mark'),function(s){var i=new Image();i.className='mark';i.alt='';i.onload=function(){s.style.display='none';s.parentNode.insertBefore(i,s)};i.src=LOGO});
@@ -1202,6 +1210,7 @@ cat > "$D/frame.js" <<'KZ_EOF_FRAME'
   if(/\/shell\.html$/.test(location.pathname))return;
 
   if(window!==window.parent){
+    if(location.pathname==='/admin'&&location.search==='?theme'){location.replace('/themes/kruzzy/app.html#/admin/theme');return}
     doc.classList.add('kz-framed');
     ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(){try{parent.kzGesture()}catch(e){}},true)});
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener'}},true);
@@ -1298,32 +1307,32 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     navigator.mediaSession.setActionHandler('pause',function(){pref='off';stop=true;a.pause()});
   }
   function wanted(){var p='/';try{p=decodeURIComponent(location.hash.slice(1))||'/'}catch(e){}return /^\/(?![\/\\])/.test(p)&&p.indexOf('/themes/kruzzy/shell.html')!==0?p:'/'}
-  /* alamat di browser = link asli Pterodactyl (bukan shell.html) */
-  function tampil(l){
-    if(/\/app\.html$/.test(l.pathname)){
-      var h=l.hash.replace(/^#/,'')||'/';
-      if(h==='/login')return '/auth/login';
-      if(h==='/search')return '/';
-      return /^\/(?![\/\\])/.test(h)?h:'/';
+  function publik(l){
+    if(l.pathname==='/themes/kruzzy/app.html'){
+      var h=l.hash.slice(1)||'/',m=h.match(/^\/server\/[A-Za-z0-9_-]+/);
+      if(m)return m[0];
+      return {'/login':'/auth/login','/account':'/account','/admin/theme':'/admin?theme'}[h]||'/';
     }
-    return l.pathname+l.search+l.hash;
+    var q=l.search.replace(/([?&])asli(=[^&]*)?(&|$)/,'$1').replace(/[?&]$/,'');
+    return l.pathname+q+l.hash;
   }
   function sync(){
     try{
       var l=f.contentWindow.location;if(l.href==='about:blank')return;
       var p=l.pathname+l.search+l.hash;
-      if(p!==last){last=p;history.replaceState(null,'',tampil(l))}
+      if(p!==last){last=p;history.replaceState(null,'',publik(l))}
       if(f.contentDocument.title)document.title=f.contentDocument.title;
     }catch(e){}
   }
   var first=wanted();
+  try{history.replaceState(null,'',publik(new URL(first,location.origin)))}catch(e){}
   fetch('/auth/login',{credentials:'same-origin'}).then(function(r){
     var x=r.headers.get('x-frame-options')||'',c=r.headers.get('content-security-policy')||'';
     if(/deny/i.test(x)||/frame-ancestors\s+'none'/i.test(c)){sessionStorage.setItem('kz_noframe',Date.now());location.replace(first);return}
     sessionStorage.removeItem('kz_noframe');
     f.src=first;f.onload=sync;setInterval(sync,500);
   }).catch(function(){f.src=first;f.onload=sync;setInterval(sync,500)});
-  window.addEventListener('hashchange',function(){var p=wanted();if(p!==last)f.src=p});
+  window.addEventListener('hashchange',function(){if(!/shell\.html$/.test(location.pathname))return;var p=wanted();if(p!==last)f.src=p});
   fetch('/kruzzy/boot',{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.json()}).then(function(j){window.kzTheme(j.theme)}).catch(function(){source()});
 })();
 KZ_EOF_SHELLJS
@@ -1350,10 +1359,6 @@ Route::get('/kruzzy/boot', function (Request $request) {
         'use_totp' => (bool) ($user?->use_totp),
     ]);
 })->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
-
-Route::get('/admin/theme', function () {
-    return redirect('/themes/__NAMA__/app.html#/admin/theme');
-});
 
 Route::get('/kruzzy/stats', function (Request $request) {
     abort_unless((bool) $request->user()?->root_admin, 403);
@@ -1475,7 +1480,6 @@ if [ -f "$MP3" ]; then cp "$MP3" "$D/musik.mp3"; fi
 chmod 755 "$D"; chmod 644 "$D"/* "$P/routes/kruzzy.php"
 chown -R --reference="$P/public" "$D"
 chown --reference="$R" "$P/routes/kruzzy.php"
-sed -i "s#__NAMA__#$NAMA#g" "$P/routes/kruzzy.php"
 php -l "$P/routes/kruzzy.php" >/dev/null
 
 # sambungkan ke panel
