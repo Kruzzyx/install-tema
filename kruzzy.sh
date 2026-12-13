@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v31 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v33 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -128,7 +128,7 @@ section.on{display:block}
 .shake{animation:sh .35s}
 @keyframes sh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 /* LOADER */
-#ld{display:none;align-items:center;justify-content:center;text-align:center}
+#ld{display:none!important;align-items:center;justify-content:center;text-align:center}
 #ld.on{display:flex}
 .mark{display:block;width:92px;height:92px;margin:0 auto 18px;filter:drop-shadow(0 0 14px rgba(25,240,255,.6))}
 #ld h1{font-size:28px;font-weight:800;letter-spacing:5px}
@@ -399,7 +399,7 @@ input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
   <button type="button" id="n-out" aria-label="Logout" title="Logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg></button>
 </nav>
 
-<section id="ld" class="on">
+<section id="ld" hidden>
   <div>
     <svg class="mark"><use href="#mk"/></svg>
     <h1 class="o gl" data-t="PTERODACTYL">PTERODACTYL</h1>
@@ -407,8 +407,6 @@ input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
     <div class="lt" id="lt">SINKRON ENERGON 0%</div>
   </div>
 </section>
-<script>(function(){try{var c=JSON.parse(localStorage.getItem('kz_ico')||'null');if(!c||!c.src)return;var l=document.getElementById('ld'),i=document.createElement('img');i.id='ldi';i.alt='';i.src=c.src;i.style.objectPosition=c.pos==='default'?'center':c.pos;l.classList.add('custom');l.firstElementChild.insertBefore(i,l.firstElementChild.firstChild)}catch(e){}})();</script>
-
 <section id="lg">
   <video id="lgv" muted loop playsinline hidden></video>
   <div class="cut"><div class="in">
@@ -876,7 +874,7 @@ function themeView(){
   '<div class="panel" id="icn"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="border-radius:30px!important;object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
-  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v31</p>';
+  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v33</p>';
   var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
@@ -906,9 +904,9 @@ $('n-menu').onclick=function(){var m=$('amenu');m.hidden=!m.hidden;m.querySelect
 $('n-admin').onclick=function(){location.href='/admin'};$('n-akun').onclick=function(){go('#/account')};
 $('n-out').onclick=function(){raw('POST','/auth/logout',{}).catch(function(){}).then(function(){me=null;location.replace(location.pathname+'#/login');location.reload()})};
 [].forEach.call(document.querySelectorAll('svg.mark'),function(s){var i=new Image();i.className='mark';i.alt='';i.onload=function(){s.style.display='none';s.parentNode.insertBefore(i,s)};i.src=LOGO});
-var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=!sessionStorage.getItem('kz_seen');
+var steps=['SINKRON ENERGON','MEMUAT MODUL','MENGHUBUNGKAN NODE','SIAP'],t0=Date.now(),first=false;
 var ld=setInterval(function(){var p=Math.min(99,Math.round((Date.now()-t0)/24));$('lt').textContent=steps[Math.min(3,Math.floor(p/34))]+' '+p+'%'},60);
-if(first)$('ld').classList.add('run');else $('ld').classList.remove('on');
+$('ld').classList.remove('on');
 raw('GET','/sanctum/csrf-cookie').catch(function(){}).then(function(){
   return Promise.all([
     raw('GET','/kruzzy/boot').then(function(j){boot=j;Object.assign(TH,j.theme||{});thApply();if(j.name){document.querySelector('#nv b').textContent=j.name.toUpperCase();document.title=j.name}}).catch(function(){}),
@@ -1267,8 +1265,8 @@ cat > "$D/frame.js" <<'KZ_EOF_FRAME'
     var t=0;
     function pindai(){
       t=0;
-      [].forEach.call(document.querySelectorAll('button[class*="Button"],a[class*="Button"]'),function(e){
-        if(e.getAttribute('data-kz'))return;
+      [].forEach.call(document.querySelectorAll('button,a[class*="Button"]'),function(e){
+        if(e.getAttribute('data-kz')||e.closest('#kz-nav'))return;
         var c=(getComputedStyle(e).backgroundColor.match(/[\d.]+/g)||[]).map(Number);
         if(c.length<3||c[3]===0)return;
         var r=c[0],g=c[1],b=c[2],k='grey';
@@ -1355,11 +1353,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}
 #m{border-radius:18px 0 18px 0!important;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;padding:10px 14px;font:700 13px system-ui,sans-serif;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px;opacity:.9}
 #tap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,7,12,.75);font:700 18px system-ui,sans-serif;color:#19f0ff}
-#sp{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:#06070c;transition:opacity .4s}
-#sp.out{opacity:0;pointer-events:none}
-#spi{width:128px;height:128px;object-fit:cover;border:2px solid #19f0ff;border-radius:30px;box-shadow:0 0 22px rgba(25,240,255,.35);animation:pu 1.2s infinite}
-#spi.d{border:0;box-shadow:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 0 14px rgba(25,240,255,.6))}
-@keyframes pu{50%{transform:scale(1.06)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -1367,9 +1360,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 <div id="base"></div>
 <video id="bgv" muted loop playsinline autoplay hidden></video><img id="bgi" alt="" hidden><div id="dim"></div>
 <iframe id="f" title="Panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
-<div id="sp"><img id="spi" alt=""></div>
-<script>(function(){var i=document.getElementById('spi'),c=null;try{c=JSON.parse(localStorage.getItem('kz_ico')||'null')}catch(e){}
-if(c&&c.src){i.src=c.src;i.style.objectPosition=c.pos==='default'?'center':c.pos}else{i.src='https://apikruzzy.vercel.app/153d32.png';i.className='d'}})();</script>
 <audio id="a" loop preload="auto"></audio>
 <button id="m" type="button">♪ OFF</button>
 <div id="tap" hidden><span>♪ Ketuk untuk masuk</span></div>
@@ -1436,8 +1426,6 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     }catch(e){}
   }
   var first=wanted();
-  function selesai(){var p=$('sp');if(!p)return;p.classList.add('out');setTimeout(function(){p.remove()},500)}
-  f.addEventListener('load',function(){setTimeout(selesai,250)},{once:true});setTimeout(selesai,7000);
   try{history.replaceState(null,'',publik(new URL(first,location.origin)))}catch(e){}
   fetch('/auth/login',{credentials:'same-origin'}).then(function(r){
     var x=r.headers.get('x-frame-options')||'',c=r.headers.get('content-security-policy')||'';
