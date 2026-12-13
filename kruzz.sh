@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Neobrutalism v2 - tema Pterodactyl Panel 1.x
+# Neobrutalism v3 - tema Pterodactyl Panel 1.x
 #   Pasang : bash thema.sh
 #   Hapus  : bash thema.sh uninstall
 #   Path lain: PANEL=/path/panel bash thema.sh
@@ -198,6 +198,35 @@ html.gl-nav .content-wrapper{padding-top:0!important}
 #gl-sheet>div{width:min(420px,100%);max-height:70%;overflow-y:auto;background:#1b1b1b;border:3px solid #fff;box-shadow:7px 7px 0 var(--a);padding:10px}
 #gl-sheet button{width:100%;height:auto;justify-content:flex-start;text-align:left;padding:12px;margin-bottom:8px;box-shadow:none}
 #gl-sheet button.on{background:var(--a);color:#000}
+/* ═════ v3: brutalism modern ═════ */
+html.gl{--edge:#3a3d4d;--solid:#16171f;--glass:rgba(22,23,31,.95);--sh:0 5px 0 rgba(0,0,0,.55)}
+html.gl :is([data-gl=card],.box,.nav-tabs-custom,.info-box,.small-box,.panel,.well,.callout,.alert,.CodeMirror){
+  border:1.5px solid var(--edge)!important;border-radius:16px!important;box-shadow:var(--sh)!important}
+html.gl :is([data-gl=pop],.sweet-alert,.modal-content,.dropdown-menu,.select2-dropdown,div:has(>.xterm)){
+  border:2px solid var(--a)!important;border-radius:14px!important;box-shadow:0 6px 0 rgba(0,0,0,.6)!important}
+html.gl a[data-gl=card]:hover{border-color:var(--a)!important;box-shadow:0 7px 0 var(--a)!important}
+html.gl :is(button,.btn,[data-gl=btn],input[type=submit]):not(.close,.gl-ui *){border:2px solid #000!important;border-radius:12px!important;box-shadow:0 4px 0 #000!important;text-transform:none;letter-spacing:0}
+html.gl :is(button,.btn):not(.close,.gl-ui *):active{translate:0 4px;box-shadow:none!important}
+html.gl :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,.form-control,.select2-selection,.input-group-addon){border:1.5px solid var(--edge)!important;border-radius:12px!important;background:#0d0e14!important}
+html.gl select:not([multiple]):not([type]):not([hidden]){border:1.5px solid var(--edge)!important;border-radius:12px!important;appearance:none;padding-right:38px!important;
+  background:#0d0e14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center!important}
+html.gl :is(input,select,textarea):focus{border-color:var(--a)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 35%,transparent)!important}
+/* topbar & sidebar */
+#gl-top{background:rgba(14,15,21,.92);backdrop-filter:blur(14px);border-bottom:1.5px solid var(--edge)}
+#gl-top b{flex:1;text-transform:capitalize}
+.gl-ui button{border:1.5px solid var(--edge);border-radius:12px;box-shadow:0 3px 0 #000}
+#gl-side{background:#101117;border-right:1.5px solid var(--edge);box-shadow:none;border-radius:0 22px 22px 0}
+#gl-side nav a{padding:11px 14px;margin-bottom:4px;border:1.5px solid transparent;border-radius:12px;color:#c9ccda}
+#gl-side nav a:is(.on,:hover){background:var(--a);color:#0b0b0f;border-color:#000;box-shadow:0 4px 0 #000}
+#gl-side footer{border-top:1.5px solid var(--edge)}
+#gl-sheet>div{border:2px solid var(--a);border-radius:18px;box-shadow:0 8px 0 #000}
+/* admin di HP */
+html.gl .content-header .breadcrumb{display:none}
+html.gl .box-header .box-tools{position:static!important;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+html.gl .box-header .box-tools form{flex:1;min-width:180px}
+html.gl .box-header .box-tools .input-group{display:flex;width:100%!important;gap:8px}
+html.gl .box-header .box-tools .input-group .form-control{flex:1;width:auto!important;min-width:0}
+html.gl .box-header .box-tools .input-group-btn{display:flex;width:auto;gap:8px}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -347,10 +376,33 @@ cat > "$ASSET/glass.js" <<'JS'
     sheet.appendChild(list); sheet.onclick = e => e.target === sheet && sheet.remove(); d.body.appendChild(sheet);
   };
   let y = 0;
-  const target = e => { const s = e.target.closest?.('select'); return s && !s.multiple && !s.disabled && !s.classList.contains('select2-hidden-accessible') ? s : null; };
+  const target = e => { const s = e.target.closest?.('select'); return s && !s.multiple && !s.disabled && s.options.length && !s.classList.contains('select2-hidden-accessible') ? s : null; };
   d.addEventListener('touchstart', e => y = e.touches[0].clientY, {passive:true});
   d.addEventListener('touchend', e => { const s = target(e); if (s && Math.abs(e.changedTouches[0].clientY - y) < 10) { e.preventDefault(); pick(s); } }, {passive:false});
   d.addEventListener('mousedown', e => { const s = target(e); if (s) { e.preventDefault(); pick(s); } });
+
+  const eggFix = () => {
+    const $ = window.jQuery, nest = d.getElementById('pNestId'), egg = d.getElementById('pEggId');
+    if (!$ || !nest || !egg) return;
+    const eggs = Object.values(window.Pterodactyl?.nests?.[nest.value]?.eggs || {});
+    d.getElementById('gl-noegg')?.remove();
+    if (!eggs.length) {
+      const note = el('p', {id:'gl-noegg', className:'alert alert-warning'}, 'Nest ini belum punya egg. Import egg di Admin &gt; Nests, atau pilih nest lain.');
+      egg.parentElement.appendChild(note);
+      return;
+    }
+    if (egg.options.length) return;
+    try { $(egg).select2({data: eggs.map(e => ({id:e.id, text:e.name}))}).trigger('change'); }
+    catch (err) { console.error('[tema] skrip egg bawaan error', err); }
+    const egg1 = eggs.find(e => String(e.id) === egg.value) || eggs[0];
+    const image = d.getElementById('pDefaultContainer'), start = d.getElementById('pStartup');
+    if (image && !image.options.length) Object.entries(egg1.docker_images || {}).forEach(([n, v]) => image.add(new Option(n, v)));
+    if (start && !start.value) start.value = egg1.startup || '';
+  };
+  addEventListener('load', () => {
+    setTimeout(eggFix, 400);
+    window.jQuery?.('#pNestId').on('change', () => setTimeout(eggFix, 100));
+  });
 
   const isAdmin = !!d.querySelector('.main-sidebar');
   if (!isAdmin && !d.getElementById('app')) return;
@@ -397,9 +449,8 @@ cat > "$ASSET/glass.js" <<'JS'
     link('Servers', '/', 'server');
     if (m) [['Console','','term'],['Files','/files','file'],['Databases','/databases','db'],['Schedules','/schedules','clock'],['Users','/users','user'],['Backups','/backups','box'],
       ['Network','/network','net'],['Startup','/startup','play'],['Settings','/settings','gear'],['Activity','/activity','pulse']].forEach(([n, p, i]) => link(n, `/server/${m[1]}${p}`, i));
-    link('Account', '/account', 'user'); link('API Credentials', '/account/api', 'key'); link('SSH Keys', '/account/ssh', 'key'); link('Account Activity', '/account/activity', 'pulse');
-    const search = d.getElementById('logo')?.parentElement?.querySelector('.navigation-link');
-    if (search) link('Cari server', '#', 'search', () => search.click());
+    link('Account', '/account', 'user');
+    if (location.pathname.startsWith('/account')) nav.lastChild.className = 'on';
     if (u.root_admin) link('Admin', '/admin', 'gear', () => location.href = '/admin');
   }
 
@@ -414,6 +465,11 @@ cat > "$ASSET/glass.js" <<'JS'
     if (bar) bar.style.display = 'none';
     const sub = d.querySelector('#app a[href^="/server/"][href$="/files"]')?.parentElement;
     if (sub && sub.querySelector('a[href$="/settings"]')) sub.parentElement.style.display = 'none';
+  }
+  if (!isAdmin) {
+    const find = el('button', {type:'button', id:'gl-find', ariaLabel:'Cari server'}, ico(I.search));
+    find.onclick = () => d.getElementById('logo')?.parentElement?.querySelector('.navigation-link')?.click();
+    top.append(find);
   }
   d.body.append(top, shade, side);
   let wait = false;
@@ -581,7 +637,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
 @endsection
 
 @section('content-header')
-    <h1>Tema Liquid Glass <small>Latar, warna, dan musik panel.</small></h1>
+    <h1>Tema <small>Latar, warna, dan musik panel.</small></h1>
 @endsection
 
 @section('content')
@@ -594,6 +650,10 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         color:#05060b;font-weight:700;padding:8px;transition:translate .15s}
     .sw input:checked+span{outline:3px solid #fff;translate:-3px -3px}
     .sw input:focus-visible+span{outline:3px dashed #fff}
+    .sw:before,.sw:after{content:none!important}
+    .sw span{display:flex;align-items:flex-end;height:92px}
+    .sw input:checked+span:after{content:"\2713";margin-left:auto;background:#000;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px}
+    @media(max-width:600px){.sw{grid-template-columns:repeat(2,1fr)}}
     .tg{display:flex;align-items:center;gap:12px;cursor:pointer}
     .tg input{appearance:none;width:56px;height:30px;margin:0;border:2px solid #05060b;border-radius:20px;background:#555d7a;position:relative;cursor:pointer}
     .tg input:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
@@ -622,7 +682,8 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         </div></div>
 
         <div class="box"><div class="box-header"><h3 class="box-title">Musik</h3></div><div class="box-body">
-            <input type="file" name="music" class="form-control" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac">
+            <input type="file" name="music" class="form-control" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.mkv">
+            <p class="help-block">Boleh audio atau video. Dari video hanya suaranya yang diambil.</p>
             <p class="help-block">Aktif: {{ $cfg['music'] ?? 'tidak ada' }}</p>
                         <label>Volume</label><input type="range" name="volume" min="0" max="100" value="{{ $cfg['volume'] }}">
             <label><input type="checkbox" name="reset_music" value="1"> Hapus musik</label>
