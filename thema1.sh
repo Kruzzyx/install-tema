@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=10">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=11">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=10"></script>
+<script defer src="/themes/liquid/liquid.js?v=11"></script>
 @endif
 BLADE
 
@@ -217,6 +217,23 @@ cat > resources/views/liquid/admin.blade.php <<'BLADE'
   <div class="box"><div class="box-header"><h3 class="box-title">Teks login</h3></div><div class="box-body">
     <input type="text" name="login_text" class="form-control" maxlength="80" value="{{ $s['login_text'] }}" placeholder="Login to Continue">
     <p class="text-muted">Tampil di form login tepat di bawah avatar. Teks panjang otomatis mengecil. Kosong = judul bawaan.</p>
+  </div></div>
+  <div class="box lq-wide"><div class="box-header"><h3 class="box-title">Contoh tampilan login</h3></div><div class="box-body">
+    <div class="lq-mock">
+      <div class="lq-av"><img id="lq-pv" alt="" @if($s['avatar'])src="{{ $s['avatar'] }}"@endif></div>
+      <h2 class="lq-title" id="lq-pvt">{{ $s['login_text'] ?: 'Login to Continue' }}</h2>
+      <div class="lq-fi"></div><div class="lq-fi"></div><div class="lq-fb">LOGIN</div>
+    </div>
+    <p class="text-muted" style="text-align:center;margin-top:10px">Pilih gambar atau ketik teks: contoh ini langsung berubah sebelum disimpan.</p>
+    <script>
+    (function(){
+      var f=document.querySelector('input[name=avatar]'),t=document.querySelector('input[name=login_text]'),img=document.getElementById('lq-pv'),h=document.getElementById('lq-pvt');
+      var fit=function(){var s=26;h.style.fontSize=s+'px';while(s>13&&h.scrollHeight>h.clientHeight+1){h.style.fontSize=(--s)+'px'}};
+      if(f)f.addEventListener('change',function(){var x=f.files[0];if(x){img.src=URL.createObjectURL(x)}});
+      if(t)t.addEventListener('input',function(){h.textContent=t.value||'Login to Continue';fit()});
+      fit();
+    })();
+    </script>
   </div></div>
   <div class="box lq-wide"><div class="box-body">
     <label class="lq-switch"><input type="checkbox" name="lock" value="1" @checked($s['lock']) @disabled(!$owner)><i></i> Hanya admin 1 yang boleh edit tema</label>
@@ -375,7 +392,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-bento .lq-wide:last-child .box-body{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 /* login */
 .grecaptcha-badge{visibility:hidden!important}
-.lq-title{width:100%;min-width:220px;font-size:26px;font-weight:600;line-height:1.2;text-align:center;padding:14px 4px 0;margin:0;color:var(--t);overflow-wrap:anywhere;text-wrap:balance}
+.lq-title{width:100%;min-width:220px;margin:0;padding:14px 4px 4px;font-family:Outfit,system-ui,sans-serif!important;font-size:26px;font-weight:600;letter-spacing:.01em;line-height:1.2;text-align:center;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff 35%,var(--a));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lq-av{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden}
 .lq-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:24px}
 #app .lq-av{width:220px;max-width:100%;margin:0 auto}
@@ -384,6 +401,37 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 #app form button[type=submit][data-lq-state=ok]{background:linear-gradient(135deg,#6ee7b7,#14b8a6)!important}
 #app form button[type=submit][data-lq-state=ok]::after{content:"LOGIN BERHASIL \2713";animation:none}
 @keyframes lqp{50%{opacity:.45}}
+/* ===== v5: bento admin, tombol, contoh login ===== */
+.content .box>.box-header{padding:16px 20px 12px!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:12px;border-bottom:1px solid var(--l)!important}
+.content .box>.box-header::before,.content .box>.box-header::after{display:none!important}
+.content .box>.box-header .box-title{margin:0!important;font-size:18px;font-weight:600;flex:1 1 auto}
+.content .box>.box-header .box-tools{position:static!important;float:none!important;margin:0 0 0 auto!important;padding:0!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.content .box>.box-header:has(form) .box-tools{flex:1 1 100%;margin:0!important}
+.content .box>.box-header .box-tools form{flex:1 1 260px;display:flex;gap:10px;margin:0!important}
+.content .box>.box-header .box-tools .input-group{display:flex!important;flex:1;gap:10px;width:auto!important;float:none!important}
+.content .box>.box-header .box-tools .input-group .form-control{flex:1;width:auto!important;float:none!important;min-width:0;height:42px}
+.content .box>.box-header .box-tools .input-group-btn{display:flex;width:auto!important;gap:10px}
+.content .box>.box-header .box-tools .btn{height:42px;white-space:nowrap;margin:0!important}
+.content .box-body.table-responsive{padding:6px 10px 12px!important}
+.content .table>thead>tr>th,.content .table>tbody>tr>td{padding:14px!important}
+.content .table>thead>tr>th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c3cbe6!important}
+.btn{border-radius:12px!important;font-weight:600;transition:transform .18s,filter .18s,box-shadow .2s}
+.btn-info,.btn-warning,.btn-primary,.btn-success{background:linear-gradient(135deg,var(--a),var(--b))!important;border:0!important;color:#0b1020!important}
+.btn-danger{background:linear-gradient(135deg,#fb7185,#e11d48)!important;border:0!important;color:#fff!important}
+.btn-default{background:var(--g)!important;border:1px solid var(--l)!important;color:var(--t)!important}
+.btn:hover{filter:brightness(1.12);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+[data-lqb]{border:0!important;border-radius:12px!important;font-weight:600;transition:transform .18s,filter .18s,box-shadow .2s}
+[data-lqb=p]{background:linear-gradient(135deg,var(--a),var(--b))!important;color:#0b1020!important}
+[data-lqb=d]{background:linear-gradient(135deg,#fb7185,#e11d48)!important;color:#fff!important}
+[data-lqb]:hover{filter:brightness(1.12);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+[data-lqb]:active{transform:scale(.97)}
+[data-lqb][disabled]{opacity:.45;filter:grayscale(.6)}
+.lq-mock{max-width:320px;margin:4px auto 0;padding:20px;border-radius:22px;border:1px solid var(--l);background:rgba(0,0,0,.22);text-align:center}
+.lq-mock .lq-av{width:120px;margin:0 auto;background:rgba(255,255,255,.08);border:1px dashed var(--l)}
+.lq-mock .lq-av img:not([src]){opacity:0}
+.lq-mock .lq-title{min-width:0}
+.lq-mock .lq-fi{height:38px;margin-top:12px;border-radius:10px;border:1px solid var(--l);background:rgba(0,0,0,.25)}
+.lq-mock .lq-fb{height:40px;margin-top:14px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-weight:700;display:grid;place-items:center}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -494,7 +542,7 @@ cat > public/themes/liquid/liquid.js <<'JS'
   // halaman login: teks custom, avatar kotak, reCAPTCHA di belakang layar, status tombol
   let bt;
   const setBtn = v => { const b = document.querySelector('#app form button[type=submit]'); if (b) { if (v) b.dataset.lqState = v; else delete b.dataset.lqState; } };
-  const fit = el => { let f = 26; el.style.fontSize = f + 'px'; while (f > 13 && el.getBoundingClientRect().height > f * 3.7) el.style.fontSize = --f + 'px'; };
+  const fit = el => { let f = 26; el.style.fontSize = f + 'px'; while (f > 13 && el.scrollHeight > el.clientHeight + 1) el.style.fontSize = --f + 'px'; };
   // buang sisa tema lama (themes/kruzzy/shell.html) yang menempel di halaman
   const purge = () => {
     document.querySelectorAll('iframe[src*="shell.html"],iframe[src*="themes/kruzzy"]').forEach(x => x.remove());
@@ -521,10 +569,11 @@ cat > public/themes/liquid/liquid.js <<'JS'
       }
       anchor = d;
     }
-    const h = document.querySelector('#app h2');
-    if (s.login_text && location.pathname === '/auth/login' && !document.querySelector('.lq-title')) {
+    const h = document.querySelector('#app h2:not(.lq-title)');
+    const txt = s.login_text || (h && h.textContent.trim());
+    if (txt && location.pathname === '/auth/login' && !document.querySelector('.lq-title')) {
       const t = document.createElement('h2');
-      t.className = 'lq-title'; t.textContent = s.login_text;
+      t.className = 'lq-title'; t.textContent = txt;
       anchor.after(t); fit(t);
       if (h) h.style.display = 'none';
     }
@@ -548,6 +597,15 @@ cat > public/themes/liquid/liquid.js <<'JS'
   addEventListener('resize', () => document.querySelectorAll('.lq-title').forEach(fit));
   setInterval(login, 500);
 
+  // semua tombol berwarna (biru/hijau/merah bawaan) mengikuti warna tema
+  const hue = (r, g, b) => { const m = Math.max(r, g, b), d = m - Math.min(r, g, b), h = (m === r ? ((g - b) / d) % 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; return h < 0 ? h + 360 : h; };
+  const paint = () => document.querySelectorAll('#app button, #app a[class*="Button"]').forEach(el => {
+    if (el.dataset.lqb || el.closest('#lq-widget,.lq-tab')) return;
+    const [r, g, b, a = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+    if (a < 0.8 || Math.max(r, g, b) - Math.min(r, g, b) < 70) return;
+    const h = hue(r, g, b);
+    el.dataset.lqb = h < 25 || h > 335 ? 'd' : 'p';
+  });
   // sapu panel abu-abu/putih yang nama class-nya acak
   const skip = '#lq-widget,.xterm,.CodeMirror,.ace_editor,input,select,textarea,#lq-skel,.lq-switch,.lq-colors,[role="menu"]';
   const sweep = () => document.querySelectorAll('#app div, #app button, .content-wrapper div').forEach(el => {
@@ -557,8 +615,8 @@ cat > public/themes/liquid/liquid.js <<'JS'
     if (a > 0.8 && ((hi - lo < 45 && hi > 35 && hi < 150) || lo > 225)) el.dataset.lq = 1;
   });
   let wait;
-  new MutationObserver(() => { clearTimeout(wait); wait = setTimeout(sweep, 80); }).observe(document.body, { childList: true, subtree: true });
-  sweep();
+  new MutationObserver(() => { clearTimeout(wait); wait = setTimeout(() => { sweep(); paint(); }, 80); }).observe(document.body, { childList: true, subtree: true });
+  sweep(); paint();
 
   if (calm) return;
   if (window.Lenis) {
