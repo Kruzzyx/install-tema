@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v30 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v31 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -361,6 +361,8 @@ html.kz-framed .bg,html.kz-framed .shade{display:none}
 #lg .cut,#lg .cut>.in,#lg .c3d #lgi{border-radius:30px!important}
 #lg .fd,#lg .fd input,#u,#p,#otp{border-radius:16px!important}
 #lg .btn,#go,#go2{border-radius:18px!important}
+#ld.custom .mark{display:none!important}
+#ld #ldi{display:block;width:128px;height:128px;margin:0 auto 22px;object-fit:cover;border:2px solid var(--cy);border-radius:30px;box-shadow:0 0 22px rgba(25,240,255,.35);animation:pu 1.2s 3}
 /* bagian Icon form login di Theme: semua sudut melengkung */
 #icn #icp{border-radius:30px!important}
 #icn .fld,#icn .seg button,#icn .chip{border-radius:16px!important}
@@ -405,6 +407,7 @@ input[type=file]:hover::file-selector-button{filter:brightness(1.15)}
     <div class="lt" id="lt">SINKRON ENERGON 0%</div>
   </div>
 </section>
+<script>(function(){try{var c=JSON.parse(localStorage.getItem('kz_ico')||'null');if(!c||!c.src)return;var l=document.getElementById('ld'),i=document.createElement('img');i.id='ldi';i.alt='';i.src=c.src;i.style.objectPosition=c.pos==='default'?'center':c.pos;l.classList.add('custom');l.firstElementChild.insertBefore(i,l.firstElementChild.firstChild)}catch(e){}})();</script>
 
 <section id="lg">
   <video id="lgv" muted loop playsinline hidden></video>
@@ -857,6 +860,10 @@ function thApply(){
   box.classList.toggle('custom',pk);
   if(pk){if(!li){li=document.createElement('img');li.id='lgi';li.alt='';box.appendChild(li)}li.src=TH.ico||LOGO;li.style.objectPosition=TH.pos==='default'?'center':TH.pos}
   else if(li)li.remove();
+  var ld=$('ld'),ldi=$('ldi');
+  if(pk){ld.classList.add('custom');if(!ldi){ldi=document.createElement('img');ldi.id='ldi';ldi.alt='';ld.firstElementChild.insertBefore(ldi,ld.firstElementChild.firstChild)}ldi.src=TH.ico||LOGO;ldi.style.objectPosition=TH.pos==='default'?'center':TH.pos}
+  else{ld.classList.remove('custom');if(ldi)ldi.remove()}
+  try{if(pk)localStorage.setItem('kz_ico',JSON.stringify({src:TH.ico||LOGO,pos:TH.pos}));else localStorage.removeItem('kz_ico')}catch(e){}
 }
 function seg(id,o,c){return '<div class="seg" id="'+id+'">'+o.map(function(x){return '<button type="button" data-v="'+x[0]+'"'+(x[0]===c?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div>'}
 function rg(id,l,v,a,b){return '<label for="'+id+'">'+l+': <span id="'+id+'v">'+v+'%</span></label><input class="mr" id="'+id+'" type="range" min="'+a+'" max="'+b+'" value="'+v+'">'}
@@ -869,7 +876,7 @@ function themeView(){
   '<div class="panel" id="icn"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="border-radius:30px!important;object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
-  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v30</p>';
+  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v31</p>';
   var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
@@ -1040,6 +1047,26 @@ html.kz-menu div:has(>div>#logo){display:none!important}
 /* semua kotak melengkung */
 [class*="GreyRowBox-sc"],[class*="GreyRowBox-sc"] .icon,[class*="ContentBox___StyledDiv-"],[class*="TitledGreyBox___StyledDiv-"],[class*="Button__ButtonStyle"],button.flex-1,[class*="SubNavigation-sc"] a,div:has(>label+a[href*="/files"]),div[class*="grid-cols-10"]{border-radius:18px 0 18px 0!important;clip-path:none!important}
 .grecaptcha-badge{visibility:hidden!important}
+
+/* tombol bawaan mengikuti tema */
+[data-kz]{border:0!important;color:#fff!important;font-weight:700;letter-spacing:.5px;transition:filter .2s}
+[data-kz]:hover:not(:disabled){filter:brightness(1.15)}
+[data-kz]:disabled{opacity:.5}
+[data-kz=pri]{background:linear-gradient(90deg,var(--kz-blue),var(--kz-cy))!important}
+[data-kz=sec]{background:#10152a!important;border:1px solid var(--kz-line)!important;color:var(--kz-cy)!important}
+[data-kz=danger]{background:linear-gradient(90deg,#a30d1c,var(--kz-red))!important}
+[data-kz=ok]{background:linear-gradient(90deg,#0b8f55,#19f09a)!important}
+
+/* tombol bawaan panel */
+[data-kz]{border-radius:18px 0 18px 0!important;clip-path:none!important;font-weight:700!important;letter-spacing:.5px;border:0!important;transition:filter .15s,box-shadow .15s}
+[data-kz]:hover:not(:disabled){filter:brightness(1.15)}
+[data-kz]:disabled{opacity:.5}
+[data-kz="primary"]{background:linear-gradient(90deg,var(--kz-blue),var(--kz-cy))!important;color:#fff!important;box-shadow:0 0 14px rgba(25,240,255,.2)}
+[data-kz="grey"]{background:var(--kz-panel)!important;color:var(--kz-text)!important;border:1px solid var(--kz-line)!important}
+[data-kz="grey"]:hover:not(:disabled){border-color:var(--kz-cy)!important}
+[data-kz="danger"]{background:linear-gradient(90deg,var(--kz-red),#a60f23)!important;color:#fff!important}
+[data-kz="success"]{background:linear-gradient(90deg,#1fbf75,var(--kz-cy))!important;color:#06070c!important}
+[data-kz="warn"]{background:linear-gradient(90deg,#ffd21f,#ff9f1c)!important;color:#06070c!important}
 KZ_EOF_KRUZZY_CSS
 cat > "$D/admin.css" <<'KZ_EOF_ADMIN_CSS'
 /* warna halaman admin bawaan */
@@ -1235,6 +1262,24 @@ cat > "$D/frame.js" <<'KZ_EOF_FRAME'
     if(window.MediaMetadata&&navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:name,artist:location.hostname,artwork:[{src:url,sizes:'192x192',type:'image/png'}]});
   }
   boot.then(function(j){icon(j.name)}).catch(function(){});
+  /* beri tanda jenis tombol bawaan panel (biru, abu, merah, hijau) agar bisa diberi gaya tema */
+  function tombol(){
+    var t=0;
+    function pindai(){
+      t=0;
+      [].forEach.call(document.querySelectorAll('button[class*="Button"],a[class*="Button"]'),function(e){
+        if(e.getAttribute('data-kz'))return;
+        var c=(getComputedStyle(e).backgroundColor.match(/[\d.]+/g)||[]).map(Number);
+        if(c.length<3||c[3]===0)return;
+        var r=c[0],g=c[1],b=c[2],k='grey';
+        if(r>150&&g<110&&b<110)k='danger';else if(g>r+30&&g>b+10)k='success';else if(r>180&&g>120&&b<90)k='warn';else if(b>r+50)k='primary';
+        e.setAttribute('data-kz',k);
+      });
+    }
+    function tunda(){if(!t)t=setTimeout(pindai,80)}
+    new MutationObserver(tunda).observe(document.body,{childList:true,subtree:true});
+    pindai();
+  }
   function menu(){
     boot.then(function(j){
       var A='/themes/kruzzy/app.html',n=document.createElement('nav');n.id='kz-nav';
@@ -1254,12 +1299,25 @@ cat > "$D/frame.js" <<'KZ_EOF_FRAME'
   }
   if(/\/shell\.html$/.test(location.pathname))return;
 
+  function jenis(c){
+    var m=String(c).match(/[\d.]+/g);if(!m||m.length<3)return '';
+    var r=+m[0],g=+m[1],b=+m[2],a=m.length>3?+m[3]:1;if(a<.2)return '';
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<40)return 'sec';
+    var h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;
+    return h<25||h>335?'danger':(h>70&&h<170?'ok':'pri');
+  }
+  function tandai(){
+    [].forEach.call(document.querySelectorAll('[class*="Button__ButtonStyle"]:not([data-kz])'),function(e){var k=jenis(getComputedStyle(e).backgroundColor);if(k)e.setAttribute('data-kz',k)});
+  }
+  if(!/\/themes\//.test(location.pathname)){
+    var tt=0;ready(function(){tandai();new MutationObserver(function(){cancelAnimationFrame(tt);tt=requestAnimationFrame(tandai)}).observe(document.body,{childList:true,subtree:true})});
+  }
   if(window!==window.parent){
     if(location.pathname==='/admin'&&location.search==='?theme'){location.replace('/themes/kruzzy/app.html#/admin/theme');return}
     doc.classList.add('kz-framed');
     ['click','touchend','keydown'].forEach(function(n){document.addEventListener(n,function(){try{parent.kzGesture()}catch(e){}},true)});
     document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener'}},true);
-    if(!/^\/(admin|auth|themes)(\/|$)/.test(location.pathname))ready(menu);
+    if(!/^\/(admin|auth|themes)(\/|$)/.test(location.pathname)){ready(menu);ready(tombol)}
     return;
   }
   var no=0;try{no=+sessionStorage.getItem('kz_noframe')||0}catch(e){}
@@ -1297,6 +1355,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 #f{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}
 #m{border-radius:18px 0 18px 0!important;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9;padding:10px 14px;font:700 13px system-ui,sans-serif;background:#0c0f19;color:#19f0ff;border:1px solid #19f0ff;border-radius:8px;opacity:.9}
 #tap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(6,7,12,.75);font:700 18px system-ui,sans-serif;color:#19f0ff}
+#sp{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:#06070c;transition:opacity .4s}
+#sp.out{opacity:0;pointer-events:none}
+#spi{width:128px;height:128px;object-fit:cover;border:2px solid #19f0ff;border-radius:30px;box-shadow:0 0 22px rgba(25,240,255,.35);animation:pu 1.2s infinite}
+#spi.d{border:0;box-shadow:none;object-fit:contain;border-radius:0;filter:drop-shadow(0 0 14px rgba(25,240,255,.6))}
+@keyframes pu{50%{transform:scale(1.06)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -1304,6 +1367,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#06070c}
 <div id="base"></div>
 <video id="bgv" muted loop playsinline autoplay hidden></video><img id="bgi" alt="" hidden><div id="dim"></div>
 <iframe id="f" title="Panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+<div id="sp"><img id="spi" alt=""></div>
+<script>(function(){var i=document.getElementById('spi'),c=null;try{c=JSON.parse(localStorage.getItem('kz_ico')||'null')}catch(e){}
+if(c&&c.src){i.src=c.src;i.style.objectPosition=c.pos==='default'?'center':c.pos}else{i.src='https://apikruzzy.vercel.app/153d32.png';i.className='d'}})();</script>
 <audio id="a" loop preload="auto"></audio>
 <button id="m" type="button">♪ OFF</button>
 <div id="tap" hidden><span>♪ Ketuk untuk masuk</span></div>
@@ -1370,6 +1436,8 @@ cat > "$D/shell.js" <<'KZ_EOF_SHELLJS'
     }catch(e){}
   }
   var first=wanted();
+  function selesai(){var p=$('sp');if(!p)return;p.classList.add('out');setTimeout(function(){p.remove()},500)}
+  f.addEventListener('load',function(){setTimeout(selesai,250)},{once:true});setTimeout(selesai,7000);
   try{history.replaceState(null,'',publik(new URL(first,location.origin)))}catch(e){}
   fetch('/auth/login',{credentials:'same-origin'}).then(function(r){
     var x=r.headers.get('x-frame-options')||'',c=r.headers.get('content-security-policy')||'';
