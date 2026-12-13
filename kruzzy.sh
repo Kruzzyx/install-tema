@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kruzzy Cyber v29 untuk Pterodactyl 1.15.3
+# Kruzzy Cyber v30 untuk Pterodactyl 1.15.3
 #   bash kruzzy.sh          pasang / perbarui
 #   bash kruzzy.sh copot    kembalikan panel seperti semula
 set -euo pipefail
@@ -251,9 +251,9 @@ body.skel #db .cells i{background:linear-gradient(90deg,#131b30,#1f2a4a,#131b30)
 body.skel #db :is(.v,.g small,.note,#mini){color:transparent!important;background:#131b30;animation:pl .8s infinite alternate}
 .sysb{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:none;border:0;color:var(--text);cursor:pointer;text-align:left;padding:0;font:inherit}
 .sysb .o{font-size:15px;letter-spacing:3px;color:var(--cy);font-weight:700}
-.sysb em{order:4;flex-basis:100%;font-style:normal;color:var(--mut);font-size:13px;letter-spacing:1px}.sysb em:empty{display:none}
+.sysb em{display:none}
 .sysb svg{margin-left:auto;width:20px;height:20px;transition:transform .25s}.sysb[aria-expanded=false] svg{transform:rotate(-90deg)}
-.mini{order:3;flex-basis:100%;display:flex;gap:16px;font-size:14px;color:var(--mut)}.mini b{color:var(--text)}
+.mini{order:3;flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mut)}.mini b{color:var(--text)}
 #sysbody{overflow:hidden;margin-top:10px}
 .sysb:focus-visible,.sv-c:focus-visible{outline:2px solid var(--yl);outline-offset:2px}
 .sv-c{cursor:pointer}.sv-c:hover .in,.arow:hover{background:#10152a}.arow:hover{border-color:var(--cy)}
@@ -678,7 +678,7 @@ function draw(){
   $('dv').textContent=size(m.dsk||0)+' / '+(m.dskMax?size(m.dskMax):'∞');$('ds').textContent=m.ds;cells('dc',pd);
   var ss=shown();$('sa').textContent=ss.filter(function(s){return stateOf(s)==='running'}).length+'/'+ss.length;
   $('nn').parentNode.hidden=!(admin&&stats);if(stats)$('nn').textContent=stats.nodes;
-  $('mini').innerHTML='<span>RAM <b>'+Math.round(pr)+'%</b></span><span>CPU <b>'+cv+'</b></span><span>Disk <b>'+Math.round(pd)+'%</b></span>';
+  $('mini').innerHTML='<span>RAM <b>'+Math.round(pr)+'%</b></span><span>CPU <b>'+cv+'</b></span><span>Disk <b>'+Math.round(pd)+'%</b></span>'+($('up').textContent?'<span>Uptime <b>'+$('up').textContent.replace('uptime ','')+'</b></span>':'');
 }
 $('mv').onclick=function(){mode='vps';draw()};$('mp').onclick=function(){mode='pnl';draw()};
 $('t1').onclick=$('t2').onclick=function(){tab=this.id==='t2'?'all':'mine';$('t1').setAttribute('aria-pressed',tab==='mine');$('t2').setAttribute('aria-pressed',tab==='all');list();draw()};
@@ -869,7 +869,7 @@ function themeView(){
   '<div class="panel" id="icn"><h2>Icon form login</h2><p>Pilih gambar dari galeri, lalu atur bagian yang difokuskan.</p><img id="icp" alt="Pratinjau icon" src="'+esc(TH.ico||LOGO)+'" style="border-radius:30px!important;object-position:'+(TH.pos==='default'?'center':TH.pos)+';object-fit:'+(TH.ico||TH.pos!=='default'?'cover':'contain;padding:12px')+'"><label for="if">UNGGAH GAMBAR</label><input class="fld" id="if" type="file" accept="image/png,image/jpeg,image/gif,image/webp">'+seg('pos',[['default','Default'],['bottom','Bawah'],['center','Tengah'],['top','Atas']],TH.pos)+'<button class="chip" id="icd" type="button">Pakai gambar default</button></div>'+
   '<div class="panel"><h2>Tampilan login</h2><p>Latar, warna, dan musik login sama dengan halaman panel.</p><label for="lgn">TEKS SETELAH KATA PTERODACTYL</label><input class="fld" id="lgn" maxlength="40" value="'+esc(TH.lgn)+'"></div>'+
   (me.id===1?'<div class="panel"><label class="swt" for="own">MENGATUR TEMA ADMIN ID 1 ONLY<input type="checkbox" id="own"'+(TH.own?' checked':'')+'></label></div>':'')+
-  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v29</p>';
+  '<button class="btn" id="thsave" type="button">Simpan untuk semua</button><p style="text-align:center;font-size:12px;color:var(--mut);letter-spacing:1px">Versi tema v30</p>';
   var keep=function(){TH.url=$('bgu').value.trim();TH.mus=$('mus').value.trim();TH.lgl='';TH.lgn=$('lgn').value.trim()||'Kruzzy'};
   var re=function(){keep();thApply();themeView()};
   [].forEach.call(b.querySelectorAll('#sw .swb'),function(x){x.onclick=function(){TH.pal=+x.getAttribute('data-p');re()}});
