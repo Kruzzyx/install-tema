@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=12">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=13">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=12"></script>
+<script defer src="/themes/liquid/liquid.js?v=13"></script>
 @endif
 BLADE
 
@@ -432,6 +432,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-mock .lq-title{min-width:0}
 .lq-mock .lq-fi{height:38px;margin-top:12px;border-radius:10px;border:1px solid var(--l);background:rgba(0,0,0,.25)}
 .lq-mock .lq-fb{height:40px;margin-top:14px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-weight:700;display:grid;place-items:center}
+/* ===== v6: form login lebih kecil dan input cantik ===== */
+#app [class*="LoginFormContainer"] form>div{display:block!important;width:100%;max-width:380px;margin:0 auto!important;padding:1.6rem 1.4rem!important}
+#app [class*="LoginFormContainer"] form>div>div{width:100%}
+#app [class*="LoginFormContainer"] label{font-size:11px!important;letter-spacing:.12em;text-transform:uppercase;color:#aab4d8!important;margin-bottom:6px!important}
+#app [class*="LoginFormContainer"] input{height:50px;padding:0 16px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.16)!important;background-color:rgba(255,255,255,.06)!important;color:var(--t)!important;font-size:15px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,box-shadow .2s,background-color .2s}
+#app [class*="LoginFormContainer"] input:focus{outline:none;border-color:var(--a)!important;background-color:rgba(255,255,255,.1)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 22%,transparent),inset 0 1px 2px rgba(0,0,0,.25)!important}
+#app [class*="LoginFormContainer"] input::placeholder{color:#8993b8}
+#app [class*="LoginFormContainer"] input:-webkit-autofill{-webkit-text-fill-color:#fff;caret-color:#fff;box-shadow:0 0 0 1000px #1b2040 inset!important}
+#app [class*="LoginFormContainer"] input[name=username]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:16px center!important;background-size:18px!important;padding-left:46px!important}
+#app [class*="LoginFormContainer"] input[name=password]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:16px center!important;background-size:18px!important;padding-left:46px!important}
+#app form button[type=submit]{height:50px;border-radius:14px!important;letter-spacing:.08em;box-shadow:0 8px 24px color-mix(in srgb,var(--a) 35%,transparent)}
+#app [class*="LoginFormContainer"] form a{color:#aab4d8!important;font-size:12px;letter-spacing:.08em;text-transform:uppercase;transition:color .2s}
+#app [class*="LoginFormContainer"] form a:hover{color:var(--a)!important}
+.lq-mock .lq-fi{height:44px;border-radius:14px}.lq-mock .lq-fb{height:46px;border-radius:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
