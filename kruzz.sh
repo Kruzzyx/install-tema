@@ -227,6 +227,9 @@ html.gl .box-header .box-tools form{flex:1;min-width:180px}
 html.gl .box-header .box-tools .input-group{display:flex;width:100%!important;gap:8px}
 html.gl .box-header .box-tools .input-group .form-control{flex:1;width:auto!important;min-width:0}
 html.gl .box-header .box-tools .input-group-btn{display:flex;width:auto;gap:8px}
+#gl-side nav h6{margin:14px 6px 8px;padding-top:12px;border-top:2px solid var(--a);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9a9db0}
+#gl-side nav h6:first-child{margin-top:0;border-top:0;padding-top:0}
+html.gl .select2-search__field{border:0!important;box-shadow:none!important;background:transparent!important}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -391,6 +394,17 @@ cat > "$ASSET/glass.js" <<'JS'
       egg.parentElement.appendChild(note);
       return;
     }
+    setTimeout(() => {
+      const box = d.getElementById('appendVariablesTo');
+      const current = eggs.find(e => String(e.id) === egg.value) || eggs[0];
+      if (!box || box.querySelector('input')) return;
+      Object.values(current.variables || {}).forEach(v => {
+        const group = el('div', {className:'form-group col-sm-6'}), label = el('label', {className:'control-label'}), help = el('p', {className:'help-block'});
+        const input = el('input', {type:'text', className:'form-control', name:`environment[${v.env_variable}]`, value:v.default_value ?? ''});
+        label.textContent = v.name; help.textContent = v.description || '';
+        group.append(label, input, help); box.appendChild(group);
+      });
+    }, 500);
     if (egg.options.length) return;
     try { $(egg).select2({data: eggs.map(e => ({id:e.id, text:e.name}))}).trigger('change'); }
     catch (err) { console.error('[tema] skrip egg bawaan error', err); }
@@ -441,7 +455,10 @@ cat > "$ASSET/glass.js" <<'JS'
     if (isAdmin) {
       // diambil dari menu asli, jadi menu addon ikut muncul
       const icons = {servers:'server', users:'user', databases:'db', nodes:'net', settings:'gear', api:'key', 'theme-glass':'gear', nests:'box', mounts:'file', locations:'net'};
-      d.querySelectorAll('.sidebar-menu a[href]').forEach(a => link(a.textContent.trim(), a.pathname, icons[a.pathname.split('/')[2]] || 'pulse'));
+      d.querySelectorAll('.sidebar-menu li.header, .sidebar-menu a[href]').forEach(a => {
+        if (a.tagName !== 'A') { const h = el('h6'); h.textContent = a.textContent.trim(); nav.appendChild(h); return; }
+        link(a.textContent.trim(), a.pathname, icons[a.pathname.split('/')[2]] || 'pulse');
+      });
       link('Kembali ke panel', '/', 'out', () => location.href = '/');
       return;
     }
