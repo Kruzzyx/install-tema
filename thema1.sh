@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=13">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=14">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=13"></script>
+<script defer src="/themes/liquid/liquid.js?v=14"></script>
 @endif
 BLADE
 
@@ -433,19 +433,25 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-mock .lq-fi{height:38px;margin-top:12px;border-radius:10px;border:1px solid var(--l);background:rgba(0,0,0,.25)}
 .lq-mock .lq-fb{height:40px;margin-top:14px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b1020;font-weight:700;display:grid;place-items:center}
 /* ===== v6: form login lebih kecil dan input cantik ===== */
-#app [class*="LoginFormContainer"] form>div{display:block!important;width:100%;max-width:380px;margin:0 auto!important;padding:1.6rem 1.4rem!important}
+#app [class*="LoginFormContainer"] form>div{display:block!important;width:100%;max-width:100%;margin:0!important;padding:1.6rem 1.4rem!important}
 #app [class*="LoginFormContainer"] form>div>div{width:100%}
 #app [class*="LoginFormContainer"] label{font-size:11px!important;letter-spacing:.12em;text-transform:uppercase;color:#aab4d8!important;margin-bottom:6px!important}
-#app [class*="LoginFormContainer"] input{height:50px;padding:0 16px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.16)!important;background-color:rgba(255,255,255,.06)!important;color:var(--t)!important;font-size:15px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,box-shadow .2s,background-color .2s}
+#app [class*="LoginFormContainer"] input{height:52px;padding:0 16px!important;border-radius:14px!important;border:1px solid rgba(255,255,255,.16)!important;background-color:rgba(255,255,255,.06)!important;color:var(--t)!important;font-size:15px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,box-shadow .2s,background-color .2s}
 #app [class*="LoginFormContainer"] input:focus{outline:none;border-color:var(--a)!important;background-color:rgba(255,255,255,.1)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 22%,transparent),inset 0 1px 2px rgba(0,0,0,.25)!important}
 #app [class*="LoginFormContainer"] input::placeholder{color:#8993b8}
-#app [class*="LoginFormContainer"] input:-webkit-autofill{-webkit-text-fill-color:#fff;caret-color:#fff;box-shadow:0 0 0 1000px #1b2040 inset!important}
+#app [class*="LoginFormContainer"] input:-webkit-autofill{-webkit-text-fill-color:#fff;caret-color:#fff;border-color:rgba(255,255,255,.16)!important;transition:background-color 600000s 0s,color 600000s 0s}
 #app [class*="LoginFormContainer"] input[name=username]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:16px center!important;background-size:18px!important;padding-left:46px!important}
 #app [class*="LoginFormContainer"] input[name=password]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:16px center!important;background-size:18px!important;padding-left:46px!important}
-#app form button[type=submit]{height:50px;border-radius:14px!important;letter-spacing:.08em;box-shadow:0 8px 24px color-mix(in srgb,var(--a) 35%,transparent)}
+#app form button[type=submit]{height:52px;border-radius:14px!important;letter-spacing:.08em;box-shadow:0 8px 24px color-mix(in srgb,var(--a) 35%,transparent)}
 #app [class*="LoginFormContainer"] form a{color:#aab4d8!important;font-size:12px;letter-spacing:.08em;text-transform:uppercase;transition:color .2s}
 #app [class*="LoginFormContainer"] form a:hover{color:var(--a)!important}
 .lq-mock .lq-fi{height:44px;border-radius:14px}.lq-mock .lq-fb{height:46px;border-radius:14px}
+/* ===== v7: ukuran kartu login dan tombol lihat password ===== */
+#app div[class*="LoginFormContainer"]:has(>form){width:min(92%,440px)!important;max-width:none!important;margin:4vh auto 0!important;padding:0!important}
+[data-lq-eye]{position:relative}
+#app [class*="LoginFormContainer"] input[name=password]{padding-right:50px!important}
+.lq-eye{position:absolute;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:transparent;color:#a9b4dc;display:grid;place-items:center;cursor:pointer;transition:color .2s,background .2s}
+.lq-eye:hover{color:var(--a);background:rgba(255,255,255,.08)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -571,6 +577,22 @@ cat > public/themes/liquid/liquid.js <<'JS'
   const login = () => {
     if (!location.pathname.startsWith('/auth/')) return;
     purge();
+    const pw = document.querySelector('#app form input[name=password]');
+    if (pw) {
+      const svg = p => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+      const eye = svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+      const off = svg('<path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 8 10 8a17.7 17.7 0 0 1-3 4M6.6 6.6A17.7 17.7 0 0 0 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/>');
+      pw.parentElement.dataset.lqEye = 1;
+      let b = pw.parentElement.querySelector('.lq-eye');
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button'; b.className = 'lq-eye'; b.title = 'Lihat password'; b.innerHTML = eye;
+        b.onclick = () => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; b.innerHTML = show ? off : eye; };
+        pw.after(b);
+      }
+      b.style.top = pw.offsetTop + (pw.offsetHeight - 36) / 2 + 'px';
+      b.style.left = pw.offsetLeft + pw.offsetWidth - 42 + 'px';
+    }
     const img = document.querySelector('#app form img');
     if (!img) return;
     let anchor = img;
