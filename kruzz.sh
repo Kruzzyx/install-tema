@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Neobrutalism Liquid Glass - tema Pterodactyl Panel 1.x
+# Neobrutalism v2 - tema Pterodactyl Panel 1.x
 #   Pasang : bash thema.sh
 #   Hapus  : bash thema.sh uninstall
 #   Path lain: PANEL=/path/panel bash thema.sh
@@ -152,6 +152,52 @@ html.gl :is(.info-box-content,.info-box-text,.info-box-number){color:var(--tx)!i
 #gl-music{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99997;width:48px;height:48px;border-radius:14px;background:var(--a);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-size:22px;cursor:pointer}
 @media(max-width:700px){#gl-skel{grid-template-columns:1fr}#gl-skel i:first-child{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){#gl-bg .blob,#gl-skel i{animation:none}}
+
+/* ═════ NEOBRUTALISM 100% (menimpa gaya di atas) ═════ */
+html.gl{--line:#fff;--solid:#1b1b1b;--glass:rgba(27,27,27,.94);--sh:5px 5px 0 var(--a);--gloss:0 0 0 0 transparent}
+html.gl :is([data-gl=card],[data-gl=pop],.box,.nav-tabs-custom,.info-box,.small-box,.panel,.well,.callout,.alert,.sweet-alert,.modal-content,.dropdown-menu,.select2-dropdown,.CodeMirror,div:has(>.xterm)){
+  border:3px solid #fff!important;border-radius:6px!important;box-shadow:var(--sh)!important;backdrop-filter:none!important}
+html.gl :is(button,.btn,[data-gl=btn],input[type=submit]):not(.close,.gl-ui *){border:3px solid #fff!important;border-radius:6px!important;box-shadow:4px 4px 0 var(--a)!important;text-transform:uppercase;font-weight:700;letter-spacing:.03em}
+html.gl :is(button,.btn):not(.close,.gl-ui *):active{translate:4px 4px;box-shadow:none!important}
+html.gl :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,.form-control,.select2-selection,.input-group-addon){border:3px solid #fff!important;border-radius:6px!important;background:#111!important}
+html.gl input[type=checkbox]:not(.tg input,.checkbox input),html.gl input[type=radio]:not(.sw input,.radio input){
+  appearance:none;width:22px;height:22px;flex:none;border:3px solid #fff;background:#111;border-radius:4px;vertical-align:middle;cursor:pointer}
+html.gl input[type=radio]:not(.sw input,.radio input){border-radius:50%}
+html.gl input:is([type=checkbox],[type=radio]):not(.tg input,.sw input,.checkbox input,.radio input):checked{background:var(--a);box-shadow:inset 0 0 0 3px #111}
+html.gl :is(.checkbox,.radio) label::before{background:#111!important;border:2px solid #fff!important}
+html.gl :is(.checkbox,.radio) input:checked+label::before{background:var(--a)!important}
+html.gl select:not([multiple]){appearance:none;padding-right:36px!important;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%)!important;background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%!important;background-size:6px 6px!important;background-repeat:no-repeat!important}
+html.gl input[type=range]{appearance:none;background:#111;height:14px;border:3px solid #fff;width:100%}
+html.gl input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:28px;background:var(--a);border:3px solid #fff}
+html.gl input[type=file]{padding:6px;height:auto}
+html.gl input[type=file]::file-selector-button{background:var(--a);color:#000;border:2px solid #000;border-radius:4px;font-weight:700;padding:6px 12px;margin-right:10px}
+html.gl *{scrollbar-width:thin;scrollbar-color:var(--a) #111}
+html.gl progress{appearance:none;border:3px solid #fff;background:#111}
+
+/* topbar + drawer */
+.gl-ui{font-family:'Space Grotesk',system-ui,sans-serif;color:#fff}
+.gl-ui svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.gl-nav body{padding-top:calc(66px + env(safe-area-inset-top,0px))}
+html.gl-nav .main-header,html.gl-nav .main-sidebar{display:none!important}
+html.gl-nav .content-wrapper,html.gl-nav .main-footer,html.gl-nav .right-side{margin-left:0!important}
+html.gl-nav .content-wrapper{padding-top:0!important}
+#gl-top{position:fixed;top:0;left:0;right:0;z-index:45;display:flex;align-items:center;gap:14px;padding:calc(9px + env(safe-area-inset-top,0px)) 12px 9px;background:#1b1b1b;border-bottom:3px solid #fff}
+#gl-top b{font-size:18px;text-transform:uppercase;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gl-ui button{display:flex;align-items:center;justify-content:center;background:#1b1b1b;color:#fff;border:3px solid #fff;border-radius:6px;box-shadow:3px 3px 0 var(--a);width:44px;height:44px;cursor:pointer;flex:none}
+#gl-shade{position:fixed;inset:0;z-index:99993;background:rgba(0,0,0,.65);opacity:0;visibility:hidden;transition:.2s}
+#gl-side{position:fixed;top:0;bottom:0;left:0;z-index:99995;width:min(310px,82vw);display:flex;flex-direction:column;background:#1b1b1b;border-right:4px solid #fff;box-shadow:9px 0 0 var(--a);transform:translateX(-110%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.3,1.1),visibility .28s;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.gl-open #gl-side{transform:none;visibility:visible}.gl-open #gl-shade{opacity:1;visibility:visible}
+#gl-side header{display:flex;justify-content:flex-end;padding:12px}
+#gl-side nav{flex:1;overflow-y:auto;padding:4px 12px}
+#gl-side nav a{display:flex;align-items:center;gap:14px;padding:13px 16px;margin-bottom:8px;border:3px solid transparent;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+#gl-side nav a:is(.on,:hover){background:var(--a);color:#000;border-color:#fff;box-shadow:4px 4px 0 #000}
+#gl-side footer{border-top:3px solid #fff;padding:12px;display:flex;align-items:center;gap:12px}
+#gl-side footer span{flex:1;font-weight:700;overflow:hidden}
+/* pilihan dropdown custom */
+#gl-sheet{position:fixed;inset:0;z-index:99996;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.7)}
+#gl-sheet>div{width:min(420px,100%);max-height:70%;overflow-y:auto;background:#1b1b1b;border:3px solid #fff;box-shadow:7px 7px 0 var(--a);padding:10px}
+#gl-sheet button{width:100%;height:auto;justify-content:flex-start;text-align:left;padding:12px;margin-bottom:8px;box-shadow:none}
+#gl-sheet button.on{background:var(--a);color:#000}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -159,8 +205,8 @@ cat > "$ASSET/glass.js" <<'JS'
 (() => {
   const G = window.GLASS || {}, d = document, H = d.documentElement;
   const C = {violet:['#a78bfa','#22d3ee'], ocean:['#38bdf8','#2dd4bf'], lime:['#a3e635','#34d399'],
-             coral:['#fb7185','#fb923c'], gold:['#fbbf24','#f97316'], sakura:['#f472b6','#c084fc']};
-  const [a, b] = C[G.color] || C.violet;
+             coral:['#fb7185','#fb923c'], gold:['#ff6a00','#ffb000'], sakura:['#f472b6','#c084fc']};
+  const [a, b] = C[G.color] || C.gold;
   H.style.setProperty('--a', a); H.style.setProperty('--b', b); H.classList.add('gl');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const page = () => { H.classList.toggle('gl-auth', location.pathname.startsWith('/auth')); H.classList.toggle('gl-dash', location.pathname === '/'); };
@@ -197,7 +243,7 @@ cat > "$ASSET/glass.js" <<'JS'
   addEventListener('popstate', page);
 
   // deteksi semua permukaan (termasuk menu putih) lalu ubah jadi kaca
-  const SKIP = '.xterm,.CodeMirror,.ace_editor,#gl-bg,#gl-skel,#gl-music,svg,input,select,textarea';
+  const SKIP = '.xterm,.CodeMirror,.ace_editor,#gl-bg,#gl-skel,#gl-music,.gl-ui,svg,input,select,textarea';
   const queue = new Set(); let waiting = false;
   function classify(el) {
     if (el.nodeType !== 1 || el.dataset.gl || el.closest(SKIP)) return;
@@ -243,7 +289,7 @@ cat > "$ASSET/glass.js" <<'JS'
 
   // smooth scroll (Lenis)
   if (window.Lenis && !calm) {
-    const lenis = new Lenis({lerp:.11, prevent: n => !!n.matches?.('.xterm,.CodeMirror,.ace_editor,.modal,.main-sidebar,.select2-dropdown,#modal-portal,.sweet-overlay')});
+    const lenis = new Lenis({lerp:.11, prevent: n => !!n.matches?.('.xterm,.CodeMirror,.ace_editor,.modal,.main-sidebar,.select2-dropdown,#modal-portal,.sweet-overlay,#gl-side,#gl-sheet')});
     const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
   }
 
@@ -270,6 +316,111 @@ cat > "$ASSET/glass.js" <<'JS'
     btn.onclick = () => { if (au.paused) { set('gl-off', '0'); au.play(); } else { set('gl-off', '1'); au.pause(); } };
     if (get('gl-off') !== '1') au.play().catch(() => events.forEach(n => addEventListener(n, unlock, true)));
   }
+})();
+
+(() => {
+  const d = document, H = d.documentElement;
+  const el = (tag, attr = {}, html = '') => { const e = d.createElement(tag); Object.assign(e, attr); e.innerHTML = html; return e; };
+  const ico = p => `<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+  const I = {
+    menu:'M3 6h18M3 12h18M3 18h18', x:'M6 6l12 12M18 6L6 18', server:'M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01',
+    user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', key:'M14 10a5 5 0 10-4 4l-7 7h4v-3h3v-3zM16 8h.01',
+    term:'M4 6l6 6-6 6M13 18h7', file:'M6 3h8l5 5v13H6zM14 3v5h5', db:'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
+    clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3', box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10', net:'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
+    play:'M7 4l13 8-13 8z', gear:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6', pulse:'M3 12h4l3-8 4 16 3-8h4', out:'M10 4H4v16h6M15 8l4 4-4 4M19 12H9', search:'M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l6 6'
+  };
+
+  // dropdown <select> diganti panel brutalism
+  const pick = sel => {
+    d.getElementById('gl-sheet')?.remove();
+    const sheet = el('div', {id:'gl-sheet', className:'gl-ui'}), list = el('div');
+    list.setAttribute('data-lenis-prevent', '');
+    [...sel.options].forEach(o => {
+      const b = el('button', {type:'button', disabled:o.disabled, className:o.selected ? 'on' : ''});
+      b.textContent = o.text;
+      b.onclick = () => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(sel, o.value);
+        sel.dispatchEvent(new Event('change', {bubbles:true})); sheet.remove();
+      };
+      list.appendChild(b);
+    });
+    sheet.appendChild(list); sheet.onclick = e => e.target === sheet && sheet.remove(); d.body.appendChild(sheet);
+  };
+  let y = 0;
+  const target = e => { const s = e.target.closest?.('select'); return s && !s.multiple && !s.disabled && !s.classList.contains('select2-hidden-accessible') ? s : null; };
+  d.addEventListener('touchstart', e => y = e.touches[0].clientY, {passive:true});
+  d.addEventListener('touchend', e => { const s = target(e); if (s && Math.abs(e.changedTouches[0].clientY - y) < 10) { e.preventDefault(); pick(s); } }, {passive:false});
+  d.addEventListener('mousedown', e => { const s = target(e); if (s) { e.preventDefault(); pick(s); } });
+
+  const isAdmin = !!d.querySelector('.main-sidebar');
+  if (!isAdmin && !d.getElementById('app')) return;
+
+  const top = el('div', {id:'gl-top', className:'gl-ui'}), side = el('aside', {id:'gl-side', className:'gl-ui'}), shade = el('div', {id:'gl-shade', className:'gl-ui'});
+  const openBtn = el('button', {type:'button', ariaLabel:'Buka menu'}, ico(I.menu)), title = el('b');
+  const closeBtn = el('button', {type:'button', ariaLabel:'Tutup menu'}, ico(I.x)), head = el('header'), nav = el('nav'), foot = el('footer');
+  const who = el('span'), outBtn = el('button', {type:'button', ariaLabel:'Keluar'}, ico(I.out));
+  nav.setAttribute('data-lenis-prevent', '');
+  top.append(openBtn, title); head.append(closeBtn); foot.append(who, outBtn); side.append(head, nav, foot);
+  const toggle = v => H.classList.toggle('gl-open', v);
+  openBtn.onclick = () => { render(); toggle(true); };
+  closeBtn.onclick = shade.onclick = () => toggle(false);
+  addEventListener('keydown', e => e.key === 'Escape' && toggle(false));
+  outBtn.onclick = async () => {
+    const token = d.querySelector('meta[name="csrf-token"], meta[name="_token"]')?.content;
+    await fetch('/auth/logout', {method:'POST', headers:{'X-CSRF-TOKEN':token, 'X-Requested-With':'XMLHttpRequest'}});
+    location.href = '/';
+  };
+
+  const link = (label, href, icon, run) => {
+    const a = el('a', {href}, ico(I[icon] || I.box));
+    a.append(label);
+    if (location.pathname === href) a.className = 'on';
+    a.onclick = e => {
+      toggle(false);
+      if (run) { e.preventDefault(); run(); return; }
+      if (!isAdmin && !href.startsWith('/admin')) { e.preventDefault(); history.pushState(null, '', href); dispatchEvent(new PopStateEvent('popstate')); setTimeout(sync, 50); }
+    };
+    nav.appendChild(a);
+  };
+  function render() {
+    nav.innerHTML = '';
+    const u = window.PterodactylUser || {};
+    who.textContent = u.username || d.querySelector('.user-menu .hidden-xs')?.textContent.trim() || 'Panel';
+    if (isAdmin) {
+      // diambil dari menu asli, jadi menu addon ikut muncul
+      const icons = {servers:'server', users:'user', databases:'db', nodes:'net', settings:'gear', api:'key', 'theme-glass':'gear', nests:'box', mounts:'file', locations:'net'};
+      d.querySelectorAll('.sidebar-menu a[href]').forEach(a => link(a.textContent.trim(), a.pathname, icons[a.pathname.split('/')[2]] || 'pulse'));
+      link('Kembali ke panel', '/', 'out', () => location.href = '/');
+      return;
+    }
+    const m = location.pathname.match(/^\/server\/([^/]+)/);
+    link('Servers', '/', 'server');
+    if (m) [['Console','','term'],['Files','/files','file'],['Databases','/databases','db'],['Schedules','/schedules','clock'],['Users','/users','user'],['Backups','/backups','box'],
+      ['Network','/network','net'],['Startup','/startup','play'],['Settings','/settings','gear'],['Activity','/activity','pulse']].forEach(([n, p, i]) => link(n, `/server/${m[1]}${p}`, i));
+    link('Account', '/account', 'user'); link('API Credentials', '/account/api', 'key'); link('SSH Keys', '/account/ssh', 'key'); link('Account Activity', '/account/activity', 'pulse');
+    const search = d.getElementById('logo')?.parentElement?.querySelector('.navigation-link');
+    if (search) link('Cari server', '#', 'search', () => search.click());
+    if (u.root_admin) link('Admin', '/admin', 'gear', () => location.href = '/admin');
+  }
+
+  // sembunyikan navbar bawaan, pakai milik tema
+  function sync() {
+    const auth = location.pathname.startsWith('/auth');
+    H.classList.toggle('gl-nav', !auth); top.hidden = auth;
+    title.textContent = isAdmin ? (d.querySelector('.content-header h1')?.firstChild?.textContent.trim() || 'Admin')
+      : (location.pathname.split('/').filter(Boolean).pop() || 'Dashboard').replace(/^[0-9a-f]{8}$/, 'Console');
+    if (isAdmin) return;
+    const bar = d.getElementById('logo')?.parentElement?.parentElement;
+    if (bar) bar.style.display = 'none';
+    const sub = d.querySelector('#app a[href^="/server/"][href$="/files"]')?.parentElement;
+    if (sub && sub.querySelector('a[href$="/settings"]')) sub.parentElement.style.display = 'none';
+  }
+  d.body.append(top, shade, side);
+  let wait = false;
+  new MutationObserver(() => { if (!wait) { wait = true; requestAnimationFrame(() => { wait = false; sync(); }); } })
+    .observe(d.getElementById('app') || d.querySelector('.content-wrapper'), {childList:true, subtree:true});
+  addEventListener('popstate', () => setTimeout(sync, 50));
+  render(); sync();
 })();
 JS
 
@@ -307,7 +458,7 @@ class GlassThemeController extends Controller
         'ocean' => ['Ocean Cyan', '#38bdf8', '#2dd4bf'],
         'lime' => ['Acid Lime', '#a3e635', '#34d399'],
         'coral' => ['Sunset Coral', '#fb7185', '#fb923c'],
-        'gold' => ['Amber Gold', '#fbbf24', '#f97316'],
+        'gold' => ['Blaze Orange', '#ff6a00', '#ffb000'],
         'sakura' => ['Sakura Pink', '#f472b6', '#c084fc'],
     ];
 
@@ -317,7 +468,7 @@ class GlassThemeController extends Controller
         $saved = is_file($file) ? (json_decode(file_get_contents($file), true) ?: []) : [];
 
         return array_merge([
-            'enabled' => true, 'only_owner' => true, 'color' => 'violet',
+            'enabled' => true, 'only_owner' => true, 'color' => 'gold',
             'background' => null, 'bg_type' => null, 'music' => null, 'volume' => 40,
         ], $saved);
     }
@@ -473,8 +624,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         <div class="box"><div class="box-header"><h3 class="box-title">Musik</h3></div><div class="box-body">
             <input type="file" name="music" class="form-control" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac">
             <p class="help-block">Aktif: {{ $cfg['music'] ?? 'tidak ada' }}</p>
-            @if($cfg['music'])<audio controls preload="none" src="{{ $cfg['music'] }}" style="width:100%"></audio>@endif
-            <label>Volume</label><input type="range" name="volume" min="0" max="100" value="{{ $cfg['volume'] }}">
+                        <label>Volume</label><input type="range" name="volume" min="0" max="100" value="{{ $cfg['volume'] }}">
             <label><input type="checkbox" name="reset_music" value="1"> Hapus musik</label>
         </div></div>
 
