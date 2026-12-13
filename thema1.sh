@@ -169,13 +169,13 @@ cat > resources/views/liquid/inject.blade.php <<'BLADE'
     $c = \Pterodactyl\Http\Controllers\Admin\LiquidThemeController::COLORS[$lq['color']];
 @endphp
 @if(!$lq['off'])
-<link rel="stylesheet" href="/themes/liquid/liquid.css?v=11">
+<link rel="stylesheet" href="/themes/liquid/liquid.css?v=12">
 <style>:root{--a:{{ $c[0] }};--b:{{ $c[1] }}}</style>
 <script>window.LQ={!! json_encode($lq + ['admin' => auth()->check() && (bool) auth()->user()->root_admin], JSON_HEX_TAG) !!}</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script defer src="/themes/liquid/liquid.js?v=11"></script>
+<script defer src="/themes/liquid/liquid.js?v=12"></script>
 @endif
 BLADE
 
@@ -211,7 +211,7 @@ cat > resources/views/liquid/admin.blade.php <<'BLADE'
   <div class="box"><div class="box-header"><h3 class="box-title">Avatar login</h3></div><div class="box-body">
     @if($s['avatar'])<div class="lq-av" style="width:96px;margin-bottom:10px"><img src="{{ $s['avatar'] }}" alt="Avatar"></div>@endif
     <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp,.gif">
-    <p class="text-muted">Tampil di halaman login dengan bingkai kotak. Maks 10 MB.</p>
+    <p class="text-muted">Tampil di halaman login dengan bingkai kotak. Maks 10 MB. Pakai gambar polos, bukan screenshot yang ada tulisannya.</p>
     <button type="submit" name="act" value="no_avatar" class="btn btn-default btn-sm">Hapus avatar</button>
   </div></div>
   <div class="box"><div class="box-header"><h3 class="box-title">Teks login</h3></div><div class="box-body">
@@ -395,7 +395,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea,.f
 .lq-title{width:100%;min-width:220px;margin:0;padding:14px 4px 4px;font-family:Outfit,system-ui,sans-serif!important;font-size:26px;font-weight:600;letter-spacing:.01em;line-height:1.2;text-align:center;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff 35%,var(--a));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lq-av{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden}
 .lq-av img{display:block;width:100%;height:100%;object-fit:cover;border-radius:24px}
-#app .lq-av{width:220px;max-width:100%;margin:0 auto}
+#app .lq-av{display:block;width:min(110px,40%);min-width:96px;margin:0 auto}
 #app form button[type=submit][data-lq-state]{position:relative;color:transparent!important;pointer-events:none}
 #app form button[type=submit][data-lq-state]::after{content:"PROSES (CEK RECAPTCHA)";position:absolute;inset:0;display:grid;place-items:center;color:#0b1020;font-weight:700;font-size:13px;letter-spacing:.05em;animation:lqp 1s infinite}
 #app form button[type=submit][data-lq-state=ok]{background:linear-gradient(135deg,#6ee7b7,#14b8a6)!important}
