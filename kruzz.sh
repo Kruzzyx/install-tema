@@ -209,7 +209,7 @@ html.gl-auth #app h2{margin-top:24px}
 html.gl,html.gl body{scrollbar-width:none}
 html.gl::-webkit-scrollbar,html.gl body::-webkit-scrollbar{width:0!important;height:0!important}
 /* loading bar biru bawaan disembunyikan */
-html.gl #app div.fixed.w-full[style*="height: 2px"]{display:none!important}
+html.gl #app div[style*="height: 2px"]{display:none!important}
 /* login: avatar + sapaan + jam */
 html.gl-auth #app .gl-hero{display:flex!important;gap:12px;align-items:stretch;align-self:stretch!important;width:100%}
 html.gl-auth #app .gl-hero img.gl-avatar{box-sizing:border-box;flex:none;width:128px!important;height:142px!important;margin:0!important;padding:8px;object-fit:contain;border:3px solid #0b0b0b;border-radius:24px!important;background:#fff8e7;box-shadow:4px 4px 0 #0b0b0b}
@@ -220,6 +220,8 @@ html.gl-auth #app .gl-hero img.gl-avatar{box-sizing:border-box;flex:none;width:1
 .gl-side-info .gl-salam{align-self:flex-start;background:var(--a);border:2px solid #0b0b0b;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
 .gl-side-info .gl-clock{background:#fff;border:2px solid #0b0b0b;border-radius:12px;padding:6px 10px;font-variant-numeric:tabular-nums}
 @media(min-width:768px){html.gl-auth #app .gl-hero{flex-direction:column;align-items:center;align-self:center!important;width:190px}}
+/* gambar unggahan mengisi penuh bingkai avatar */
+html.gl-auth #app .gl-hero img.gl-avatar.gl-custom{object-fit:cover!important;object-position:center;padding:0!important}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -571,7 +573,7 @@ cat > "$ASSET/glass.js" <<'JS'
     let box = hero.querySelector('.gl-side-info');
     if (!box) {
       hero.classList.add('gl-hero'); img.classList.add('gl-avatar');
-      if (G.avatar) img.src = G.avatar;
+      if (G.avatar) { img.src = G.avatar; img.classList.add('gl-custom'); }
       box = make('div', 'gl-side-info gl-ui');
       const name = make('div', ''), clock = make('div', 'gl-clock');
       name.append(make('small', '', 'Selamat datang di'), make('strong', '', G.login_text || 'KruzzyCpanel'));
@@ -586,6 +588,14 @@ cat > "$ASSET/glass.js" <<'JS'
   }
   setInterval(tick, 500);
 })();
+// cadangan: sembunyikan bar loading biru bawaan
+new MutationObserver(list => list.forEach(x => x.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  [n, ...n.querySelectorAll('div')].forEach(e => {
+    if (e.offsetHeight > 0 && e.offsetHeight <= 3 && e.parentElement && /34, 211, 238/.test(getComputedStyle(e).backgroundColor))
+      e.parentElement.style.setProperty('display', 'none', 'important');
+  });
+}))).observe(document.body, {childList:true, subtree:true});
 JS
 
 # ───────────────────── Laravel: partial ─────────────────────
@@ -851,7 +861,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
                 <h4>Login to Continue</h4>
                 <div class="mk-card">
                     <div class="mk-hero">
-                        <img id="mk-img" src="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" data-saved="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="Gambar login">
+                        <img id="mk-img" class="{{ $cfg['avatar'] ? 'gl-custom' : '' }}" src="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" data-saved="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="Gambar login">
                         <div class="mk-info">
                             <div><small>Selamat datang di</small><strong id="mk-name">{{ $cfg['login_text'] }}</strong></div>
                             <span class="mk-salam" id="mk-salam"></span>
@@ -919,6 +929,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         if (reset.checked) img.src = '/assets/svgs/pterodactyl.svg';
     }
     file.addEventListener('change', picture); reset.addEventListener('change', picture);
+    img.addEventListener('load', function () { img.classList.toggle('gl-custom', img.src.indexOf('pterodactyl.svg') < 0); });
     function tick() {
         var d = new Date(), h = d.getHours();
         set('mk-salam', 'Selamat ' + (h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam'));
@@ -934,6 +945,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
     .mk-card{display:flex;flex-direction:column;gap:8px;padding:14px;background:#fff8e7;border:3px solid #0b0b0b;border-radius:22px;color:#0b0b0b;text-shadow:none}
     .mk-hero{display:flex;gap:10px;margin-bottom:6px}
     .mk-hero img{box-sizing:border-box;width:112px;height:136px;flex:none;object-fit:contain;padding:8px;border:3px solid #0b0b0b;border-radius:22px;box-shadow:4px 4px 0 #0b0b0b}
+    .mk-hero img.gl-custom{object-fit:cover;padding:0}
     .mk-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
     .mk-info small{display:block;font-size:11px}
     .mk-info strong{display:block;font-size:17px;overflow-wrap:anywhere}
