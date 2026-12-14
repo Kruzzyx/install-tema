@@ -13,7 +13,7 @@ PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
 ACTION="${1:-install}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$PANEL_DIR/storage/thema-backup/$STAMP"
-PATCHED=(resources/views/layouts/admin.blade.php resources/views/templates/wrapper.blade.php routes/admin.php)
+PATCHED=(resources/views/layouts/admin.blade.php resources/views/templates/wrapper.blade.php routes/admin.php app/Http/Middleware/SetSecurityHeaders.php)
 
 say()  { printf '\033[1;36m[thema]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[thema]\033[0m %s\n' "$*"; }
@@ -47,11 +47,28 @@ function before($s, $needle, $add, $file) {
 $admin = "$root/resources/views/layouts/admin.blade.php";
 $wrap  = "$root/resources/views/templates/wrapper.blade.php";
 $route = "$root/routes/admin.php";
+$sec   = "$root/app/Http/Middleware/SetSecurityHeaders.php";
+
+function unframe($s) {
+    $s = preg_replace("~\r?\n[^\n]*// TG:csp~", '', $s);
+    return preg_replace("~'X-Frame-Options' => 'SAMEORIGIN', // TG:was=(\w+)~", "'X-Frame-Options' => '$1',", $s);
+}
 
 if ($mode === 'unpatch') {
     foreach ([$admin, $wrap, $route] as $f) file_put_contents($f, strip(load($f)));
+    file_put_contents($sec, unframe(load($sec)));
     exit(0);
 }
+
+/* SAMEORIGIN + frame-ancestors 'self': hanya domain panel sendiri yang boleh membingkai.
+   frame-ancestors membuat browser mengabaikan X-Frame-Options DENY dari nginx juga. */
+$s = preg_replace(
+    "~^([ \t]*)'X-Frame-Options' => '(DENY|SAMEORIGIN)',~m",
+    "$1'X-Frame-Options' => 'SAMEORIGIN', // TG:was=$2\n$1'Content-Security-Policy' => \"frame-ancestors 'self'\", // TG:csp",
+    unframe(load($sec)), 1, $count
+);
+if ($count !== 1) { fwrite(STDERR, "header X-Frame-Options tidak ketemu di SetSecurityHeaders.php\n"); exit(1); }
+file_put_contents($sec, $s);
 
 function shell($s) {
     $open = block("@if(\\Pterodactyl\\Http\\Controllers\\Admin\\ThemaController::useShell())\n@include('partials.thema-shell')\n@else");
@@ -179,7 +196,7 @@ class ThemaController extends Controller
     {
         $s = self::settings();
 
-        return $s['music'] && $s['audio'] && empty($_COOKIE['tg_noshell'])
+        return $s['music'] && $s['audio'] && empty($_COOKIE['tg_noshell2'])
             && request()->isMethod('GET')
             && request()->header('Sec-Fetch-Dest') === 'document';
     }
@@ -1629,7 +1646,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
         window.tgShell.sync(frame.contentWindow);
       } else if (!loaded) {
         /* server menolak iframe: kembali ke mode biasa */
-        document.cookie = 'tg_noshell=1; path=/; max-age=600; SameSite=Lax';
+        document.cookie = 'tg_noshell2=1; path=/; max-age=600; SameSite=Lax';
         location.reload();
       }
     });
@@ -1709,6 +1726,10 @@ do_install() {
     die "Install dibatalkan."
   }
   trap rollback ERR
+
+  if grep -Eq '/themes/[^/]+/(frame|redirect)\.js' "$PANEL_DIR/resources/views/templates/wrapper.blade.php"; then
+    warn "Thema lain (kruzzy) masih terpasang dan akan bentrok. Copot dulu: bash kruzzy.sh copot"
+  fi
 
   ensure_ffmpeg
   mkdir -p "$PANEL_DIR/public/thema/uploads" "$PANEL_DIR/public/thema/vendor" "$PANEL_DIR/storage/app"
@@ -1800,11 +1821,13 @@ do_cek() {
     warn "4. Server TIDAK mengirim bingkai musik (status: $(head -1 "$h" | tr -d '\r'))."; bad=1
   fi
 
+  grep -i -E '^(x-frame-options|content-security-policy):' "$h" | tr -d '\r' || true
   if grep -qi '^x-frame-options:' "$h" && ! grep -Eqi "^content-security-policy:.*frame-ancestors[^;]*'self'" "$h"; then
-    warn "5. Nginx/proxy MEMBLOKIR bingkai (ada X-Frame-Options tanpa frame-ancestors 'self')."
-    warn "   Tambahkan baris ini di config nginx panel, di bawah baris X-Frame-Options:"
-    printf '\n       add_header Content-Security-Policy "frame-ancestors '\''self'\''";\n\n'
-    warn "   Lalu jalankan: nginx -t && systemctl reload nginx"
+    if grep -q 'TG:csp' "$PANEL_DIR/app/Http/Middleware/SetSecurityHeaders.php"; then
+      warn "5. Bingkai masih diblokir padahal panel sudah dipatch. Restart PHP: systemctl restart 'php*-fpm'"
+    else
+      warn "5. Panel masih menolak bingkai (SetSecurityHeaders belum dipatch). Jalankan: bash thema.sh"
+    fi
     bad=1
   elif grep -Eqi "^content-security-policy:.*frame-ancestors *'none'" "$h"; then
     warn "5. Header frame-ancestors 'none' memblokir bingkai. Ganti jadi 'self'."; bad=1
