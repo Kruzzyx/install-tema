@@ -52,13 +52,18 @@ if ($mode === 'unpatch') {
     exit(0);
 }
 
+function shell($s) {
+    $open = block("@if(\\Pterodactyl\\Http\\Controllers\\Admin\\ThemaController::useShell())\n@include('partials.thema-shell')\n@else");
+    return $open . rtrim($s, "\n") . "\n" . block("@endif");
+}
+
 $head = block("@include('partials.thema-head')");
 $body = block("@include('partials.thema-body')");
 
 $s = strip(load($wrap));
 $s = before($s, '</head>', $head, $wrap);
 $s = before($s, '</body>', $body, $wrap);
-file_put_contents($wrap, $s);
+file_put_contents($wrap, shell($s));
 
 $s = strip(load($admin));
 $s = before($s, '</head>', $head, $admin);
@@ -75,7 +80,7 @@ $q = $p === false ? false : strpos($s, '</li>', $p);
 if ($q === false) { fwrite(STDERR, "menu Application API tidak ketemu\n"); exit(1); }
 $q = strpos($s, "\n", $q) + 1;
 $s = substr($s, 0, $q) . $menu . substr($s, $q);
-file_put_contents($admin, $s);
+file_put_contents($admin, shell($s));
 
 $s = rtrim(strip(load($route))) . "\n";
 $s .= <<<'ROUTE'
@@ -163,6 +168,19 @@ class ThemaController extends Controller
         }
 
         return $s;
+    }
+
+    /**
+     * Bingkai musik: halaman terluar hanya berisi pemutar + iframe, supaya lagu tidak
+     * ikut dimuat ulang saat pindah halaman. Browser mengirim Sec-Fetch-Dest (HTTPS).
+     */
+    public static function useShell(): bool
+    {
+        $s = self::settings();
+
+        return $s['music'] && $s['audio'] && empty($_COOKIE['tg_noshell'])
+            && request()->isMethod('GET')
+            && request()->header('Sec-Fetch-Dest') === 'document';
     }
 
     private static function canEdit(Request $request): bool
@@ -347,6 +365,39 @@ PHP
 
 write_partials() {
 mkdir -p "$PANEL_DIR/resources/views/partials" "$PANEL_DIR/resources/views/admin/thema"
+
+cat > "$PANEL_DIR/resources/views/partials/thema-shell.blade.php" <<'BLADE'
+@php
+    $tg = \Pterodactyl\Http\Controllers\Admin\ThemaController::settings();
+    $tgc = \Pterodactyl\Http\Controllers\Admin\ThemaController::COLORS[$tg['color']];
+@endphp
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ config('app.name', 'Pterodactyl') }}</title>
+    <link rel="icon" href="/favicons/favicon.ico">
+    <link rel="stylesheet" href="/thema/thema.css?v={{ @filemtime(public_path('thema/thema.css')) }}">
+    <style>
+        :root{--tg-a:{{ $tgc[1] }};--tg-b:{{ $tgc[2] }};--tg-bg1:{{ $tgc[3] }};--tg-bg2:{{ $tgc[4] }}}
+        html,body{margin:0;padding:0;height:100%;overflow:hidden}
+        #tg-frame{position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;border:0}
+    </style>
+</head>
+<body>
+    <iframe id="tg-frame" title="{{ config('app.name', 'Pterodactyl') }}" allow="autoplay; fullscreen; clipboard-read; clipboard-write"></iframe>
+    <script>
+        window.TG = {!! json_encode([
+            'shell' => true,
+            'audio' => '/thema/uploads/' . rawurlencode((string) $tg['audio']),
+            'volume' => (int) $tg['volume'] / 100,
+        ], JSON_HEX_TAG | JSON_HEX_AMP) !!};
+    </script>
+    <script src="/thema/thema.js?v={{ @filemtime(public_path('thema/thema.js')) }}"></script>
+</body>
+</html>
+BLADE
 
 cat > "$PANEL_DIR/resources/views/partials/thema-head.blade.php" <<'BLADE'
 @php
@@ -1512,6 +1563,20 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       if (muted) audio.pause(); else play();
       icon();
     });
+    var controls = {
+      play: function () { if (audio.paused) play(); },
+      preview: function (on) { hold = on; if (on) audio.pause(); else play(); icon(); },
+      /* dipanggil setelah admin mengganti lagu atau volume, tanpa perlu refresh */
+      sound: function (src, volume) {
+        cfg.volume = volume;
+        if (src === cfg.audio) { if (!audio.paused) audio.volume = volume; return; }
+        cfg.audio = src;
+        ready = false;
+        audio.pause();
+        btn.style.display = src ? '' : 'none';
+        if (src) { audio.src = src; resume(); } else audio.removeAttribute('src');
+      }
+    };
     /* browser menolak autoplay bersuara sebelum ada interaksi: mulai di klik/tombol pertama */
     ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) {
       document.addEventListener(ev, function (e) {
@@ -1534,10 +1599,79 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       resume();
     }
     icon();
+    return controls;
+  }
+
+  /* ---------- bingkai musik: halaman berganti di dalam iframe, lagu tetap jalan ---------- */
+  function shell() {
+    var frame = document.getElementById('tg-frame');
+    var player = music();
+    var loaded = false;
+    var address = function (l) { return l.pathname + l.search + l.hash; };
+    window.tgShell = {
+      play: player.play,
+      sound: player.sound,
+      preview: player.preview,
+      sync: function (win) {
+        try {
+          if (address(win.location) !== address(location)) history.replaceState(history.state, '', address(win.location));
+          if (win.document.title) document.title = win.document.title;
+        } catch (e) {}
+      }
+    };
+    frame.addEventListener('load', function () {
+      var inside = null;
+      try { inside = frame.contentWindow.location.href !== 'about:blank' && frame.contentDocument.body; } catch (e) {}
+      player.preview(false);
+      if (inside) {
+        loaded = true;
+        window.tgShell.sync(frame.contentWindow);
+      } else if (!loaded) {
+        /* server menolak iframe: kembali ke mode biasa */
+        document.cookie = 'tg_noshell=1; path=/; max-age=86400; SameSite=Lax';
+        location.reload();
+      }
+    });
+    frame.src = location.href;
+  }
+
+  function host() {
+    try { return window.parent !== window && window.parent.tgShell || null; } catch (e) { return null; }
+  }
+
+  function joinShell(parent) {
+    parent.sound(cfg.audio || null, cfg.volume || 0);
+    var sync = function () { parent.sync(window); };
+    ['pushState', 'replaceState'].forEach(function (name) {
+      var original = history[name];
+      history[name] = function () {
+        var result = original.apply(this, arguments);
+        setTimeout(sync, 60);
+        return result;
+      };
+    });
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('load', sync);
+    ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) {
+      document.addEventListener(ev, function () { parent.play(); }, { capture: true, passive: true });
+    });
+    window.addEventListener('tg-preview', function (e) { parent.preview(!!e.detail); });
+    /* link ke situs lain dibuka di tab baru, karena tidak bisa tampil di dalam bingkai */
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (a && !a.target && /^https?:$/.test(a.protocol) && a.origin !== location.origin) {
+        a.target = '_blank';
+        a.rel = 'noopener';
+      }
+    }, true);
+    sync();
   }
 
   function start() {
-    try { music(); } catch (e) { console.error('[thema] musik', e); }
+    if (cfg.shell) { shell(); return; }
+    var parent = host();
+    try { if (parent) joinShell(parent); else music(); } catch (e) { console.error('[thema] musik', e); }
     try { smooth(); } catch (e) { console.error('[thema] lenis', e); }
     try { bindHover = interactions(); } catch (e) { console.error('[thema] motion', e); }
     if (isAdmin) admin();
@@ -1614,7 +1748,8 @@ do_uninstall() {
     say "Upload kamu disalin ke $BACKUP/uploads"
   fi
   rm -rf "$PANEL_DIR/public/thema" "$PANEL_DIR/resources/views/admin/thema"
-  rm -f "$PANEL_DIR/resources/views/partials/thema-head.blade.php" \
+  rm -f "$PANEL_DIR/resources/views/partials/thema-shell.blade.php" \
+        "$PANEL_DIR/resources/views/partials/thema-head.blade.php" \
         "$PANEL_DIR/resources/views/partials/thema-body.blade.php" \
         "$PANEL_DIR/app/Http/Controllers/Admin/ThemaController.php"
   clear_cache
