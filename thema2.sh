@@ -169,6 +169,7 @@ class ThemaController extends Controller
     public const DEFAULTS = [
         'color' => 'aurora', 'bg' => null, 'bg_type' => null, 'audio' => null,
         'login_title' => '', 'show_title' => true, 'login_media' => null, 'login_media_type' => null,
+        'media_x' => 0, 'media_y' => 0, 'media_zoom' => 100,
         'music' => true, 'volume' => 50, 'dim' => 45, 'blur' => 16, 'only_first' => true,
     ];
 
@@ -232,6 +233,9 @@ class ThemaController extends Controller
             'background' => 'nullable|file|max:102400',
             'login_media' => 'nullable|file|max:102400',
             'login_title' => 'nullable|string|max:60',
+            'media_x' => 'nullable|integer|between:-100,100',
+            'media_y' => 'nullable|integer|between:-100,100',
+            'media_zoom' => 'nullable|integer|between:50,300',
             'music_file' => 'nullable|file|max:102400',
         ]);
 
@@ -244,6 +248,9 @@ class ThemaController extends Controller
         $s['music'] = $request->boolean('music');
         $s['login_title'] = trim((string) $request->input('login_title'));
         $s['show_title'] = $request->boolean('show_title');
+        foreach (['media_x', 'media_y', 'media_zoom'] as $key) {
+            $s[$key] = (int) $request->input($key, $s[$key]);
+        }
 
         // Switch kunci hanya bisa diubah oleh Admin #1.
         if ($request->user()->id === 1) {
@@ -457,6 +464,9 @@ cat > "$PANEL_DIR/resources/views/partials/thema-body.blade.php" <<'BLADE'
         'showTitle' => (bool) $tg['show_title'],
         'loginMedia' => $tgUrl($tg['login_media']),
         'loginMediaType' => $tg['login_media_type'],
+        'mediaX' => (int) $tg['media_x'],
+        'mediaY' => (int) $tg['media_y'],
+        'mediaZoom' => (int) $tg['media_zoom'],
     ], JSON_HEX_TAG | JSON_HEX_AMP) !!};
 </script>
 @if(request()->routeIs('admin.index'))
@@ -562,14 +572,32 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
                 <input type="text" class="form-control" name="login_title" maxlength="60" value="{{ $s['login_title'] }}" placeholder="Login to Continue">
                 <p class="text-muted small">Kosongkan untuk memakai judul bawaan.</p>
                 <label class="tg-switch"><input type="checkbox" name="show_title" value="1" {{ $s['show_title'] ? 'checked' : '' }}><span></span> Tampilkan judul</label>
-                @if($s['login_media'])
-                    <div class="tg-preview">
+                <div id="tg-crop" class="tg-login-media" style="{{ $s['login_media'] ? '' : 'display:none' }}">
+                    @if($s['login_media'])
                         @if($s['login_media_type'] === 'video')
                             <video src="/thema/uploads/{{ $s['login_media'] }}" autoplay muted loop playsinline></video>
                         @else
                             <img src="/thema/uploads/{{ $s['login_media'] }}" alt="">
                         @endif
-                    </div>
+                    @endif
+                </div>
+                <div class="tg-pad">
+                    <button type="button" class="btn btn-default" data-key="media_zoom" data-step="-10">&minus; Kecil</button>
+                    <button type="button" class="btn btn-default" data-key="media_y" data-step="-5" aria-label="Geser ke atas">&uarr;</button>
+                    <button type="button" class="btn btn-default" data-key="media_zoom" data-step="10">&plus; Besar</button>
+                    <button type="button" class="btn btn-default" data-key="media_x" data-step="-5" aria-label="Geser ke kiri">&larr;</button>
+                    <button type="button" class="btn btn-default" data-reset>Reset</button>
+                    <button type="button" class="btn btn-default" data-key="media_x" data-step="5" aria-label="Geser ke kanan">&rarr;</button>
+                    <span></span>
+                    <button type="button" class="btn btn-default" data-key="media_y" data-step="5" aria-label="Geser ke bawah">&darr;</button>
+                </div>
+                <label>Ukuran: <output>{{ $s['media_zoom'] }}</output>%</label>
+                <input type="range" name="media_zoom" min="50" max="300" value="{{ $s['media_zoom'] }}">
+                <label>Kiri / kanan: <output>{{ $s['media_x'] }}</output></label>
+                <input type="range" name="media_x" min="-100" max="100" value="{{ $s['media_x'] }}">
+                <label>Atas / bawah: <output>{{ $s['media_y'] }}</output></label>
+                <input type="range" name="media_y" min="-100" max="100" value="{{ $s['media_y'] }}">
+                @if($s['login_media'])
                     <label class="tg-switch"><input type="checkbox" name="remove_login_media" value="1"><span></span> Hapus video icon</label>
                 @endif
                 <label class="tg-file">
@@ -609,6 +637,21 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             this.style.setProperty('--p', (this.value - this.min) / (this.max - this.min) * 100 + '%');
             $(this).prev('label').find('output').text(this.value);
         }).trigger('input');
+        function tgCrop() {
+            var media = document.querySelector('#tg-crop>img,#tg-crop>video');
+            var val = function (n) { return +$('#tg-form input[name=' + n + ']').val(); };
+            if (media && window.tgPlace) window.tgPlace(media, val('media_x'), val('media_y'), val('media_zoom'));
+        }
+        $('#tg-form input[name^=media_]').on('input', tgCrop);
+        $('#tg-form .tg-pad button').on('click', function () {
+            var keys = this.hasAttribute('data-reset') ? ['media_x', 'media_y', 'media_zoom'] : [this.getAttribute('data-key')];
+            var step = +this.getAttribute('data-step');
+            keys.forEach(function (key) {
+                var input = $('#tg-form input[name=' + key + ']');
+                input.val(step ? +input.val() + step : (key === 'media_zoom' ? 100 : 0)).trigger('input');
+            });
+        });
+        $(tgCrop);
         function tgClock(t) {
             if (!isFinite(t)) return '--:--';
             var m = Math.floor(t / 60), d = Math.floor(t % 60);
@@ -653,6 +696,7 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             tile.find('[data-name]').text(f ? f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)' : 'Ketuk di sini. Belum ada file dipilih.');
             var box = $(this).closest('.box-body');
             if (this.name === 'background') box = box.find('.tg-preview').first();
+            else if (this.name === 'login_media') { if (!f) return; box = $('#tg-crop').show(); }
             else {
                 tgStop(box.find('.tg-new'));
                 box.find('.tg-new').remove();
@@ -672,6 +716,7 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             }
             el.src = URL.createObjectURL(f);
             box.empty().append(el);
+            if (this.name === 'login_media') tgCrop();
             if (audio) {
                 tgPlayer(el);
                 box.append('<p class="small">Pratinjau suara. Tekan Simpan Thema untuk memakainya.</p>');
@@ -773,7 +818,7 @@ body .main-header .logo,body .main-footer,body .sidebar-menu>li>a,body .nav-tabs
   linear-gradient(var(--tg-glass),var(--tg-glass)) 0 316px/100% 160px no-repeat;animation:tg-shimmer 1.4s linear infinite}
 @keyframes tg-shimmer{to{background-position:-200% 0,0 0,0 80px,100% 80px,0 316px}}
 #logo a{color:#fff!important;font-weight:800;letter-spacing:.02em}
-#app a.active{box-shadow:inset 0 -3px var(--tg-a)!important;color:#fff!important}
+#app a.active{box-shadow:none!important;color:#fff!important}
 #app h1,#app h2,#app h3{color:var(--tg-text)}
 #app input:checked+label[for]{background-color:var(--tg-a)!important;border-color:var(--tg-a)!important}
 [role=tooltip]{background:var(--tg-solid)!important;border:2px solid var(--tg-soft)!important}
@@ -1146,7 +1191,10 @@ html[data-tg-route=auth] #app{padding:16px 0}
 html[data-tg-route=auth] #app form>div>div:first-child>img{display:none!important}
 html[data-tg-route=auth] #app form>div:not([data-tg-media])>div:first-child{display:none!important}
 html[data-tg-route=auth] #app form>div>div:first-child{padding:8px!important}
-.tg-login-media{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center;border-radius:18px}
+.tg-login-media{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;border-radius:18px;background:#080a16;isolation:isolate}
+.tg-login-media>img,.tg-login-media>video{position:absolute;left:50%;top:50%;width:100%;height:100%;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%);object-fit:cover}
+.tg-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:320px;margin:12px auto}
+.tg-pad .btn{min-height:42px}
 
 /* tombol: LOGIN -> PROSES -> BERHASIL LOGIN */
 html[data-tg-route=auth] #app button[type=submit]{position:relative;min-height:54px}
@@ -1184,6 +1232,15 @@ html.tg-captcha-note .grecaptcha-badge{visibility:hidden!important}
   body.skin-blue .main-header .logo,body.skin-blue .main-header .navbar,body.skin-blue .main-sidebar{background:rgba(12,15,32,.97)!important}
   .tg-blob{animation:none}
 }
+
+/* ===== jarak antar button di admin ===== */
+body.skin-blue .content .btn:not(.btn-block),body.skin-blue .modal-footer .btn{margin:3px}
+body.skin-blue .content .btn-group,body.skin-blue .content .btn-group-vertical{display:inline-flex;flex-wrap:wrap;gap:10px}
+body.skin-blue .content .btn-group-vertical{flex-direction:column}
+body.skin-blue .content :is(.btn-group,.btn-group-vertical)>.btn{float:none;margin:0!important;border-radius:12px!important}
+body.skin-blue .content [data-toggle=buttons]>.btn.active{translate:none}
+body.skin-blue .content [data-toggle=buttons]>.btn:not(.active){background:rgba(255,255,255,.12)!important}
+body.skin-blue .content .input-group-btn .btn{margin:0}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 CSS
@@ -1335,6 +1392,22 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     var cards = document.querySelectorAll('#app a[data-tg-server]');
     cards.forEach(function (a, i) { a.toggleAttribute('data-tg-wide', i === 0 && cards.length % 2 === 1); });
   }
+  /* posisi & ukuran media di bingkai 16:9; semua dalam persen jadi sama di HP maupun PC */
+  function place(media, x, y, zoom) {
+    function apply() {
+      var w = media.videoWidth || media.naturalWidth, h = media.videoHeight || media.naturalHeight;
+      if (!w || !h) return;
+      var r = (w / h) / (16 / 9), z = zoom / 100;
+      media.style.width = (r >= 1 ? r : 1) * z * 100 + '%';
+      media.style.height = (r >= 1 ? 1 : 1 / r) * z * 100 + '%';
+      media.style.left = 50 + x / 2 + '%';
+      media.style.top = 50 + y / 2 + '%';
+    }
+    media.onload = media.onloadedmetadata = apply;
+    apply();
+  }
+  window.tgPlace = place;
+
   function loginExtras() {
     var onAuth = location.pathname.indexOf('/auth') === 0;
     var recaptcha = window.SiteConfiguration && window.SiteConfiguration.recaptcha;
@@ -1364,7 +1437,6 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     var card = form.firstElementChild;
     if (cfg.loginMedia && card && card.firstElementChild && !card.querySelector('.tg-login-media')) {
       var media = document.createElement(cfg.loginMediaType === 'video' ? 'video' : 'img');
-      media.className = 'tg-login-media';
       if (cfg.loginMediaType === 'video') {
         media.muted = media.autoplay = media.loop = media.playsInline = true;
         media.setAttribute('muted', '');
@@ -1373,7 +1445,11 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
         media.alt = '';
       }
       media.src = cfg.loginMedia;
-      card.firstElementChild.appendChild(media);
+      var frame = document.createElement('div');
+      frame.className = 'tg-login-media';
+      frame.appendChild(media);
+      place(media, cfg.mediaX || 0, cfg.mediaY || 0, cfg.mediaZoom || 100);
+      card.firstElementChild.appendChild(frame);
       card.setAttribute('data-tg-media', '');
       if (media.play) { var p = media.play(); if (p) p.catch(function () {}); }
     }
