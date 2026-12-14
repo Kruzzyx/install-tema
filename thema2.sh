@@ -515,7 +515,7 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             <div class="box-body">
                 <label class="tg-switch"><input type="checkbox" name="music" value="1" {{ $s['music'] ? 'checked' : '' }}><span></span> Autoplay musik</label>
                 @if($s['audio'])
-                    <audio controls preload="none" src="/thema/uploads/{{ $s['audio'] }}" style="width:100%"></audio>
+                    <audio preload="metadata" src="/thema/uploads/{{ $s['audio'] }}"></audio>
                     <label class="tg-switch"><input type="checkbox" name="remove_audio" value="1"><span></span> Hapus audio</label>
                 @endif
                 <label class="tg-file">
@@ -540,6 +540,44 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             this.style.setProperty('--p', (this.value - this.min) / (this.max - this.min) * 100 + '%');
             $(this).prev('label').find('output').text(this.value);
         }).trigger('input');
+        function tgClock(t) {
+            if (!isFinite(t)) return '--:--';
+            var m = Math.floor(t / 60), d = Math.floor(t % 60);
+            return (m < 10 ? '0' : '') + m + ':' + (d < 10 ? '0' : '') + d;
+        }
+        function tgSignal(playing) { window.dispatchEvent(new CustomEvent('tg-preview', { detail: playing })); }
+        function tgPlayer(audio) {
+            var ui = $('<div class="tg-audio"><button type="button" aria-label="Putar"><i class="fa fa-play"></i></button>' +
+                '<div class="tg-audio-main"><div class="tg-eq">' + new Array(19).join('<i></i>') + '</div>' +
+                '<input type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">' +
+                '<div class="tg-time"><span>00:00</span><span>--:--</span></div></div></div>');
+            var seek = ui.find('input')[0], time = ui.find('.tg-time span'), btn = ui.find('button');
+            function draw() {
+                var part = audio.duration && isFinite(audio.duration) ? audio.currentTime / audio.duration : 0;
+                seek.value = part * 1000;
+                seek.style.setProperty('--p', part * 100 + '%');
+                time.eq(0).text(tgClock(audio.currentTime));
+                time.eq(1).text(tgClock(audio.duration));
+            }
+            function state() {
+                var on = !audio.paused;
+                ui.toggleClass('is-playing', on);
+                btn.attr('aria-label', on ? 'Jeda' : 'Putar').find('i').attr('class', 'fa fa-' + (on ? 'pause' : 'play'));
+                tgSignal(on);
+            }
+            audio.controls = false;
+            $(audio).before(ui);
+            ui.append(audio);
+            $(audio).on('loadedmetadata durationchange timeupdate', draw).on('play pause ended', state);
+            btn.on('click', function () { if (audio.paused) audio.play(); else audio.pause(); });
+            $(seek).on('input', function () {
+                if (isFinite(audio.duration)) audio.currentTime = seek.value / 1000 * audio.duration;
+                draw();
+            });
+            draw();
+        }
+        $('#tg-form audio').each(function () { tgPlayer(this); });
+        function tgStop(box) { box.find('audio').each(function () { this.pause(); tgSignal(false); }); }
         $('#tg-form input[type=file]').on('change', function () {
             var f = this.files[0], tile = $(this).closest('.tg-file');
             tile.toggleClass('has-file', !!f);
@@ -547,6 +585,7 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             var box = $(this).closest('.box-body');
             if (this.name === 'background') box = box.find('.tg-preview').first();
             else {
+                tgStop(box.find('.tg-new'));
                 box.find('.tg-new').remove();
                 if (!f) return;
                 box = $('<div class="tg-new"></div>').addClass(this.name === 'music_file' ? 'tg-new-audio' : 'tg-preview').insertBefore(tile);
@@ -564,7 +603,10 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             }
             el.src = URL.createObjectURL(f);
             box.empty().append(el);
-            if (audio) box.append('<p class="small">Pratinjau suara. Tekan Simpan Thema untuk memakainya.</p>');
+            if (audio) {
+                tgPlayer(el);
+                box.append('<p class="small">Pratinjau suara. Tekan Simpan Thema untuk memakainya.</p>');
+            }
             else if (isVideo) { var p = el.play(); if (p) p.catch(function () {}); }
         });
         $('#tg-form').on('submit', function (e) {
@@ -707,7 +749,9 @@ a[data-tg-server]>div:nth-child(3)>div{display:block!important}
 a[data-tg-server] .icon{width:36px!important;height:36px!important;padding:0!important;margin-right:10px!important;font-size:14px}
 a[data-tg-server]>div:first-child p{font-size:15px;line-height:1.3}
 a[data-tg-server]>div:first-child p+p{font-size:11px}
-a[data-tg-server]>div:nth-child(3) p{font-size:12px;margin:0}
+a[data-tg-server]>div:nth-child(3) p{font-size:12px}
+a[data-tg-server]>div:nth-child(3) svg+p{margin:0 0 0 8px!important}
+a[data-tg-server]>div:nth-child(3) p+p,a[data-tg-server]>div:nth-child(3)>div>p{margin:4px 0 0}
 a[data-tg-server]>div:nth-child(3) p+p{font-size:10px}
 
 /* login */
@@ -908,14 +952,26 @@ a.tg-tile.tg-wide:first-child :is(i,span){color:#fff}
 .tg-switch input:checked+span{background:var(--tg-grad)}
 .tg-switch input:checked+span::after{left:25px}
 .tg-switch input:disabled+span{opacity:.45}
-.tg-preview{aspect-ratio:16/7;border-radius:14px;border:2px dashed var(--tg-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--tg-muted)}
+.tg-preview{aspect-ratio:16/9;border-radius:14px;border:2px dashed var(--tg-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--tg-muted)}
 .tg-preview :is(img,video){width:100%;height:100%;object-fit:cover}
 .tg-new-audio{margin-bottom:10px}
-.tg-new-audio audio{width:100%}
-.tg-save{padding:12px 28px;margin-bottom:20px}
+.tg-audio{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:14px;border:2px solid var(--tg-line);border-radius:18px;background:var(--tg-sheen),var(--tg-field);box-shadow:var(--tg-shadow-sm)}
+.tg-audio audio{display:none}
+.tg-audio button{flex:none;width:52px;height:52px;border-radius:16px;border:2px solid #fff;background:var(--tg-grad);color:#fff;font-size:18px;box-shadow:var(--tg-shadow-sm)}
+.tg-audio button:active{translate:2px 2px;box-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.tg-audio-main{flex:1;min-width:0}
+.tg-audio-main input[type=range]{height:30px!important;margin:0!important}
+.tg-eq{display:flex;align-items:flex-end;gap:3px;height:22px;overflow:hidden}
+.tg-eq i{flex:1;height:30%;border-radius:3px;background:linear-gradient(0deg,var(--tg-a),var(--tg-b))}
+.tg-eq i:nth-child(3n){height:60%}.tg-eq i:nth-child(4n){height:85%}.tg-eq i:nth-child(5n){height:45%}
+.tg-audio.is-playing .tg-eq i{animation:tg-eq .5s ease-in-out infinite alternate}
+.tg-audio.is-playing .tg-eq i:nth-child(2n){animation-delay:-.25s}.tg-audio.is-playing .tg-eq i:nth-child(3n){animation-duration:.7s}
+@keyframes tg-eq{to{height:100%}}
+.tg-time{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums}
+.tg-save{padding:12px 28px;margin-bottom:56px}
 
 /* tombol musik */
-#tg-player{position:fixed;left:14px;bottom:14px;z-index:2147482500;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:var(--tg-grad);color:#fff;box-shadow:var(--tg-shadow-sm);font-size:20px;cursor:pointer}
+#tg-player{position:fixed;left:14px;bottom:14px;z-index:2147482500;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:var(--tg-grad);color:#fff;box-shadow:var(--tg-shadow-sm);font-size:20px;cursor:pointer}
 #tg-player.is-waiting{animation:tg-pulse 1.2s ease-in-out infinite alternate}
 @keyframes tg-pulse{to{scale:1.14}}
 
@@ -982,22 +1038,22 @@ html[data-tg-route=auth],html[data-tg-route=auth] body{overflow-x:hidden;max-wid
 html[data-tg-route=auth] #app{padding:16px 0}
 @media(max-width:767px){
   html[data-tg-route=auth] #app{width:100%;min-height:100vh;min-height:100dvh;justify-content:flex-start;padding:10px}
-  html[data-tg-route=auth] #app :is(div,section):has(form){display:flex!important;flex-direction:column;flex:1 0 auto;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
-  html[data-tg-route=auth] #app form{display:flex;flex-direction:column;flex:1 0 auto;width:100%;margin:0}
-  html[data-tg-route=auth] #app form>div{flex:1 0 auto;grid-template-rows:minmax(110px,1fr) auto;gap:10px;margin:0!important;width:100%}
-  html[data-tg-route=auth] #app form>div:not([data-tg-media]){grid-template-rows:auto;align-content:center}
-  html[data-tg-route=auth] #app form>div>div{padding:14px!important;width:100%;min-width:0}
-  html[data-tg-route=auth] #app form>div>div:first-child{position:relative;min-height:110px;padding:0!important;overflow:hidden}
-  html[data-tg-route=auth] #app .tg-login-media{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);max-height:none;min-height:0;aspect-ratio:auto}
-  html[data-tg-route=auth] #app form>div>div:last-child>div{margin-top:10px!important}
+  html[data-tg-route=auth] #app :is(div,section):has(form){display:flex!important;flex-direction:column;justify-content:center;flex:1 0 auto;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  html[data-tg-route=auth] #app form{display:flex;flex-direction:column;flex:0 0 auto;width:100%;margin:0}
+  html[data-tg-route=auth] #app form>div{grid-template-rows:auto;gap:10px;margin:0!important;width:100%}
+
+  html[data-tg-route=auth] #app form>div>div{padding:12px!important;width:100%;min-width:0}
+  html[data-tg-route=auth] #app form>div>div:first-child{padding:6px!important}
+  html[data-tg-route=auth] #app .tg-login-media{width:100%;height:auto;aspect-ratio:16/9;max-height:none;min-height:0}
+  html[data-tg-route=auth] #app form>div>div:last-child>div{margin-top:8px!important}
   html[data-tg-route=auth] #app form>div>div:last-child>div:first-of-type{margin-top:0!important}
-  html[data-tg-route=auth] #app form input{height:44px}
-  html[data-tg-route=auth] #app button[type=submit]{min-height:48px;padding:11px}
-  html[data-tg-route=auth] #app h2{font-size:clamp(17px,5.4vw,26px);line-height:1.25;margin:4px 0 10px;padding:0}
+  html[data-tg-route=auth] #app form input{height:42px}
+  html[data-tg-route=auth] #app button[type=submit]{min-height:44px;padding:9px}
+  html[data-tg-route=auth] #app h2{font-size:clamp(15px,4.5vw,24px);letter-spacing:.03em;line-height:1.25;margin:0 0 8px;padding:0}
   .tg-login-bento{gap:10px;margin:10px 0 0;padding:0}
-  .tg-login-bento>div{padding:8px 14px;border-radius:18px}
-  .tg-login-bento b{font-size:18px}
-  .tg-recaptcha-note{margin-top:8px;padding:0;font-size:10px}
+  .tg-login-bento>div{padding:6px 14px;border-radius:16px}
+  .tg-login-bento b{font-size:16px}
+  .tg-recaptcha-note{margin-top:8px;padding:0 48px;font-size:10px}
   html[data-tg-route=auth] #app p:last-child{margin:6px 0 0;font-size:11px}
 }
 .tg-login-bento [data-jam]{font-variant-numeric:tabular-nums}
@@ -1009,6 +1065,7 @@ html[data-tg-route=auth] #app form>div>div:first-child{padding:8px!important}
 
 /* tombol: LOGIN -> PROSES -> BERHASIL LOGIN */
 html[data-tg-route=auth] #app button[type=submit]{position:relative;min-height:54px}
+@media(max-width:767px){html[data-tg-route=auth] #app button[type=submit]{min-height:46px}}
 html[data-tg-route=auth] #app button[type=submit]:disabled{opacity:1}
 html[data-tg-route=auth] #app button[type=submit][data-tg-state] span{color:transparent!important}
 html[data-tg-route=auth] #app button[type=submit][data-tg-state]::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
@@ -1373,8 +1430,14 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       btn.setAttribute('aria-label', btn.title);
       btn.classList.toggle('is-waiting', !muted && leader && audio.paused);
     }
+    var hold = false;
+    window.addEventListener('tg-preview', function (e) {
+      hold = !!e.detail;
+      if (hold) audio.pause(); else play();
+      icon();
+    });
     function play() {
-      if (muted || !leader) return icon();
+      if (hold || muted || !leader) return icon();
       var p = audio.play();
       if (p) p.then(icon, icon);
     }
