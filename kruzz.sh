@@ -222,6 +222,18 @@ html.gl-auth #app .gl-hero img.gl-avatar{box-sizing:border-box;flex:none;width:1
 @media(min-width:768px){html.gl-auth #app .gl-hero{flex-direction:column;align-items:center;align-self:center!important;width:190px}}
 /* gambar unggahan mengisi penuh bingkai avatar */
 html.gl-auth #app .gl-hero img.gl-avatar.gl-custom{object-fit:cover!important;object-position:center;padding:0!important}
+/* badge reCAPTCHA diganti teks kecil */
+.grecaptcha-badge{visibility:hidden!important}
+.gl-recaptcha{margin:10px 16px 0;text-align:center;font-size:11px;color:#fff}
+html.gl .gl-recaptcha a{color:#fff!important;text-decoration:underline}
+/* tombol: LOGIN > PROSES > BERHASIL */
+html.gl-auth #app button[data-state]{position:relative;pointer-events:none}
+html.gl-auth #app button[data-state]>*{visibility:hidden!important}
+html.gl-auth #app button[data-state]::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;color:#0b0b0b}
+html.gl-auth #app button[data-state=proses]::after{content:"PROSES...";animation:gl-blink .8s ease-in-out infinite alternate}
+html.gl-auth #app button[data-state=ok]::after{content:"BERHASIL LOGIN \2713"}
+html.gl-auth #app button[data-state=otp]::after{content:"LANJUT VERIFIKASI 2FA"}
+@keyframes gl-blink{to{opacity:.45}}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -596,6 +608,55 @@ new MutationObserver(list => list.forEach(x => x.addedNodes.forEach(n => {
       e.parentElement.style.setProperty('display', 'none', 'important');
   });
 }))).observe(document.body, {childList:true, subtree:true});
+// status tombol login dan teks reCAPTCHA
+(() => {
+  const d = document;
+  let timer;
+  const button = () => d.querySelector('#app form button[type=submit]');
+  const state = v => {
+    const b = button(); clearTimeout(timer);
+    if (!b) return;
+    if (v) b.dataset.state = v; else delete b.dataset.state;
+    if (v === 'proses') timer = setTimeout(() => state(), 20000);
+  };
+  d.addEventListener('submit', () => {
+    if (!location.pathname.startsWith('/auth/login')) return;
+    if ([...d.querySelectorAll('#app form input')].every(i => i.value)) state('proses');
+  }, true);
+
+  const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.glLogin = /\/auth\/login(\/checkpoint)?$/.test(String(url)) && String(method).toUpperCase() === 'POST';
+    return open.call(this, method, url, ...rest);
+  };
+  XMLHttpRequest.prototype.send = function (body) {
+    if (this.glLogin) {
+      state('proses');
+      // tahan sebentar supaya status berhasil sempat terlihat
+      const key = this.onloadend ? 'onloadend' : 'onreadystatechange', original = this[key];
+      if (original) this[key] = function (e) {
+        if (this.readyState !== 4) return original.call(this, e);
+        let data;
+        try { data = (typeof this.response === 'object' ? this.response : JSON.parse(this.responseText)).data; } catch {}
+        const result = this.status === 200 && data ? (data.complete ? 'ok' : data.confirmation_token ? 'otp' : null) : null;
+        state(result);
+        if (result) setTimeout(() => original.call(this, e), 900); else original.call(this, e);
+      };
+    }
+    return send.call(this, body);
+  };
+
+  setInterval(() => {
+    const badge = d.querySelector('.grecaptcha-badge'), old = d.querySelector('.gl-recaptcha');
+    const form = d.querySelector('#app form');
+    if (!badge || !form || !location.pathname.startsWith('/auth')) { old?.remove(); return; }
+    if (old) return;
+    const note = d.createElement('div');
+    note.className = 'gl-recaptcha gl-ui';
+    note.innerHTML = 'Dilindungi reCAPTCHA · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi</a> · <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Ketentuan</a> Google';
+    form.after(note);
+  }, 700);
+})();
 JS
 
 # ───────────────────── Laravel: partial ─────────────────────
@@ -900,6 +961,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         var t = e.target, file = t.type === 'file' && t.files[0];
         if (!file) return;
         t.parentElement.querySelector('span').textContent = file.name;
+        if (t.name !== 'background' && t.name !== 'music') return;
         var url = URL.createObjectURL(file);
         if (t.name === 'music') {
             var audio = window.glAudio || (window.glAudio = new Audio());
