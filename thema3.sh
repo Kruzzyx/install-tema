@@ -1,0 +1,1262 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  KruzzyX Theme - Neo-Brutalism untuk Pterodactyl Panel (v1.11.x)
+#  Satu file, semua kode ada di sini.
+#
+#  Pasang   : sudo bash theme.sh
+#  Copot    : sudo bash theme.sh uninstall
+#  Lokasi   : default /var/www/pterodactyl  (ubah: PTERO_DIR=/path bash theme.sh)
+# =====================================================================
+set -u
+
+PTERO="${PTERO_DIR:-/var/www/pterodactyl}"
+BK="$PTERO/.kruzzyx-backup"
+R=$'\e[31m'; G=$'\e[32m'; Y=$'\e[33m'; C=$'\e[36m'; B=$'\e[1m'; N=$'\e[0m'
+ok(){ echo "${G}[OK]${N} $*"; }
+info(){ echo "${C}[..]${N} $*"; }
+warn(){ echo "${Y}[!!]${N} $*"; }
+die(){ echo "${R}[XX]${N} $*"; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "Jalankan sebagai root: sudo bash theme.sh"
+[ -f "$PTERO/artisan" ] || die "Panel tidak ketemu di $PTERO (set PTERO_DIR=/path/panel)"
+command -v php >/dev/null 2>&1 || die "php tidak ditemukan"
+command -v python3 >/dev/null 2>&1 || { info "Install python3..."; apt-get update -y -qq && apt-get install -y -qq python3; }
+command -v python3 >/dev/null 2>&1 || die "python3 dibutuhkan"
+
+WRAPPER="$PTERO/resources/views/templates/wrapper.blade.php"
+ADMINLAYOUT="$PTERO/resources/views/layouts/admin.blade.php"
+ROUTES="$PTERO/routes/admin.php"
+CTRL="$PTERO/app/Http/Controllers/Admin/KruzzyxController.php"
+VIEWDIR="$PTERO/resources/views/kruzzyx"
+PUB="$PTERO/public/kruzzyx"
+
+finish_cache(){
+  cd "$PTERO" || return
+  php artisan view:clear >/dev/null 2>&1
+  php artisan route:clear >/dev/null 2>&1
+  php artisan config:clear >/dev/null 2>&1
+  local OWN; OWN="$(stat -c '%U:%G' "$PTERO/artisan")"
+  chown -R "$OWN" "$PTERO/storage" "$PTERO/bootstrap/cache" 2>/dev/null
+}
+
+# ---------------------------------------------------------------- UNINSTALL
+if [ "${1:-}" = "uninstall" ]; then
+  info "Mencopot tema KruzzyX..."
+  if [ -d "$BK" ]; then
+    [ -f "$BK/wrapper.blade.php" ] && cp -f "$BK/wrapper.blade.php" "$WRAPPER"
+    [ -f "$BK/admin.blade.php" ] && cp -f "$BK/admin.blade.php" "$ADMINLAYOUT"
+    [ -f "$BK/routes_admin.php" ] && cp -f "$BK/routes_admin.php" "$ROUTES"
+  else
+    warn "Backup tidak ada, membersihkan penanda secara manual."
+    python3 - "$WRAPPER" "$ADMINLAYOUT" "$ROUTES" <<'PY'
+import re,sys
+for p in sys.argv[1:]:
+    try: s=open(p,encoding='utf-8').read()
+    except Exception: continue
+    s=re.sub(r"\{\{-- KRUZZYX-HEAD --\}\}\n@include\('kruzzyx\.head'[^\n]*\n","",s)
+    s=re.sub(r"\{\{-- KRUZZYX-MENU --\}\}.*?</li>\n","",s,flags=re.S)
+    s=re.sub(r"// KRUZZYX-BEGIN.*?// KRUZZYX-END\n?","",s,flags=re.S)
+    open(p,'w',encoding='utf-8').write(s)
+PY
+  fi
+  rm -rf "$PUB" "$VIEWDIR" "$CTRL" "$PTERO/storage/app/kruzzyx" "$BK"
+  rm -f /etc/php/*/fpm/conf.d/99-kruzzyx.ini 2>/dev/null
+  finish_cache
+  ok "Selesai. Tema dicopot, tampilan kembali ke bawaan."
+  exit 0
+fi
+
+# ---------------------------------------------------------------- INPUT
+echo
+echo "${B}=== KruzzyX Theme Installer ===${N}"
+echo "Isi username Telegram (tanpa @ juga boleh). Kosongkan (Enter) kalau tidak dipakai."
+ask(){ local v=""; if [ -r /dev/tty ]; then read -r -p "$1" v </dev/tty || v=""; fi; echo "$v"; }
+TG1="$(ask '1) Telegram install panel/tema (contoh @cpanelkruzzy): ')"
+TG2="$(ask '2) Telegram hubungi dev (contoh @kruzzyxofficial)   : ')"
+TG3="$(ask '3) Telegram channel info (contoh @kruzzyxchannel)   : ')"
+OWNER_ID="$(ask '4) ID admin utama yang boleh edit tema (Enter = 1): ')"
+[ -z "$OWNER_ID" ] && OWNER_ID=1
+
+# ---------------------------------------------------------------- FFMPEG
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  info "Install ffmpeg..."
+  apt-get update -y -qq && apt-get install -y -qq ffmpeg || warn "ffmpeg gagal dipasang. Upload media tetap jalan tapi tanpa konversi."
+fi
+command -v ffmpeg >/dev/null 2>&1 && ok "ffmpeg siap"
+
+# ---------------------------------------------------------------- BACKUP
+mkdir -p "$BK"
+[ -f "$BK/wrapper.blade.php" ] || cp "$WRAPPER" "$BK/wrapper.blade.php"
+[ -f "$BK/admin.blade.php" ]   || cp "$ADMINLAYOUT" "$BK/admin.blade.php"
+[ -f "$BK/routes_admin.php" ]  || cp "$ROUTES" "$BK/routes_admin.php"
+ok "Backup file asli di $BK"
+
+mkdir -p "$PUB/media" "$VIEWDIR" "$PTERO/storage/app/kruzzyx"
+
+# ================================================================= CSS
+cat > "$PUB/kx.css" <<'KX_CSS'
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Archivo+Black&display=swap');
+
+:root{
+  --kx-bg:#f7ecd6;--kx-card:#fff7e6;--kx-card2:#efe2c0;--kx-inp:#fffdf6;--kx-ink:#1a1410;--kx-line:#1a1410;
+  --kx-a1:#ee3a2c;--kx-a2:#f3c64a;--kx-a3:#3aa76d;--kx-on1:#fff;--kx-on2:#1a1410;--kx-ov:.7;
+  --kx-b:3px solid var(--kx-line);--kx-sh:4px 4px 0 var(--kx-line);--kx-r:14px;
+  --kx-font:'Space Grotesk',system-ui,-apple-system,sans-serif;--kx-head:'Archivo Black','Space Grotesk',sans-serif;
+}
+
+/* ============================ DASAR ============================ */
+html.kx-on{background:var(--kx-bg)!important}
+html.kx-on body{background:transparent!important;color:var(--kx-ink)!important;font-family:var(--kx-font)!important;-webkit-font-smoothing:antialiased;min-height:100vh}
+html.kx-on ::selection{background:var(--kx-a2);color:var(--kx-on2)}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--kx-card2);border-left:2px solid var(--kx-line)}
+::-webkit-scrollbar-thumb{background:var(--kx-a1);border:2px solid var(--kx-line);border-radius:8px}
+
+#kx-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(rgba(0,0,0,.11) 1.2px,transparent 1.6px) 0 0/22px 22px,var(--kx-bg)}
+#kx-bg .kx-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#kx-bg.has-media::after{content:"";position:absolute;inset:0;background:var(--kx-bg);opacity:var(--kx-ov)}
+
+/* grain */
+@keyframes kx-grain{0%,100%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}}
+html.kx-on body::after{content:"";position:fixed;inset:-10%;pointer-events:none;z-index:9997;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:kx-grain 1.2s steps(5) infinite}
+
+/* ============================ CLIENT (DASHBOARD / SERVER / ACCOUNT) ============================ */
+html.kx-client #app{background:transparent!important;color:var(--kx-ink)}
+html.kx-client h1,html.kx-client h2,html.kx-client h3,html.kx-client h4{font-family:var(--kx-head)!important;font-weight:400!important;letter-spacing:.01em;color:var(--kx-ink)!important}
+html.kx-client a{color:var(--kx-a1);font-weight:700}
+html.kx-client p,html.kx-client label,html.kx-client li,html.kx-client td,html.kx-client th{font-family:var(--kx-font)}
+html.kx-client hr{border-color:var(--kx-line)!important;border-width:2px}
+html.kx-client code,html.kx-client pre{font-family:ui-monospace,Menlo,monospace}
+
+/* painter classes */
+.kx-s{border:var(--kx-b)!important;border-radius:var(--kx-r)!important;box-shadow:var(--kx-sh)!important;color:var(--kx-ink)!important}
+.kx-s.kx-d0,.kx-s.kx-d1{background:var(--kx-card)!important}
+.kx-s.kx-d2{background:var(--kx-card2)!important;box-shadow:none!important;border-width:2px!important}
+.kx-clear{background:transparent!important}
+.kx-t{color:var(--kx-ink)!important}
+.kx-ta{color:var(--kx-a1)!important}
+
+/* navbar */
+.kx-nav,.kx-nav.kx-s{background:transparent!important;border:0!important;box-shadow:none!important;padding:14px 16px 4px!important;overflow:visible!important}
+.kx-nav>div,.kx-nav>div>div{height:auto!important;max-width:1200px;margin-left:auto;margin-right:auto;align-items:center;gap:8px}
+#logo{flex:1}
+.kx-brand{display:inline-flex!important;align-items:center;background:var(--kx-a1)!important;color:var(--kx-on1)!important;border:var(--kx-b);border-radius:14px;box-shadow:var(--kx-sh);padding:12px 18px!important;font-family:var(--kx-head)!important;font-size:22px!important;font-weight:400!important;line-height:1;text-decoration:none!important;height:auto!important;transition:transform .12s,box-shadow .12s}
+.kx-brand:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--kx-line)}
+.kx-navlink{display:inline-flex!important;align-items:center;justify-content:center;min-width:48px;height:48px!important;padding:0 14px!important;margin-left:6px;background:var(--kx-a2)!important;color:var(--kx-on2)!important;border:var(--kx-b)!important;border-radius:14px!important;box-shadow:var(--kx-sh)!important;box-sizing:border-box;transition:transform .12s,box-shadow .12s}
+.kx-navlink:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--kx-line)!important;color:var(--kx-on2)!important}
+.kx-navlink:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--kx-line)!important}
+.kx-navlink.active{background:var(--kx-card)!important}
+.kx-navlink svg,.kx-navlink *{color:inherit!important}
+
+/* sub navigation (server / account) */
+html.kx-client a.active{background:var(--kx-a1)!important;color:var(--kx-on1)!important;border-radius:10px;box-shadow:none!important}
+html.kx-client a.active *{color:var(--kx-on1)!important}
+
+/* buttons */
+html.kx-client button:not(.kx-btn-n){font-family:var(--kx-font)!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;background:var(--kx-a2)!important;color:var(--kx-on2)!important;border:var(--kx-b)!important;border-radius:12px!important;box-shadow:3px 3px 0 var(--kx-line)!important;transition:transform .12s,box-shadow .12s,background .12s}
+html.kx-client button.kx-btn-r{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-client button.kx-btn-g{background:var(--kx-a3)!important;color:#fff!important}
+html.kx-client button.kx-btn-n{background:transparent!important;border:2px solid transparent!important;box-shadow:none!important;border-radius:10px!important}
+html.kx-client button *{color:inherit!important}
+html.kx-client button:not(.kx-btn-n):hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--kx-line)!important}
+html.kx-client button:not(.kx-btn-n):active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--kx-line)!important}
+html.kx-client button.kx-btn-n:hover{border-color:var(--kx-line)!important;background:var(--kx-card2)!important}
+html.kx-client button:disabled{opacity:.5;cursor:not-allowed}
+
+/* input */
+html.kx-client input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html.kx-client textarea,html.kx-client select{background:var(--kx-inp)!important;color:var(--kx-ink)!important;border:var(--kx-b)!important;border-radius:10px!important;box-shadow:3px 3px 0 var(--kx-line)!important;font-family:var(--kx-font)!important;outline:none!important;transition:box-shadow .12s,background .12s}
+html.kx-client input:focus:not([type=checkbox]):not([type=radio]),html.kx-client textarea:focus,html.kx-client select:focus{background:var(--kx-card)!important;box-shadow:4px 4px 0 var(--kx-a1)!important}
+html.kx-client ::placeholder{color:var(--kx-ink);opacity:.45}
+html.kx-client input.kx-cb{appearance:none;-webkit-appearance:none;width:22px;height:22px;border:var(--kx-b)!important;border-radius:6px;background:var(--kx-inp)!important;display:inline-grid;place-content:center;box-shadow:2px 2px 0 var(--kx-line);cursor:pointer;vertical-align:middle;transition:background .12s}
+html.kx-client input.kx-cb:checked{background:var(--kx-a1)!important}
+html.kx-client input.kx-cb:checked::after{content:"";width:6px;height:11px;border:solid var(--kx-on1);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+
+/* tabel */
+html.kx-client table{border-collapse:separate;border-spacing:0}
+html.kx-client th{background:var(--kx-a2)!important;color:var(--kx-on2)!important;font-weight:700}
+
+/* server row + bento */
+.kx-bento{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;align-items:stretch}
+.kx-bento>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important}
+.kx-bento>.kx-srvrow{grid-column:auto}
+.kx-bento>.kx-srvrow.kx-w2{grid-column:span 2}
+@media(max-width:700px){.kx-bento>.kx-srvrow.kx-w2{grid-column:auto}}
+.kx-srvrow{display:flex!important;align-items:center;gap:14px;padding:16px!important;position:relative;text-decoration:none!important;background:var(--kx-card2)!important;border:var(--kx-b)!important;border-radius:var(--kx-r)!important;box-shadow:var(--kx-sh)!important;transition:transform .14s,box-shadow .14s}
+.kx-srvrow:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--kx-line)!important}
+.kx-srvrow *{color:var(--kx-ink)!important}
+.kx-srvrow .icon{width:50px;height:50px;flex:none;display:grid;place-items:center;background:var(--kx-card)!important;border:var(--kx-b);border-radius:12px}
+.kx-srvrow .status-bar{position:static!important;width:14px!important;height:44px!important;margin:0 0 0 auto!important;border:var(--kx-b);border-radius:8px!important;opacity:1!important;flex:none}
+
+/* konsol */
+html.kx-client #terminal,html.kx-client .xterm{background:#17120d!important;border-radius:12px}
+html.kx-client #terminal{border:var(--kx-b);box-shadow:var(--kx-sh);padding:6px}
+html.kx-client .xterm-viewport{background:#17120d!important}
+
+/* banner dashboard */
+#kx-banner{position:relative;max-width:1200px;width:calc(100% - 32px);margin:12px auto 18px;border:var(--kx-b);border-radius:20px;box-shadow:var(--kx-sh);overflow:hidden;text-align:center;padding:30px 16px 24px;background:var(--kx-bimg,linear-gradient(135deg,var(--kx-a1),var(--kx-a2))) center/cover}
+#kx-banner::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.22)}
+#kx-banner>*{position:relative}
+#kx-banner .t1{display:block;font-family:var(--kx-head);color:#fff;font-size:clamp(20px,6vw,34px);text-shadow:3px 3px 0 #1a1410,-1px -1px 0 #1a1410,1px -1px 0 #1a1410,-1px 1px 0 #1a1410}
+#kx-banner .t2{display:block;font-family:var(--kx-head);color:var(--kx-a2);font-size:clamp(34px,11vw,68px);line-height:1;margin:2px 0 14px;text-shadow:4px 4px 0 #1a1410,-1px -1px 0 #1a1410,1px -1px 0 #1a1410,-1px 1px 0 #1a1410}
+#kx-banner .pill{display:inline-block;background:var(--kx-card);color:var(--kx-ink);border:var(--kx-b);border-radius:999px;padding:5px 16px;font-weight:700;font-size:14px;box-shadow:2px 2px 0 var(--kx-line)}
+
+/* footer */
+#kx-footer{max-width:1200px;width:calc(100% - 32px);margin:26px auto 90px;text-align:center;color:var(--kx-ink);font-size:14px}
+#kx-footer .kx-copy{margin-bottom:18px}
+#kx-footer .kx-copy b{color:var(--kx-a1)}
+.kx-cred{background:var(--kx-a1);color:var(--kx-on1);border:var(--kx-b);border-radius:14px;box-shadow:var(--kx-sh);padding:14px}
+.kx-cred small{display:block;letter-spacing:.2em;font-size:12px;opacity:.9;font-family:ui-monospace,Menlo,monospace}
+.kx-cred p{margin:6px 0 12px;font-size:14px;color:var(--kx-on1)}
+.kx-tgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kx-tg{display:flex;align-items:center;gap:10px;text-align:left;background:var(--kx-card);color:var(--kx-ink)!important;border:var(--kx-b);border-radius:12px;padding:8px 12px;text-decoration:none!important;box-shadow:2px 2px 0 var(--kx-line);transition:transform .12s,box-shadow .12s}
+.kx-tg:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--kx-line)}
+.kx-tg:nth-child(1) i{background:var(--kx-a3)}.kx-tg:nth-child(2) i{background:var(--kx-card2)}.kx-tg:nth-child(3) i{background:var(--kx-a2)}
+.kx-tg i{width:30px;height:30px;flex:none;border:2px solid var(--kx-line);border-radius:50%;display:grid;place-items:center}
+.kx-tg i svg{width:15px;height:15px}
+.kx-tg span{display:block;line-height:1.2;font-weight:700}
+.kx-tg span small{display:block;font-weight:500;font-size:11px;opacity:.7}
+
+/* FAB musik */
+#kx-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;flex-direction:column;gap:12px}
+#kx-fab button{width:50px!important;height:50px!important;padding:0!important;border-radius:50%!important;background:var(--kx-card)!important;color:var(--kx-ink)!important;border:var(--kx-b)!important;box-shadow:var(--kx-sh)!important;display:grid!important;place-items:center;cursor:pointer;transition:transform .12s,box-shadow .12s}
+#kx-fab button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--kx-line)!important}
+#kx-fab button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--kx-line)!important}
+#kx-fab button.off{background:var(--kx-card2)!important}
+#kx-fab svg{width:22px;height:22px;color:var(--kx-ink)!important}
+
+/* skeleton */
+@keyframes kx-sh{to{background-position:-200% 0}}
+.kx-sk,#kx-skel>div{background:linear-gradient(90deg,var(--kx-card2) 25%,var(--kx-card) 50%,var(--kx-card2) 75%)!important;background-size:200% 100%;animation:kx-sh 1.3s linear infinite;border:var(--kx-b);border-radius:var(--kx-r)}
+.kx-sk{min-height:160px;box-shadow:var(--kx-sh)}
+.kx-sk>*{visibility:hidden}
+#kx-skel{position:fixed;inset:96px 0 0 0;z-index:5;pointer-events:none;display:grid;gap:16px;max-width:1200px;margin:0 auto;padding:0 16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));grid-auto-rows:110px;align-content:start;transition:opacity .3s}
+#kx-skel.out{opacity:0}
+#kx-skel .w2{grid-column:span 2}#kx-skel .h2{grid-row:span 2}
+
+/* auth */
+.kx-logo{display:inline-block;font-family:var(--kx-head);font-size:40px;color:var(--kx-on1);background:var(--kx-a1);border:var(--kx-b);border-radius:16px;box-shadow:var(--kx-sh);padding:10px 20px;transform:rotate(-2deg);margin:0 auto 14px}
+body.kx-auth img[src*="pterodactyl"]{display:none!important}
+
+/* ============================ ADMIN (AdminLTE) ============================ */
+html.kx-admin,html.kx-admin body{color:var(--kx-ink)!important;font-family:var(--kx-font)!important}
+html.kx-admin body,html.kx-admin .wrapper,html.kx-admin .content-wrapper,html.kx-admin .right-side{background:transparent!important}
+html.kx-admin h1,html.kx-admin h2,html.kx-admin h3,html.kx-admin h4,html.kx-admin h5,html.kx-admin .box-title{font-family:var(--kx-head)!important;font-weight:400!important;color:var(--kx-ink)!important}
+html.kx-admin a{color:var(--kx-a1)}
+html.kx-admin a:hover{color:var(--kx-ink)}
+html.kx-admin .text-muted,html.kx-admin small{color:var(--kx-ink)!important;opacity:.7}
+html.kx-admin hr{border-top:3px solid var(--kx-line)}
+html.kx-admin .content-header>h1>small{font-family:var(--kx-font);opacity:.7}
+html.kx-admin .breadcrumb{background:transparent!important}
+html.kx-admin .breadcrumb>li,html.kx-admin .breadcrumb>li+li:before{color:var(--kx-ink)!important}
+
+/* header */
+html.kx-admin .main-header,html.kx-admin .main-header .navbar{background:transparent!important;border:0!important;box-shadow:none!important}
+html.kx-admin .main-header .logo{background:var(--kx-a1)!important;color:var(--kx-on1)!important;font-family:var(--kx-head)!important;font-weight:400!important;border:var(--kx-b)!important;border-radius:14px;box-shadow:var(--kx-sh);margin:6px 0 0 8px;width:214px!important;height:44px!important;line-height:38px!important;text-align:center}
+html.kx-admin .main-header .navbar{margin-left:230px!important;margin-top:6px;min-height:44px}
+html.kx-admin .main-header .sidebar-toggle,html.kx-admin .main-header .navbar-custom-menu>.navbar-nav>li>a{background:var(--kx-a2)!important;color:var(--kx-on2)!important;border:var(--kx-b)!important;border-radius:12px!important;box-shadow:3px 3px 0 var(--kx-line);height:44px;padding:11px 14px!important;margin:0 0 0 10px!important}
+html.kx-admin .main-header .sidebar-toggle:hover,html.kx-admin .main-header .navbar-custom-menu>.navbar-nav>li>a:hover{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+
+/* sidebar */
+html.kx-admin .main-sidebar{background:var(--kx-card)!important;border-right:var(--kx-b);box-shadow:4px 0 0 var(--kx-line);padding-top:62px!important}
+html.kx-admin .sidebar-menu>li>a{color:var(--kx-ink)!important;font-weight:700;margin:4px 10px;padding:10px 12px;border:3px solid transparent;border-radius:12px;background:transparent!important;transition:transform .12s,box-shadow .12s}
+html.kx-admin .sidebar-menu>li:hover>a{background:var(--kx-a2)!important;color:var(--kx-on2)!important;border-color:var(--kx-line);box-shadow:3px 3px 0 var(--kx-line);transform:translate(-1px,-1px)}
+html.kx-admin .sidebar-menu>li.active>a{background:var(--kx-a1)!important;color:var(--kx-on1)!important;border-color:var(--kx-line);box-shadow:3px 3px 0 var(--kx-line)}
+html.kx-admin .sidebar-menu>li.header{background:transparent!important;color:var(--kx-ink)!important;opacity:.6;font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;font-size:11px}
+html.kx-admin .sidebar-menu .treeview-menu{background:var(--kx-card2)!important}
+html.kx-admin .sidebar-menu .treeview-menu>li>a{color:var(--kx-ink)!important}
+
+/* kotak putih -> kartu */
+html.kx-admin .box,html.kx-admin .nav-tabs-custom,html.kx-admin .info-box,html.kx-admin .small-box,html.kx-admin .modal-content,html.kx-admin .well,html.kx-admin .panel,html.kx-admin .dropdown-menu,html.kx-admin .popover,html.kx-admin .list-group-item,html.kx-admin .box.box-solid,html.kx-admin .select2-dropdown{background:var(--kx-card)!important;color:var(--kx-ink)!important;border:var(--kx-b)!important;border-radius:var(--kx-r)!important;box-shadow:var(--kx-sh)!important}
+html.kx-admin .box-header,html.kx-admin .box-body,html.kx-admin .modal-header,html.kx-admin .modal-body,html.kx-admin .modal-footer,html.kx-admin .tab-content,html.kx-admin .panel-body,html.kx-admin .nav-tabs-custom>.tab-content{background:transparent!important;color:var(--kx-ink)!important;border-color:var(--kx-line)!important}
+html.kx-admin .box-header.with-border,html.kx-admin .modal-header{border-bottom:3px solid var(--kx-line)!important}
+html.kx-admin .box-footer,html.kx-admin .modal-footer,html.kx-admin .panel-footer{background:var(--kx-card2)!important;border-top:3px solid var(--kx-line)!important;border-radius:0 0 11px 11px}
+html.kx-admin .box.box-primary>.box-header,html.kx-admin .box.box-info>.box-header,html.kx-admin .box.box-warning>.box-header{background:var(--kx-a2)!important}
+html.kx-admin .box.box-danger>.box-header{background:var(--kx-a1)!important}
+html.kx-admin .box.box-danger>.box-header .box-title{color:var(--kx-on1)!important}
+html.kx-admin .box.box-success>.box-header{background:var(--kx-a3)!important}
+html.kx-admin .box-header .box-title{color:var(--kx-on2)!important}
+html.kx-admin .box-header{border-radius:11px 11px 0 0}
+html.kx-admin .box-default>.box-header{background:var(--kx-card2)!important}
+html.kx-admin .box-default>.box-header .box-title{color:var(--kx-ink)!important}
+html.kx-admin .modal-backdrop.in{opacity:.55;background:#000}
+
+/* small-box / info-box */
+html.kx-admin .small-box h3,html.kx-admin .small-box p,html.kx-admin .info-box-number,html.kx-admin .info-box-text{color:inherit!important;font-family:var(--kx-head)}
+html.kx-admin .small-box.bg-aqua,html.kx-admin .small-box.bg-yellow,html.kx-admin .small-box.bg-orange{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+html.kx-admin .small-box.bg-red,html.kx-admin .small-box.bg-maroon{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .small-box.bg-green,html.kx-admin .small-box.bg-olive,html.kx-admin .small-box.bg-teal{background:var(--kx-a3)!important;color:#fff!important}
+html.kx-admin .small-box.bg-blue,html.kx-admin .small-box.bg-purple,html.kx-admin .small-box.bg-navy,html.kx-admin .small-box.bg-gray{background:var(--kx-card2)!important;color:var(--kx-ink)!important}
+html.kx-admin .small-box>.small-box-footer{background:rgba(0,0,0,.14)!important;color:inherit!important;border-radius:0 0 11px 11px}
+html.kx-admin .small-box .icon{color:rgba(0,0,0,.18)!important}
+html.kx-admin .info-box-icon{background:var(--kx-a2)!important;color:var(--kx-on2)!important;border-right:var(--kx-b);border-radius:11px 0 0 11px}
+html.kx-admin .info-box-content,html.kx-admin .info-box .progress-description{color:var(--kx-ink)!important}
+
+/* callout / alert / label */
+html.kx-admin .callout,html.kx-admin .alert{border:var(--kx-b)!important;border-radius:var(--kx-r)!important;box-shadow:var(--kx-sh)}
+html.kx-admin .callout.callout-info,html.kx-admin .callout.callout-warning,html.kx-admin .alert-info,html.kx-admin .alert-warning{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+html.kx-admin .callout.callout-danger,html.kx-admin .alert-danger{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .callout.callout-success,html.kx-admin .alert-success{background:var(--kx-a3)!important;color:#fff!important}
+html.kx-admin .callout a,html.kx-admin .alert a{color:inherit!important;text-decoration:underline}
+html.kx-admin .callout h4,html.kx-admin .callout p,html.kx-admin .alert h4{color:inherit!important}
+html.kx-admin .label,html.kx-admin .badge{border:2px solid var(--kx-line);border-radius:8px;font-weight:700;padding:.25em .6em;color:var(--kx-ink)!important;background:var(--kx-card2)!important}
+html.kx-admin .label-success,html.kx-admin .label-success.label{background:var(--kx-a3)!important;color:#fff!important}
+html.kx-admin .label-danger{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .label-warning,html.kx-admin .label-primary,html.kx-admin .label-info{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+
+/* tombol */
+html.kx-admin .btn{font-family:var(--kx-font);font-weight:700;border:var(--kx-b)!important;border-radius:12px!important;box-shadow:3px 3px 0 var(--kx-line)!important;text-shadow:none;transition:transform .12s,box-shadow .12s,background .12s}
+html.kx-admin .btn-default{background:var(--kx-card2)!important;color:var(--kx-ink)!important}
+html.kx-admin .btn-primary,html.kx-admin .btn-warning,html.kx-admin .btn-info{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+html.kx-admin .btn-success{background:var(--kx-a3)!important;color:#fff!important}
+html.kx-admin .btn-danger{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .btn:hover:not(.disabled):not([disabled]){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--kx-line)!important}
+html.kx-admin .btn:active:not(.disabled):not([disabled]){transform:translate(3px,3px);box-shadow:0 0 0 var(--kx-line)!important}
+html.kx-admin .btn[disabled],html.kx-admin .btn.disabled{opacity:.5}
+html.kx-admin .btn-group .btn{margin-right:4px}
+
+/* form */
+html.kx-admin .form-control,html.kx-admin .input-group-addon,html.kx-admin .select2-container--default .select2-selection--single,html.kx-admin .select2-container--default .select2-selection--multiple{background:var(--kx-inp)!important;color:var(--kx-ink)!important;border:var(--kx-b)!important;border-radius:10px!important;box-shadow:3px 3px 0 var(--kx-line)!important;height:auto;min-height:36px}
+html.kx-admin .input-group-addon{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+html.kx-admin .form-control:focus{background:var(--kx-card)!important;box-shadow:4px 4px 0 var(--kx-a1)!important;border-color:var(--kx-line)!important}
+html.kx-admin .form-control[disabled],html.kx-admin .form-control[readonly]{background:var(--kx-card2)!important;opacity:.85}
+html.kx-admin .select2-container--default .select2-selection--single .select2-selection__rendered{color:var(--kx-ink)!important;line-height:30px}
+html.kx-admin .select2-container--default .select2-selection--single .select2-selection__arrow{height:34px}
+html.kx-admin .select2-container--default .select2-results__option{color:var(--kx-ink)}
+html.kx-admin .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .select2-container--default .select2-search--dropdown .select2-search__field{background:var(--kx-inp);color:var(--kx-ink);border:2px solid var(--kx-line)}
+html.kx-admin input[type=checkbox],html.kx-admin input[type=radio]{accent-color:var(--kx-a1);width:18px;height:18px}
+html.kx-admin .help-block,html.kx-admin .control-label{color:var(--kx-ink)!important}
+html.kx-admin .dropdown-menu>li>a{color:var(--kx-ink)!important}
+html.kx-admin .dropdown-menu>li>a:hover{background:var(--kx-a2)!important}
+
+/* tabel */
+html.kx-admin .table,html.kx-admin table{background:transparent!important;color:var(--kx-ink)!important}
+html.kx-admin .table>thead>tr>th{background:var(--kx-a2)!important;color:var(--kx-on2)!important;border-bottom:3px solid var(--kx-line)!important;border-top:0!important}
+html.kx-admin .table>tbody>tr>td,html.kx-admin .table>tbody>tr>th{border-top:2px solid rgba(0,0,0,.16)!important;background:transparent!important;color:var(--kx-ink)!important;vertical-align:middle!important}
+html.kx-admin .table-striped>tbody>tr:nth-of-type(odd)>td{background:var(--kx-card2)!important}
+html.kx-admin .table-hover>tbody>tr:hover>td{background:var(--kx-a2)!important;color:var(--kx-on2)!important}
+html.kx-admin .table-bordered,html.kx-admin .table-bordered>tbody>tr>td{border-color:var(--kx-line)!important}
+
+/* tab, pagination, progress */
+html.kx-admin .nav-tabs-custom>.nav-tabs{background:var(--kx-card2)!important;border-bottom:3px solid var(--kx-line)!important;border-radius:11px 11px 0 0}
+html.kx-admin .nav-tabs-custom>.nav-tabs>li>a{color:var(--kx-ink)!important;font-weight:700;border-right:2px solid var(--kx-line)}
+html.kx-admin .nav-tabs-custom>.nav-tabs>li.active,html.kx-admin .nav-tabs-custom>.nav-tabs>li.active>a{background:var(--kx-a1)!important;color:var(--kx-on1)!important;border-top-color:transparent!important}
+html.kx-admin .nav-tabs-custom>.nav-tabs>li:not(.active):hover>a{background:var(--kx-a2)!important}
+html.kx-admin .nav-pills>li>a{color:var(--kx-ink)!important;font-weight:700}
+html.kx-admin .nav-pills>li.active>a{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .pagination>li>a,html.kx-admin .pagination>li>span{background:var(--kx-card)!important;color:var(--kx-ink)!important;border:3px solid var(--kx-line)!important;margin:0 3px;border-radius:10px!important;font-weight:700}
+html.kx-admin .pagination>.active>a,html.kx-admin .pagination>.active>span{background:var(--kx-a1)!important;color:var(--kx-on1)!important}
+html.kx-admin .progress{background:var(--kx-card2)!important;border:3px solid var(--kx-line);border-radius:999px;height:16px;box-shadow:none}
+html.kx-admin .progress-bar{background:var(--kx-a1)!important}
+html.kx-admin pre{background:#17120d!important;color:#f7ecd6!important;border:var(--kx-b);border-radius:10px}
+html.kx-admin code{background:var(--kx-card2);color:var(--kx-a1);border:2px solid var(--kx-line);border-radius:6px;padding:1px 6px}
+html.kx-admin pre code{background:transparent;border:0;color:inherit}
+html.kx-admin .main-footer{background:transparent!important;border-top:3px solid var(--kx-line)!important;color:var(--kx-ink)!important}
+html.kx-admin .main-footer a{font-weight:700}
+html.kx-admin [style*="background-color: #fff"],html.kx-admin [style*="background-color:#fff"],html.kx-admin [style*="background: #fff"],html.kx-admin [style*="background:#fff"],html.kx-admin [style*="background: white"],html.kx-admin [style*="background-color: white"]{background:var(--kx-card)!important;color:var(--kx-ink)!important}
+html.kx-admin .bg-white,html.kx-admin .bg-gray-light,html.kx-admin .bg-gray{background:var(--kx-card)!important;color:var(--kx-ink)!important}
+
+/* bento admin */
+html.kx-admin .kx-bento-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:0 0 6px}
+html.kx-admin .kx-bento-row:before,html.kx-admin .kx-bento-row:after{display:none}
+html.kx-admin .kx-bento-row>[class*="col-"]{float:none;width:auto;padding:0}
+html.kx-admin .kx-bento-row .small-box,html.kx-admin .kx-bento-row .info-box{margin-bottom:0;height:100%}
+html.kx-admin .kx-pre{opacity:0}
+.kx-credit{opacity:.9}
+
+@media(max-width:767px){
+  html.kx-admin .main-header .logo{width:calc(100% - 16px)!important}
+  html.kx-admin .main-header .navbar{margin-left:0!important}
+  .kx-nav,.kx-nav.kx-s{padding:10px 10px 2px!important}
+  #kx-footer{margin-bottom:100px}
+}
+@media(prefers-reduced-motion:reduce){
+  html.kx-on body::after{animation:none}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+KX_CSS
+ok "kx.css ditulis"
+
+# ================================================================= JS
+cat > "$PUB/kx.js" <<'KX_JS'
+(function(){
+'use strict';
+if(window.__kx)return;window.__kx=1;
+var KX=window.KX||{},MODE=KX.mode||'client',D=document,W=window;
+var reduce=W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function $(s,r){return(r||D).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||D).querySelectorAll(s))}
+function el(t,c,h){var e=D.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ls(src){return new Promise(function(res){var s=D.createElement('script');s.src=src;s.async=true;s.onload=function(){res(1)};s.onerror=function(){res(0)};D.head.appendChild(s)})}
+function store(o,k,v){try{if(v===undefined)return o.getItem(k);o.setItem(k,v)}catch(e){return null}}
+
+/* ---------- library dari CDN (kalau gagal, tema tetap jalan tanpa animasi lanjutan) ---------- */
+var libs=Promise.all([
+  ls('https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js'),
+  ls('https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js'),
+  ls('https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js')
+]);
+
+/* ---------- background ---------- */
+function initBg(){
+  var bg=el('div');bg.id='kx-bg';var b=KX.bg||{};
+  if(b.url){
+    bg.className='has-media';
+    if(b.type==='video'){
+      var v=D.createElement('video');v.className='kx-media';v.src=b.url;
+      v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.preload='auto';
+      v.setAttribute('muted','');v.setAttribute('playsinline','');
+      bg.appendChild(v);
+      var go=function(){var p=v.play();if(p&&p.catch)p.catch(function(){})};
+      go();D.addEventListener('visibilitychange',function(){D.hidden?v.pause():go()});
+    }else{
+      var i=D.createElement('img');i.className='kx-media';i.src=b.url;i.alt='';bg.appendChild(i);
+      if(MODE==='client'&&b.type==='image')D.documentElement.style.setProperty('--kx-bimg','url("'+b.url+'")');
+    }
+  }
+  D.documentElement.style.setProperty('--kx-ov',((KX.overlay==null?70:KX.overlay)/100));
+  D.body.insertBefore(bg,D.body.firstChild);
+}
+
+/* ---------- musik ---------- */
+var IC={
+ von:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+ voff:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>',
+ mon:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ moff:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/>'
+};
+function svg(p){return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'}
+function initAudio(){
+  var a=KX.audio;if(!a||!a.url)return;
+  var au=new Audio(a.url);au.loop=true;au.preload='auto';
+  au.volume=Math.max(0,Math.min(1,(a.volume==null?60:a.volume)/100));
+  var muted=store(W.localStorage,'kx_muted')==='1',paused=store(W.sessionStorage,'kx_paused')==='1';
+  au.muted=muted;
+  var t0=parseFloat(store(W.sessionStorage,'kx_t')||'0')||0;
+  au.addEventListener('loadedmetadata',function(){if(t0&&au.duration){try{au.currentTime=t0%au.duration}catch(e){}}});
+  var evs=['pointerdown','keydown','touchstart'],armed=false;
+  function once(){evs.forEach(function(e){D.removeEventListener(e,once,true)});armed=false;if(!paused&&a.autoplay!==false)play()}
+  function gesture(){if(armed)return;armed=true;evs.forEach(function(e){D.addEventListener(e,once,true)})}
+  function play(){var p=au.play();if(p&&p.catch)p.catch(gesture)}
+  setInterval(function(){if(!au.paused)store(W.sessionStorage,'kx_t',String(au.currentTime))},1000);
+  W.addEventListener('pagehide',function(){store(W.sessionStorage,'kx_t',String(au.currentTime))});
+  var fab=el('div');fab.id='kx-fab';
+  var bm=el('button');bm.type='button';bm.setAttribute('aria-label','Suara');
+  var bp=el('button');bp.type='button';bp.setAttribute('aria-label','Musik');
+  fab.appendChild(bm);fab.appendChild(bp);D.body.appendChild(fab);
+  function draw(){
+    bm.innerHTML=svg(muted?IC.voff:IC.von);bm.classList.toggle('off',muted);
+    bp.innerHTML=svg(paused?IC.moff:IC.mon);bp.classList.toggle('off',paused);
+  }
+  bm.onclick=function(){muted=!muted;au.muted=muted;store(W.localStorage,'kx_muted',muted?'1':'0');draw()};
+  bp.onclick=function(){paused=!paused;store(W.sessionStorage,'kx_paused',paused?'1':'0');if(paused)au.pause();else play();draw()};
+  draw();
+  if(a.autoplay!==false&&!paused)play();
+  libs.then(function(){try{if(!reduce&&W.Motion&&Motion.animate)Motion.animate(fab.children,{scale:[0,1]},{duration:.45,delay:Motion.stagger?Motion.stagger(.1,{startDelay:.3}):0})}catch(e){}});
+}
+
+/* ---------- Lenis smooth scroll ---------- */
+function initLenis(){
+  if(reduce||!W.Lenis)return;
+  try{
+    var L=new Lenis({duration:1.15,easing:function(t){return Math.min(1,1.001-Math.pow(2,-10*t))},smoothWheel:true,touchMultiplier:1.4,
+      prevent:function(n){return!!(n.closest&&n.closest('.xterm,textarea,.modal,.select2-results,.main-sidebar,[data-lenis-prevent],#modal-mount'))}});
+    W.__kxLenis=L;
+    if(W.gsap){gsap.ticker.add(function(t){L.raf(t*1000)});gsap.ticker.lagSmoothing(0)}
+    else{(function f(t){L.raf(t);requestAnimationFrame(f)})(0)}
+  }catch(e){}
+}
+
+/* ---------- animasi masuk (GSAP / Motion) ---------- */
+function enter(list){
+  if(reduce||!list.length)return;list=list.slice(0,40);
+  try{
+    if(W.gsap)gsap.fromTo(list,{y:16,opacity:0,scale:.985},{y:0,opacity:1,scale:1,duration:.5,ease:'power3.out',stagger:.045,overwrite:'auto',clearProps:'transform,opacity'});
+    else if(W.Motion&&Motion.animate)Motion.animate(list,{opacity:[0,1],transform:['translateY(14px)','none']},{duration:.45});
+  }catch(e){}
+}
+
+/* ---------- painter: ubah permukaan gelap/putih bawaan jadi kartu tema ---------- */
+var SKIPTAG=/^(SVG|PATH|IMG|CANVAS|SCRIPT|STYLE|CIRCLE|G|USE|VIDEO|AUDIO|BR|HR|RECT|LINE|POLYLINE|POLYGON|DEFS|TITLE|LINK|META)$/i;
+function rgb(c){var m=/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,\/]+([\d.]+%?))?\s*\)/.exec(c||'');if(!m)return null;var a=m[4]===undefined?1:(m[4].slice(-1)==='%'?parseFloat(m[4])/100:parseFloat(m[4]));return[+m[1],+m[2],+m[3],a]}
+function hsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0;if(mx!==mn){var d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60}return{h:h,s:s,l:l}}
+var SEEN=new WeakSet();
+function paint(n){
+  if(n.nodeType!==1||n.classList.contains('kx-done'))return;
+  if(SKIPTAG.test(n.tagName))return;
+  if(n.closest('.xterm,#kx-fab,#kx-footer,#kx-banner,#kx-skel,#kx-bg,.kx-skip'))return;
+  n.classList.add('kx-done');
+  var cs=getComputedStyle(n),tag=n.tagName;
+  if(tag==='TEXTAREA'||(n.className&&String(n.className).indexOf('xterm')>-1))n.setAttribute('data-lenis-prevent','');
+  if(tag==='BUTTON'){
+    var c=rgb(cs.backgroundColor),k='y';
+    if(!c||c[3]<.3)k='n';
+    else{var h=hsl(c[0],c[1],c[2]);if(h.s>.35){k=(h.h<25||h.h>335)?'r':(h.h>70&&h.h<170)?'g':'y'}}
+    n.classList.add('kx-btn-'+k);return;
+  }
+  if(tag==='INPUT'){
+    if(n.type==='checkbox'){var r0=n.getBoundingClientRect();if(+cs.opacity>.1&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.position!=='absolute'&&r0.width>6)n.classList.add('kx-cb')}
+    return;
+  }
+  if(tag==='SELECT')return;
+  var bg=rgb(cs.backgroundColor),acc=false;
+  if(bg&&bg[3]>.4){
+    var hh=hsl(bg[0],bg[1],bg[2]);
+    if(hh.s>.4&&hh.l>.15&&hh.l<.85){acc=true;n.classList.add('kx-acc')}
+    else if(bg[3]>.55&&hh.s<.4&&(hh.l<.42||hh.l>.9)&&cs.position!=='fixed'){
+      var r=n.getBoundingClientRect();
+      if(r.width>=W.innerWidth*.97&&r.height>=W.innerHeight*.8)n.classList.add('kx-clear');
+      else if(r.width>2&&r.height>2){
+        var d=0;for(var p=n.parentElement;p&&p.id!=='app';p=p.parentElement)if(p.classList.contains('kx-s'))d++;
+        n.classList.add('kx-s','kx-d'+Math.min(d,2));
+      }
+    }
+  }
+  if(!acc&&!n.closest('.kx-acc,button,.kx-srvrow')){
+    var tc=rgb(cs.color);
+    if(tc){var th=hsl(tc[0],tc[1],tc[2]);if(th.l>.55)n.classList.add(th.s<.3?'kx-t':'kx-ta')}
+  }
+}
+
+/* ---------- komponen: nav, banner, footer, bento, auth ---------- */
+function findNav(){
+  var a=$('#logo')||$('a[href="/account"]');if(!a)return null;
+  var n=a;while(n.parentElement&&n.parentElement.id!=='app'&&n.parentElement!==D.body&&n.getBoundingClientRect().width<W.innerWidth*.9)n=n.parentElement;
+  return n;
+}
+var TG_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
+function tgBtn(h,label){return'<a class="kx-tg" href="https://t.me/'+esc(h)+'" target="_blank" rel="noopener"><i>'+TG_ICON+'</i><span><small>'+label+'</small>@'+esc(h)+'</span></a>'}
+function tgHtml(){
+  var t=KX.tg||{},o='';
+  if(t.install)o+=tgBtn(t.install,'Install panel/tema');
+  if(t.dev)o+=tgBtn(t.dev,'Hubungi dev');
+  if(t.channel)o+=tgBtn(t.channel,'Channel info');
+  return o;
+}
+function mkFooter(){
+  var br=esc(KX.brand||'KruzzyX'),t=KX.tg||{},f=el('div');f.id='kx-footer';
+  var h='<div class="kx-copy"><b>'+br+'</b>&reg; &copy; 2015 - '+new Date().getFullYear()+'</div><div class="kx-cred"><small>PANEL BY '+br.toUpperCase()+'</small>';
+  if(t.install)h+='<p>Mau install panel, protect, atau tema? Langsung ke <b>@'+esc(t.install)+'</b></p>';
+  var b=tgHtml();if(b)h+='<div class="kx-tgrow">'+b+'</div>';
+  f.innerHTML=h+'</div>';return f;
+}
+function mkBanner(){
+  var b=el('div','',
+    '<span class="t1">Welcome to dashboard</span><span class="t2">PTERODACTYL</span><span class="pill">Dev by '+esc(KX.brand||'KruzzyX')+'</span>');
+  b.id='kx-banner';return b;
+}
+function decorate(){
+  if(MODE!=='client')return;
+  var path=location.pathname;
+  D.body.classList.toggle('kx-auth',/^\/auth(\/|$)/.test(path));
+  var nav=findNav();
+  if(nav){
+    nav.classList.add('kx-nav');
+    $$('a,button',nav).forEach(function(x){
+      var brand=!!x.closest('#logo')||(x.getAttribute('href')==='/'&&!x.querySelector('svg')&&x.textContent.trim().length>1);
+      x.classList.add(brand?'kx-brand':'kx-navlink');
+    });
+  }
+  var home=(path==='/'||path==='')&&nav,bn=$('#kx-banner');
+  if(home&&!bn){var nb=mkBanner();nav.insertAdjacentElement('afterend',nb);if(!reduce&&W.Motion&&Motion.animate){try{Motion.animate(nb,{opacity:[0,1],transform:['translateY(-10px)','none']},{duration:.5})}catch(e){}}}
+  if(!home&&bn)bn.remove();
+  var wantF=(path==='/'||path==='')||/^\/account/.test(path),ft=$('#kx-footer');
+  if(wantF&&!ft)D.body.appendChild(mkFooter());
+  if(!wantF&&ft)ft.remove();
+  if(path==='/'||path===''){
+    var rows=$$('a[href^="/server/"]').filter(function(a){return!a.closest('.kx-nav')&&!a.closest('#kx-footer')});
+    rows.forEach(function(a,i){a.classList.add('kx-srvrow');a.classList.toggle('kx-w2',rows.length>2&&i%5===0)});
+    if(rows[0]&&rows[0].parentElement)rows[0].parentElement.classList.add('kx-bento');
+  }
+  if(D.body.classList.contains('kx-auth')){
+    $$('img[src*="pterodactyl"]').forEach(function(img){
+      if(img.dataset.kx)return;img.dataset.kx='1';
+      var l=el('div','kx-logo',esc(KX.brand||'KruzzyX'));img.insertAdjacentElement('afterend',l);
+    });
+  }
+}
+
+/* ---------- skeleton ---------- */
+function initSkel(){
+  if(MODE!=='client')return;var app=$('#app');if(!app||app.children.length)return;
+  var s=el('div','','<div class="w2 h2"></div><div></div><div></div><div class="w2"></div><div></div><div></div>');s.id='kx-skel';D.body.appendChild(s);
+  var t=setInterval(function(){if(app.children.length){clearInterval(t);setTimeout(function(){s.classList.add('out');setTimeout(function(){s.remove()},320)},250)}},80);
+  setTimeout(function(){clearInterval(t);s.remove()},8000);
+}
+function skelScan(){
+  $$('svg[viewBox="0 0 50 50"]').forEach(function(sv){
+    if(sv.__kx)return;sv.__kx=1;
+    var n=sv.parentElement,i=0;
+    while(n&&i<3&&n.getBoundingClientRect().width<240){n=n.parentElement;i++}
+    if(n&&n.getBoundingClientRect().width>=240&&n.textContent.trim()===''&&!n.closest('button'))n.classList.add('kx-sk');
+  });
+  $$('.kx-sk').forEach(function(n){if(!n.querySelector('svg[viewBox="0 0 50 50"]'))n.classList.remove('kx-sk')});
+}
+
+/* ---------- observer ---------- */
+var pend=new Set(),sched=0;
+function queue(n){pend.add(n);if(!sched){sched=1;(W.requestIdleCallback||function(f){setTimeout(f,40)})(flush,{timeout:150})}}
+function walk(root,fresh){
+  var list=[root];
+  if(root.nodeType===1){var all=root.querySelectorAll('*');if(all.length<5000)list=list.concat(Array.prototype.slice.call(all))}
+  list.forEach(function(n){
+    if(n.nodeType!==1)return;
+    var had=n.classList.contains('kx-done');paint(n);
+    if(!had&&!SEEN.has(n)&&n.classList.contains('kx-s')&&!n.classList.contains('kx-d2')){SEEN.add(n);fresh.push(n)}
+  });
+}
+function flush(){
+  sched=0;var nodes=Array.from(pend);pend.clear();var fresh=[];
+  nodes.forEach(function(n){if(n.isConnected)walk(n,fresh)});
+  decorate();skelScan();
+  enter(fresh.filter(function(n){var r=n.getBoundingClientRect();return r.top<W.innerHeight&&r.bottom>0}));
+}
+function initClient(){
+  var mo=new MutationObserver(function(ms){
+    for(var i=0;i<ms.length;i++){
+      var m=ms[i],t=m.target;
+      if(t.nodeType===1&&t.closest&&t.closest('.xterm,#kx-fab,#kx-banner,#kx-footer,#kx-skel,#kx-bg'))continue;
+      if(m.type==='childList'){for(var j=0;j<m.addedNodes.length;j++){var a=m.addedNodes[j];if(a.nodeType===1)queue(a)}}
+      else if(m.type==='attributes'&&t.nodeType===1&&!t.classList.contains('kx-done'))queue(t);
+    }
+  });
+  mo.observe(D.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  ['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(){var r=o.apply(this,arguments);queue(D.body);return r}});
+  W.addEventListener('popstate',function(){queue(D.body)});
+  queue(D.body);
+}
+
+/* ---------- admin ---------- */
+function initAdmin(){
+  $$('.row').forEach(function(r){if(r.querySelector(':scope>[class*="col-"] .small-box,:scope>[class*="col-"] .info-box'))r.classList.add('kx-bento-row')});
+  var f=$('.main-footer');
+  if(f&&!f.dataset.kx){f.dataset.kx='1';var t=KX.tg||{},x=' &bull; Tema oleh <b>'+esc(KX.brand||'KruzzyX')+'</b>';
+    ['install','dev','channel'].forEach(function(k){if(t[k])x+=' &bull; <a href="https://t.me/'+esc(t[k])+'" target="_blank" rel="noopener">@'+esc(t[k])+'</a>'});
+    f.insertAdjacentHTML('beforeend','<span class="kx-credit">'+x+'</span>')}
+  var cards=$$('.small-box,.info-box,.box,.nav-tabs-custom');
+  if(reduce||!cards.length)return;
+  cards.forEach(function(c){c.classList.add('kx-pre')});
+  var done=false;function show(){if(done)return;done=true;cards.forEach(function(c){c.classList.remove('kx-pre')})}
+  setTimeout(show,2200);
+  libs.then(function(){
+    try{
+      if(W.Motion&&Motion.animate){
+        cards.forEach(function(c,i){c.classList.remove('kx-pre');Motion.animate(c,{opacity:[0,1],transform:['translateY(18px)','none']},{duration:.5,delay:Math.min(i,12)*.05})});
+        done=true;
+      }else if(W.gsap){cards.forEach(function(c){c.classList.remove('kx-pre')});gsap.from(cards,{y:18,opacity:0,duration:.5,stagger:.05,ease:'power3.out',clearProps:'all'});done=true}
+      else show();
+    }catch(e){show()}
+  });
+}
+
+/* ---------- start ---------- */
+function start(){
+  initBg();initAudio();
+  if(MODE==='admin')initAdmin();else{initSkel();initClient()}
+  libs.then(initLenis);
+}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
+})();
+KX_JS
+ok "kx.js ditulis"
+
+# ================================================================= BLADE: head
+cat > "$VIEWDIR/head.blade.php" <<'KX_HEAD'
+@if(class_exists(\Pterodactyl\Http\Controllers\Admin\KruzzyxController::class))
+@php
+    $kxC = \Pterodactyl\Http\Controllers\Admin\KruzzyxController::config();
+    $kxP = \Pterodactyl\Http\Controllers\Admin\KruzzyxController::PALETTES[$kxC['palette']];
+    $kxMode = $kxMode ?? 'client';
+    $kxPub = $kxC;
+    unset($kxPub['owner_id'], $kxPub['lock']);
+    $kxPub['mode'] = $kxMode;
+    $kxV = @filemtime(public_path('kruzzyx/kx.js')) ?: 1;
+    $kxVars = '';
+    foreach ($kxP as $kxK => $kxVal) {
+        if ($kxK !== 'name') {
+            $kxVars .= '--kx-' . $kxK . ':' . $kxVal . ';';
+        }
+    }
+@endphp
+@if(!empty($kxC['enabled']))
+<script>document.documentElement.classList.add('kx-on','kx-{{ $kxMode }}');</script>
+<link rel="stylesheet" href="/kruzzyx/kx.css?v={{ $kxV }}">
+<style>:root{ {!! $kxVars !!} }</style>
+<script>window.KX={!! json_encode($kxPub, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT|JSON_UNESCAPED_SLASHES) !!};</script>
+<script defer src="/kruzzyx/kx.js?v={{ $kxV }}"></script>
+@endif
+@endif
+KX_HEAD
+ok "view head ditulis"
+
+# ================================================================= BLADE: halaman admin Theme
+cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
+@extends('layouts.admin')
+
+@section('title')
+    KruzzyX Theme
+@endsection
+
+@section('content-header')
+    <h1>KruzzyX Theme<small>Atur background, warna, dan musik panel.</small></h1>
+    <ol class="breadcrumb">
+        <li><a href="{{ route('admin.index') }}">Admin</a></li>
+        <li class="active">KruzzyX Theme</li>
+    </ol>
+@endsection
+
+@section('content')
+<style>
+    .kx-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+    .kx-pg .box{margin-bottom:0}
+    .kx-pg .wide{grid-column:1/-1}
+    .kx-sw{display:flex;align-items:center;gap:12px;margin:10px 0;cursor:pointer;font-weight:700}
+    .kx-sw input{position:absolute;opacity:0;width:0;height:0}
+    .kx-sw .tr{flex:none;width:58px;height:32px;border:3px solid var(--kx-line,#222);border-radius:999px;background:var(--kx-card2,#ddd);position:relative;box-shadow:2px 2px 0 var(--kx-line,#222);transition:background .15s}
+    .kx-sw .tr:after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--kx-line,#222);transition:left .15s}
+    .kx-sw input:checked+.tr{background:var(--kx-a3,#3aa76d)}
+    .kx-sw input:checked+.tr:after{left:28px}
+    .kx-sw input:focus-visible+.tr{outline:3px solid var(--kx-a1,#3c8dbc);outline-offset:2px}
+    .kx-sw small{display:block;font-weight:400;opacity:.7}
+    .kx-pals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+    .kx-pal{margin:0;cursor:pointer}
+    .kx-pal input{position:absolute;opacity:0}
+    .kx-pal-in{display:block;border:3px solid var(--kx-line,#222);border-radius:12px;padding:10px;background:var(--kx-card,#fff);box-shadow:3px 3px 0 var(--kx-line,#222);transition:transform .12s,box-shadow .12s}
+    .kx-pal:hover .kx-pal-in{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--kx-line,#222)}
+    .kx-pal input:checked+.kx-pal-in{outline:4px solid var(--kx-a1,#3c8dbc);outline-offset:2px}
+    .kx-chips{display:flex;margin-bottom:8px}
+    .kx-chips i{flex:1;height:22px;border:2px solid #1a1410;margin-left:-2px;border-radius:6px}
+    .kx-chips i:first-child{margin-left:0}
+    .kx-prev{margin-top:10px;border:3px solid var(--kx-line,#222);border-radius:12px;overflow:hidden;max-height:200px;background:var(--kx-card2,#eee)}
+    .kx-prev img,.kx-prev video{display:block;width:100%;max-height:200px;object-fit:cover}
+    .kx-note{font-size:12px;opacity:.75;margin-top:6px}
+    fieldset.kx-fs{border:0;padding:0;margin:0;min-width:0}
+</style>
+
+@if(!$canEdit)
+<div class="row"><div class="col-xs-12"><div class="callout callout-warning">
+    <h4>Mode lihat saja</h4>
+    <p>Hanya admin utama (ID <b>{{ $kx['owner_id'] }}</b>) yang boleh mengubah tema ini.</p>
+</div></div></div>
+@endif
+@if(!$ffmpeg)
+<div class="row"><div class="col-xs-12"><div class="callout callout-danger">
+    <h4>ffmpeg tidak ditemukan</h4>
+    <p>File akan disimpan apa adanya (video tidak dibisukan di server, tapi tetap dibisukan di browser). Pasang dengan <code>apt install ffmpeg</code>.</p>
+</div></div></div>
+@endif
+
+<form method="POST" action="{{ route('admin.kruzzyx.update') }}" enctype="multipart/form-data">
+{!! csrf_field() !!}
+<fieldset class="kx-fs" @if(!$canEdit) disabled @endif>
+<div class="kx-pg">
+
+    <div class="box box-primary">
+        <div class="box-header with-border"><h3 class="box-title">Status &amp; akses</h3></div>
+        <div class="box-body">
+            <label class="kx-sw"><input type="checkbox" name="enabled" value="1" {{ !empty($kx['enabled']) ? 'checked' : '' }}><span class="tr"></span><span>Tema aktif<small>Matikan untuk kembali ke tampilan bawaan panel.</small></span></label>
+            <label class="kx-sw"><input type="checkbox" name="lock" value="1" {{ !empty($kx['lock']) ? 'checked' : '' }}><span class="tr"></span><span>Kunci: hanya admin utama yang boleh edit<small>Kalau mati, semua admin boleh mengubah tema.</small></span></label>
+            <div class="form-group">
+                <label>ID admin utama</label>
+                <input type="number" min="1" name="owner_id" class="form-control" value="{{ $kx['owner_id'] }}">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label>Nama brand</label>
+                <input type="text" name="brand" maxlength="24" class="form-control" value="{{ $kx['brand'] }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="box box-warning">
+        <div class="box-header with-border"><h3 class="box-title">Warna (6 pilihan)</h3></div>
+        <div class="box-body">
+            <div class="kx-pals">
+                @foreach($palettes as $key => $p)
+                <label class="kx-pal">
+                    <input type="radio" name="palette" value="{{ $key }}" data-vars="{{ json_encode($p) }}" {{ $kx['palette'] === $key ? 'checked' : '' }}>
+                    <span class="kx-pal-in">
+                        <span class="kx-chips"><i style="background:{{ $p['bg'] }}"></i><i style="background:{{ $p['a1'] }}"></i><i style="background:{{ $p['a2'] }}"></i><i style="background:{{ $p['a3'] }}"></i><i style="background:{{ $p['ink'] }}"></i></span>
+                        <b>{{ $p['name'] }}</b>
+                    </span>
+                </label>
+                @endforeach
+            </div>
+            <div class="kx-note">Pilihan langsung terlihat sebagai pratinjau di halaman ini. Klik Simpan agar berlaku ke semua halaman.</div>
+        </div>
+    </div>
+
+    <div class="box box-success">
+        <div class="box-header with-border"><h3 class="box-title">Latar belakang</h3></div>
+        <div class="box-body">
+            <div class="form-group">
+                <label>Pilih file gambar atau video</label>
+                <input type="file" name="bg" id="kx-bgfile" class="form-control" accept="image/*,video/*">
+                <div class="kx-note">Gambar: jpg, png, webp, gif, avif. Video: mp4, webm, mov, mkv. Suara video otomatis dimatikan.</div>
+            </div>
+            <div class="form-group">
+                <label>Gelapkan/terangkan lapisan (<span id="kx-ovv">{{ $kx['overlay'] }}</span>%)</label>
+                <input type="range" name="overlay" min="0" max="90" value="{{ $kx['overlay'] }}" id="kx-ov" style="width:100%">
+            </div>
+            <div class="kx-prev" id="kx-bgprev" @if(empty($kx['bg']['url'])) style="display:none" @endif>
+                @if(($kx['bg']['type'] ?? '') === 'video')
+                    <video src="{{ $kx['bg']['url'] }}" muted loop autoplay playsinline></video>
+                @elseif(!empty($kx['bg']['url']))
+                    <img src="{{ $kx['bg']['url'] }}" alt="">
+                @endif
+            </div>
+            @if(!empty($kx['bg']['url']))
+            <label class="kx-sw"><input type="checkbox" name="remove_bg" value="1"><span class="tr"></span><span>Hapus background saat ini</span></label>
+            @endif
+        </div>
+    </div>
+
+    <div class="box box-danger">
+        <div class="box-header with-border"><h3 class="box-title">Musik</h3></div>
+        <div class="box-body">
+            <div class="form-group">
+                <label>Pilih file audio</label>
+                <input type="file" name="audio" class="form-control" accept="audio/*">
+                <div class="kx-note">mp3, wav, ogg, m4a, aac, flac, opus. Dikonversi ffmpeg ke mp3 agar ringan. Musik mati saat browser ditutup.</div>
+            </div>
+            @if(!empty($kx['audio']['url']))
+                <audio controls src="{{ $kx['audio']['url'] }}" style="width:100%;margin-bottom:10px"></audio>
+            @endif
+            <div class="form-group">
+                <label>Volume (<span id="kx-vv">{{ $kx['audio']['volume'] }}</span>%)</label>
+                <input type="range" name="volume" min="0" max="100" value="{{ $kx['audio']['volume'] }}" id="kx-vol" style="width:100%">
+            </div>
+            <label class="kx-sw"><input type="checkbox" name="autoplay" value="1" {{ !empty($kx['audio']['autoplay']) ? 'checked' : '' }}><span class="tr"></span><span>Putar otomatis<small>Kalau browser memblokir, musik mulai di sentuhan/klik pertama.</small></span></label>
+            @if(!empty($kx['audio']['url']))
+            <label class="kx-sw"><input type="checkbox" name="remove_audio" value="1"><span class="tr"></span><span>Hapus musik saat ini</span></label>
+            @endif
+        </div>
+    </div>
+
+    <div class="box box-info wide">
+        <div class="box-header with-border"><h3 class="box-title">Telegram di footer</h3></div>
+        <div class="box-body">
+            <div class="row">
+                <div class="col-md-4 form-group"><label>Install panel/tema</label><input type="text" name="tg_install" class="form-control" placeholder="tanpa @" value="{{ $kx['tg']['install'] }}"></div>
+                <div class="col-md-4 form-group"><label>Hubungi dev</label><input type="text" name="tg_dev" class="form-control" placeholder="tanpa @" value="{{ $kx['tg']['dev'] }}"></div>
+                <div class="col-md-4 form-group"><label>Channel info</label><input type="text" name="tg_channel" class="form-control" placeholder="tanpa @" value="{{ $kx['tg']['channel'] }}"></div>
+            </div>
+            <div class="kx-note">Kosongkan kolom yang tidak dipakai, tombolnya otomatis tidak tampil.</div>
+        </div>
+    </div>
+</div>
+</fieldset>
+
+@if($canEdit)
+<div style="margin-top:16px"><button type="submit" class="btn btn-primary btn-lg">Simpan tema</button></div>
+@endif
+</form>
+
+<script>
+(function(){
+    var root=document.documentElement;
+    document.querySelectorAll('input[name=palette]').forEach(function(r){
+        r.addEventListener('change',function(){
+            try{var v=JSON.parse(r.getAttribute('data-vars'));for(var k in v){if(k!=='name')root.style.setProperty('--kx-'+k,v[k])}}catch(e){}
+        });
+    });
+    var f=document.getElementById('kx-bgfile'),pv=document.getElementById('kx-bgprev');
+    if(f)f.addEventListener('change',function(){
+        var x=f.files&&f.files[0];if(!x)return;
+        var u=URL.createObjectURL(x);pv.style.display='block';
+        pv.innerHTML=x.type.indexOf('video')===0?'<video src="'+u+'" muted loop autoplay playsinline></video>':'<img src="'+u+'" alt="">';
+    });
+    function bind(i,o){var a=document.getElementById(i),b=document.getElementById(o);if(a&&b)a.addEventListener('input',function(){b.textContent=a.value})}
+    bind('kx-ov','kx-ovv');bind('kx-vol','kx-vv');
+})();
+</script>
+@endsection
+KX_ADMIN
+ok "view admin ditulis"
+
+# ================================================================= CONTROLLER
+cat > "$CTRL" <<'KX_CTRL'
+<?php
+
+namespace Pterodactyl\Http\Controllers\Admin;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Prologue\Alerts\AlertsMessageBag;
+use Pterodactyl\Http\Controllers\Controller;
+
+class KruzzyxController extends Controller
+{
+    const PALETTES = [
+        'krem'  => ['name' => 'Krem Merah',    'bg' => '#f7ecd6', 'card' => '#fff7e6', 'card2' => '#efe2c0', 'inp' => '#fffdf6', 'ink' => '#1a1410', 'line' => '#1a1410', 'a1' => '#ee3a2c', 'a2' => '#f3c64a', 'a3' => '#3aa76d', 'on1' => '#ffffff', 'on2' => '#1a1410'],
+        'mint'  => ['name' => 'Mint Pop',      'bg' => '#dcf3e6', 'card' => '#f3fff8', 'card2' => '#bfe6d0', 'inp' => '#fbfffd', 'ink' => '#0e2218', 'line' => '#0e2218', 'a1' => '#12a06b', 'a2' => '#ffd23f', 'a3' => '#ff6b5e', 'on1' => '#ffffff', 'on2' => '#0e2218'],
+        'biru'  => ['name' => 'Biru Elektrik', 'bg' => '#e2eaff', 'card' => '#f4f7ff', 'card2' => '#c9d7fb', 'inp' => '#fbfcff', 'ink' => '#0d1433', 'line' => '#0d1433', 'a1' => '#2d58ff', 'a2' => '#ffd93d', 'a3' => '#17b886', 'on1' => '#ffffff', 'on2' => '#0d1433'],
+        'ungu'  => ['name' => 'Ungu Grape',    'bg' => '#eee2fb', 'card' => '#faf5ff', 'card2' => '#dac5f4', 'inp' => '#fdfaff', 'ink' => '#1c0f33', 'line' => '#1c0f33', 'a1' => '#8a3ffc', 'a2' => '#ffd166', 'a3' => '#2fbf8a', 'on1' => '#ffffff', 'on2' => '#1c0f33'],
+        'senja' => ['name' => 'Oranye Senja',  'bg' => '#ffe8d3', 'card' => '#fff6ee', 'card2' => '#ffd1a8', 'inp' => '#fffaf5', 'ink' => '#2a1204', 'line' => '#2a1204', 'a1' => '#ff5f13', 'a2' => '#ffd23f', 'a3' => '#2fa862', 'on1' => '#ffffff', 'on2' => '#2a1204'],
+        'malam' => ['name' => 'Malam Neon',    'bg' => '#15121f', 'card' => '#221e32', 'card2' => '#2d2842', 'inp' => '#171424', 'ink' => '#f4efff', 'line' => '#050409', 'a1' => '#ff3d81', 'a2' => '#f3e04b', 'a3' => '#36e0a1', 'on1' => '#ffffff', 'on2' => '#15121f'],
+    ];
+
+    protected $alert;
+
+    public function __construct(AlertsMessageBag $alert)
+    {
+        $this->alert = $alert;
+    }
+
+    public static function file(): string
+    {
+        return storage_path('app/kruzzyx/theme.json');
+    }
+
+    public static function defaults(): array
+    {
+        return [
+            'enabled' => true,
+            'lock' => true,
+            'owner_id' => 1,
+            'brand' => 'KruzzyX',
+            'palette' => 'krem',
+            'overlay' => 70,
+            'bg' => ['type' => '', 'url' => ''],
+            'audio' => ['url' => '', 'volume' => 60, 'autoplay' => true],
+            'tg' => ['install' => '', 'dev' => '', 'channel' => ''],
+        ];
+    }
+
+    public static function config(): array
+    {
+        $c = self::defaults();
+        if (is_file(self::file())) {
+            $j = json_decode((string) @file_get_contents(self::file()), true);
+            if (is_array($j)) {
+                $c = array_replace_recursive($c, $j);
+            }
+        }
+        if (!isset(self::PALETTES[$c['palette']])) {
+            $c['palette'] = 'krem';
+        }
+
+        return $c;
+    }
+
+    protected function canEdit(Request $request, array $c): bool
+    {
+        $u = $request->user();
+        if (!$u || !$u->root_admin) {
+            return false;
+        }
+
+        return empty($c['lock']) ? true : ((int) $u->id === (int) $c['owner_id']);
+    }
+
+    protected function ffmpeg(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            $o = [];
+            $code = 1;
+            @exec('command -v ffmpeg', $o, $code);
+            $has = ($code === 0);
+        }
+
+        return $has;
+    }
+
+    protected function run(string $cmd): bool
+    {
+        $o = [];
+        $code = 1;
+        @exec($cmd . ' 2>&1', $o, $code);
+
+        return $code === 0;
+    }
+
+    protected function handle($v): string
+    {
+        $v = ltrim(trim((string) $v), '@');
+
+        return substr(preg_replace('/[^A-Za-z0-9_]/', '', $v), 0, 32);
+    }
+
+    protected function drop(string $url): void
+    {
+        if (strpos($url, '/kruzzyx/media/') === 0) {
+            $p = public_path(ltrim($url, '/'));
+            if (is_file($p)) {
+                @unlink($p);
+            }
+        }
+    }
+
+    public function index(Request $request)
+    {
+        $c = self::config();
+
+        return view('kruzzyx.admin', [
+            'kx' => $c,
+            'palettes' => self::PALETTES,
+            'canEdit' => $this->canEdit($request, $c),
+            'ffmpeg' => $this->ffmpeg(),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $c = self::config();
+        if (!$this->canEdit($request, $c)) {
+            $this->alert->danger('Hanya admin utama yang boleh mengubah tema.')->flash();
+
+            return redirect()->route('admin.kruzzyx');
+        }
+
+        @set_time_limit(0);
+        $dir = public_path('kruzzyx/media');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+
+        $c['enabled'] = $request->has('enabled');
+        $c['lock'] = $request->has('lock');
+        $pal = (string) $request->input('palette', 'krem');
+        if (isset(self::PALETTES[$pal])) {
+            $c['palette'] = $pal;
+        }
+        $c['overlay'] = max(0, min(90, (int) $request->input('overlay', 70)));
+        $brand = trim(strip_tags((string) $request->input('brand', 'KruzzyX')));
+        $c['brand'] = $brand !== '' ? mb_substr($brand, 0, 24) : 'KruzzyX';
+        foreach (['install', 'dev', 'channel'] as $k) {
+            $c['tg'][$k] = $this->handle($request->input('tg_' . $k, ''));
+        }
+        $c['audio']['volume'] = max(0, min(100, (int) $request->input('volume', 60)));
+        $c['audio']['autoplay'] = $request->has('autoplay');
+        $oid = (int) $request->input('owner_id', $c['owner_id']);
+        if ($oid > 0) {
+            $c['owner_id'] = $oid;
+        }
+
+        if ($request->has('remove_bg')) {
+            $this->drop($c['bg']['url']);
+            $c['bg'] = ['type' => '', 'url' => ''];
+        }
+        if ($request->has('remove_audio')) {
+            $this->drop($c['audio']['url']);
+            $c['audio']['url'] = '';
+        }
+
+        if ($request->hasFile('bg')) {
+            $r = $this->storeBg($request->file('bg'), $dir);
+            if (is_string($r)) {
+                $this->alert->danger($r)->flash();
+            } else {
+                $this->drop($c['bg']['url']);
+                $c['bg'] = $r;
+            }
+        }
+        if ($request->hasFile('audio')) {
+            $r = $this->storeAudio($request->file('audio'), $dir);
+            if (is_string($r) && strpos($r, '/kruzzyx/media/') !== 0) {
+                $this->alert->danger($r)->flash();
+            } else {
+                $this->drop($c['audio']['url']);
+                $c['audio']['url'] = $r;
+            }
+        }
+
+        $jd = dirname(self::file());
+        if (!is_dir($jd)) {
+            @mkdir($jd, 0755, true);
+        }
+        file_put_contents(self::file(), json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        $this->alert->success('Tema KruzzyX disimpan.')->flash();
+
+        return redirect()->route('admin.kruzzyx');
+    }
+
+    protected function storeBg($f, string $dir)
+    {
+        if (!$f->isValid()) {
+            return 'Upload background gagal. Cek batas ukuran upload PHP/nginx.';
+        }
+        $ext = strtolower($f->getClientOriginalExtension());
+        $img = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+        $vid = ['mp4', 'webm', 'mov', 'mkv', 'm4v'];
+        $name = bin2hex(random_bytes(8));
+        $tmp = $f->getRealPath();
+
+        if (in_array($ext, $img, true)) {
+            $out = $name . '.' . $ext;
+            if ($ext !== 'gif' && $this->ffmpeg()) {
+                $try = $name . '.webp';
+                $ok = $this->run('ffmpeg -y -i ' . escapeshellarg($tmp) . ' -vf ' . escapeshellarg("scale='min(1920,iw)':-2") . ' -q:v 80 ' . escapeshellarg($dir . '/' . $try));
+                if ($ok && is_file($dir . '/' . $try)) {
+                    return ['type' => 'image', 'url' => '/kruzzyx/media/' . $try];
+                }
+            }
+            $f->move($dir, $out);
+
+            return ['type' => 'image', 'url' => '/kruzzyx/media/' . $out];
+        }
+
+        if (in_array($ext, $vid, true)) {
+            if ($this->ffmpeg()) {
+                $out = $name . '.mp4';
+                $ok = $this->run('ffmpeg -y -i ' . escapeshellarg($tmp) . ' -an -vf ' . escapeshellarg("scale='min(1280,iw)':-2") . ' -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart ' . escapeshellarg($dir . '/' . $out));
+                if (!$ok || !is_file($dir . '/' . $out)) {
+                    return 'ffmpeg gagal memproses video.';
+                }
+            } else {
+                $out = $name . '.' . $ext;
+                $f->move($dir, $out);
+            }
+
+            return ['type' => 'video', 'url' => '/kruzzyx/media/' . $out];
+        }
+
+        return 'Format background tidak didukung.';
+    }
+
+    protected function storeAudio($f, string $dir)
+    {
+        if (!$f->isValid()) {
+            return 'Upload audio gagal. Cek batas ukuran upload PHP/nginx.';
+        }
+        $ext = strtolower($f->getClientOriginalExtension());
+        if (!in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba'], true)) {
+            return 'Format audio tidak didukung.';
+        }
+        $name = bin2hex(random_bytes(8));
+        if ($this->ffmpeg()) {
+            $out = $name . '.mp3';
+            $ok = $this->run('ffmpeg -y -i ' . escapeshellarg($f->getRealPath()) . ' -vn -c:a libmp3lame -b:a 128k ' . escapeshellarg($dir . '/' . $out));
+            if (!$ok || !is_file($dir . '/' . $out)) {
+                return 'ffmpeg gagal memproses audio.';
+            }
+        } else {
+            $out = $name . '.' . $ext;
+            $f->move($dir, $out);
+        }
+
+        return '/kruzzyx/media/' . $out;
+    }
+}
+KX_CTRL
+ok "controller ditulis"
+
+# ================================================================= CONFIG JSON
+PTERO="$PTERO" TG1="$TG1" TG2="$TG2" TG3="$TG3" OWNER_ID="$OWNER_ID" python3 - <<'PY'
+import json,os,re
+p=os.path.join(os.environ['PTERO'],'storage/app/kruzzyx/theme.json')
+os.makedirs(os.path.dirname(p),exist_ok=True)
+d={'enabled':True,'lock':True,'owner_id':1,'brand':'KruzzyX','palette':'krem','overlay':70,
+   'bg':{'type':'','url':''},'audio':{'url':'','volume':60,'autoplay':True},
+   'tg':{'install':'','dev':'','channel':''}}
+if os.path.isfile(p):
+    try:
+        old=json.load(open(p))
+        for k,v in old.items():
+            if isinstance(v,dict) and isinstance(d.get(k),dict): d[k].update(v)
+            else: d[k]=v
+    except Exception: pass
+def h(x): return re.sub(r'[^A-Za-z0-9_]','',x.strip().lstrip('@'))[:32]
+d['tg']={'install':h(os.environ.get('TG1','')),'dev':h(os.environ.get('TG2','')),'channel':h(os.environ.get('TG3',''))}
+oid=os.environ.get('OWNER_ID','').strip()
+if oid.isdigit() and int(oid)>0: d['owner_id']=int(oid)
+json.dump(d,open(p,'w'),indent=2)
+PY
+ok "theme.json dibuat"
+
+# ================================================================= PATCH FILE PANEL
+python3 - "$WRAPPER" client <<'PY'
+import sys
+p,mode=sys.argv[1],sys.argv[2]
+s=open(p,encoding='utf-8').read()
+if 'KRUZZYX-HEAD' in s: sys.exit(0)
+i=s.find('</head>')
+if i<0: print('PERINGATAN: </head> tidak ketemu di',p); sys.exit(2)
+s=s[:i]+"{{-- KRUZZYX-HEAD --}}\n@include('kruzzyx.head', ['kxMode' => '%s'])\n"%mode+s[i:]
+open(p,'w',encoding='utf-8').write(s)
+PY
+[ $? -eq 2 ] && warn "wrapper.blade.php tidak dipatch (struktur beda)"
+python3 - "$ADMINLAYOUT" admin <<'PY'
+import sys
+p,mode=sys.argv[1],sys.argv[2]
+s=open(p,encoding='utf-8').read()
+if 'KRUZZYX-HEAD' in s: sys.exit(0)
+i=s.find('</head>')
+if i<0: print('PERINGATAN: </head> tidak ketemu di',p); sys.exit(2)
+s=s[:i]+"{{-- KRUZZYX-HEAD --}}\n@include('kruzzyx.head', ['kxMode' => '%s'])\n"%mode+s[i:]
+open(p,'w',encoding='utf-8').write(s)
+PY
+[ $? -eq 2 ] && warn "admin.blade.php tidak dipatch (struktur beda)"
+
+# menu "KruzzyX Theme" setelah Application API
+python3 - "$ADMINLAYOUT" <<'PY'
+import re,sys
+p=sys.argv[1]
+s=open(p,encoding='utf-8').read()
+if 'KRUZZYX-MENU' in s: sys.exit(0)
+item='''{{-- KRUZZYX-MENU --}}
+<li class="{{ request()->routeIs('admin.kruzzyx*') ? 'active' : '' }}">
+    <a href="{{ route('admin.kruzzyx') }}">
+        <i class="fa fa-paint-brush"></i> <span>KruzzyX Theme</span>
+    </a>
+</li>
+'''
+m=re.search(r"<li\b[^>]*>\s*<a\b[^>]*admin\.api\.index[^>]*>.*?</li>",s,re.S)
+if m:
+    s=s[:m.end()]+"\n"+item+s[m.end():]
+else:
+    m=re.search(r'<li class="header">\s*MANAGEMENT',s)
+    if not m: print('PERINGATAN: menu sidebar tidak ketemu'); sys.exit(2)
+    s=s[:m.start()]+item+s[m.start():]
+open(p,'w',encoding='utf-8').write(s)
+PY
+[ $? -eq 2 ] && warn "Menu admin tidak disisipkan, buka langsung: /admin/kruzzyx"
+
+# route
+if ! grep -q 'KRUZZYX-BEGIN' "$ROUTES"; then
+cat >> "$ROUTES" <<'KX_ROUTE'
+
+// KRUZZYX-BEGIN
+Route::get('/kruzzyx', [\Pterodactyl\Http\Controllers\Admin\KruzzyxController::class, 'index'])->name('admin.kruzzyx');
+Route::post('/kruzzyx', [\Pterodactyl\Http\Controllers\Admin\KruzzyxController::class, 'update'])->name('admin.kruzzyx.update');
+// KRUZZYX-END
+KX_ROUTE
+fi
+ok "panel dipatch (backup tersimpan)"
+
+# ================================================================= LIMIT UPLOAD
+for d in /etc/php/*/fpm/conf.d; do
+  [ -d "$d" ] && printf 'upload_max_filesize=200M\npost_max_size=210M\nmax_execution_time=600\n' > "$d/99-kruzzyx.ini"
+done
+for NG in /etc/nginx/sites-available/pterodactyl.conf /etc/nginx/conf.d/pterodactyl.conf; do
+  if [ -f "$NG" ]; then
+    cp -n "$NG" "$NG.kruzzyx.bak"
+    if grep -q 'client_max_body_size' "$NG"; then
+      sed -i 's/client_max_body_size [^;]*;/client_max_body_size 200m;/' "$NG"
+    else
+      sed -i 's/^\(\s*server\s*{\)/\1\n    client_max_body_size 200m;/' "$NG"
+    fi
+    if nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null; ok "nginx: batas upload 200MB"
+    else cp -f "$NG.kruzzyx.bak" "$NG"; warn "nginx -t gagal, config dikembalikan. Naikkan client_max_body_size manual."; fi
+  fi
+done
+for s in $(systemctl list-units --type=service --no-legend 'php*-fpm*' 2>/dev/null | awk '{print $1}'); do systemctl reload "$s" 2>/dev/null; done
+
+# ================================================================= IZIN & CACHE
+OWN="$(stat -c '%U:%G' "$PTERO/artisan")"
+chown -R "$OWN" "$PUB" "$VIEWDIR" "$CTRL" "$PTERO/storage/app/kruzzyx" 2>/dev/null
+chmod -R u+rwX,go+rX "$PUB" 2>/dev/null
+finish_cache
+
+echo
+ok "${B}KruzzyX Theme terpasang.${N}"
+echo "  - Buka panel lalu hard refresh (Ctrl+Shift+R)."
+echo "  - Atur tema: Admin > ${B}KruzzyX Theme${N} (di bawah Application API)."
+echo "  - Copot: sudo bash theme.sh uninstall"
+echo
