@@ -234,6 +234,8 @@ html.gl-auth #app button[data-state=proses]::after{content:"PROSES...";animation
 html.gl-auth #app button[data-state=ok]::after{content:"BERHASIL LOGIN \2713"}
 html.gl-auth #app button[data-state=otp]::after{content:"LANJUT VERIFIKASI 2FA"}
 @keyframes gl-blink{to{opacity:.45}}
+html.gl-auth #app .gl-hero.gl-rect{flex-direction:column;gap:14px}
+html.gl-auth #app .gl-hero.gl-rect img.gl-avatar{width:100%!important;height:150px!important}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -585,7 +587,13 @@ cat > "$ASSET/glass.js" <<'JS'
     let box = hero.querySelector('.gl-side-info');
     if (!box) {
       hero.classList.add('gl-hero'); img.classList.add('gl-avatar');
-      if (G.avatar) { img.src = G.avatar; img.classList.add('gl-custom'); }
+      if (G.avatar) {
+        img.src = G.avatar; img.classList.add('gl-custom');
+        const x = G.avatar_x ?? 50, y = G.avatar_y ?? 50, w = 10000 / (G.avatar_zoom || 100);
+        img.style.objectPosition = `${x}% ${y}%`;
+        if (w < 100) img.style.objectViewBox = `inset(${(100 - w) * y / 100}% ${(100 - w) * (100 - x) / 100}% ${(100 - w) * (100 - y) / 100}% ${(100 - w) * x / 100}%)`;
+      }
+      if (G.avatar_shape === 'rect') hero.classList.add('gl-rect');
       box = make('div', 'gl-side-info gl-ui');
       const name = make('div', ''), clock = make('div', 'gl-clock');
       name.append(make('small', '', 'Selamat datang di'), make('strong', '', G.login_text || 'KruzzyCpanel'));
@@ -705,6 +713,7 @@ class GlassThemeController extends Controller
         return array_merge([
             'enabled' => true, 'only_owner' => true, 'color' => 'gold',
             'background' => null, 'bg_type' => null, 'music' => null, 'volume' => 40, 'dim' => 25, 'blur' => 0, 'login_text' => 'KruzzyCpanel', 'avatar' => null,
+            'avatar_shape' => 'square', 'avatar_x' => 50, 'avatar_y' => 50, 'avatar_zoom' => 100,
         ], $saved);
     }
 
@@ -734,6 +743,10 @@ class GlassThemeController extends Controller
             'dim' => 'required|integer|min:0|max:80',
             'login_text' => 'nullable|string|max:30',
             'avatar' => 'nullable|file|max:5120',
+            'avatar_shape' => 'required|in:square,rect',
+            'avatar_x' => 'required|integer|min:0|max:100',
+            'avatar_y' => 'required|integer|min:0|max:100',
+            'avatar_zoom' => 'required|integer|min:100|max:300',
             'blur' => 'required|integer|min:0|max:15',
             'background' => 'nullable|file|max:102400',
             'music' => 'nullable|file|max:102400',
@@ -746,6 +759,10 @@ class GlassThemeController extends Controller
         $cfg['color'] = $request->input('color');
         $cfg['volume'] = (int) $request->input('volume');
         $cfg['dim'] = (int) $request->input('dim');
+        $cfg['avatar_shape'] = $request->input('avatar_shape');
+        foreach (['avatar_x', 'avatar_y', 'avatar_zoom'] as $key) {
+            $cfg[$key] = (int) $request->input($key);
+        }
         $cfg['login_text'] = trim((string) $request->input('login_text')) ?: 'KruzzyCpanel';
         if ($request->boolean('reset_avatar')) {
             $cfg['avatar'] = null;
@@ -918,10 +935,20 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
             <label style="display:block;margin-top:14px">Upload gambar (maks 5 MB)</label>
             <label class="drop"><span>Ketuk untuk pilih gambar</span><input type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif"></label>
             <label class="tg">Pakai gambar bawaan <input type="checkbox" name="reset_avatar" value="1"></label>
+            <div class="adj gl-ui">
+                @foreach(['avatar_shape', 'avatar_x', 'avatar_y', 'avatar_zoom'] as $k)<input type="hidden" name="{{ $k }}" value="{{ $cfg[$k] }}">@endforeach
+                <b>Bentuk gambar</b>
+                <div class="adj-row"><button type="button" data-shape="square">Kotak</button><button type="button" data-shape="rect">Persegi panjang</button></div>
+                <b>Geser gambar</b>
+                <div class="adj-row"><button type="button" data-y="10">↑ Atas</button><button type="button" data-y="-10">↓ Bawah</button></div>
+                <div class="adj-row"><button type="button" data-x="10">← Kiri</button><button type="button" data-x="-10">→ Kanan</button></div>
+                <b>Ukuran</b>
+                <div class="adj-row"><button type="button" data-z="-10">− Kecil</button><button type="button" data-z="10">+ Besar</button><button type="button" data-reset>Reset</button></div>
+            </div>
             <div class="mk gl-ui">
                 <h4>Login to Continue</h4>
                 <div class="mk-card">
-                    <div class="mk-hero">
+                    <div class="mk-hero" id="mk-hero">
                         <img id="mk-img" class="{{ $cfg['avatar'] ? 'gl-custom' : '' }}" src="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" data-saved="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="Gambar login">
                         <div class="mk-info">
                             <div><small>Selamat datang di</small><strong id="mk-name">{{ $cfg['login_text'] }}</strong></div>
@@ -991,6 +1018,28 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         if (reset.checked) img.src = '/assets/svgs/pterodactyl.svg';
     }
     file.addEventListener('change', picture); reset.addEventListener('change', picture);
+    var adj = document.querySelector('.adj'), field = function (n) { return document.querySelector('[name=avatar_' + n + ']'); };
+    function frame() {
+        var x = +field('x').value, y = +field('y').value, w = 10000 / field('zoom').value, rect = field('shape').value === 'rect';
+        document.getElementById('mk-hero').classList.toggle('rect', rect);
+        img.style.objectPosition = x + '% ' + y + '%';
+        img.style.objectViewBox = w < 100 && img.classList.contains('gl-custom')
+            ? 'inset(' + [(100 - w) * y, (100 - w) * (100 - x), (100 - w) * (100 - y), (100 - w) * x].map(function (v) { return v / 100 + '%'; }).join(' ') + ')' : '';
+        adj.querySelectorAll('[data-shape]').forEach(function (b) { b.classList.toggle('on', b.dataset.shape === field('shape').value); });
+    }
+    function move(n, step, min, max) { field(n).value = Math.min(max, Math.max(min, +field(n).value + step)); }
+    adj.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.shape) field('shape').value = b.dataset.shape;
+        if (b.dataset.x) move('x', +b.dataset.x, 0, 100);
+        if (b.dataset.y) move('y', +b.dataset.y, 0, 100);
+        if (b.dataset.z) move('zoom', +b.dataset.z, 100, 300);
+        if (b.hasAttribute('data-reset')) { field('x').value = field('y').value = 50; field('zoom').value = 100; }
+        frame();
+    });
+    file.addEventListener('change', function () { field('x').value = field('y').value = 50; field('zoom').value = 100; });
+    img.addEventListener('load', frame);
     img.addEventListener('load', function () { img.classList.toggle('gl-custom', img.src.indexOf('pterodactyl.svg') < 0); });
     function tick() {
         var d = new Date(), h = d.getHours();
@@ -998,7 +1047,7 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         set('mk-time', [h, d.getMinutes(), d.getSeconds()].map(function (n) { return ('0' + n).slice(-2); }).join(':'));
         set('mk-date', d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));
     }
-    tick(); setInterval(tick, 1000);
+    frame(); tick(); setInterval(tick, 1000);
 })();
 </script>
 <style>
@@ -1008,6 +1057,13 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
     .mk-hero{display:flex;gap:10px;margin-bottom:6px}
     .mk-hero img{box-sizing:border-box;width:112px;height:136px;flex:none;object-fit:contain;padding:8px;border:3px solid #0b0b0b;border-radius:22px;box-shadow:4px 4px 0 #0b0b0b}
     .mk-hero img.gl-custom{object-fit:cover;padding:0}
+    .mk-hero.rect{flex-direction:column}
+    .mk-hero.rect img{width:100%;height:130px}
+    .adj{margin-top:6px;color:#0b0b0b;text-shadow:none}
+    .adj b{display:block;margin:12px 0 8px}
+    .adj-row{display:flex;gap:10px;margin-bottom:10px}
+    html.gl .content .box .adj button{flex:1;width:auto;height:44px;font-weight:700}
+    html.gl .content .box .adj button.on{background:var(--a)!important}
     .mk-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
     .mk-info small{display:block;font-size:11px}
     .mk-info strong{display:block;font-size:17px;overflow-wrap:anywhere}
