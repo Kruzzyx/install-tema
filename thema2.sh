@@ -4,6 +4,7 @@
 #  Pakai:  bash thema.sh            (install / update)
 #          bash thema.sh uninstall
 #          bash thema.sh status
+#          bash thema.sh cek        (diagnosa musik terputus)
 #  Folder panel lain:  PANEL_DIR=/path/panel bash thema.sh
 # =====================================================================
 set -Eeuo pipefail
@@ -1628,7 +1629,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
         window.tgShell.sync(frame.contentWindow);
       } else if (!loaded) {
         /* server menolak iframe: kembali ke mode biasa */
-        document.cookie = 'tg_noshell=1; path=/; max-age=86400; SameSite=Lax';
+        document.cookie = 'tg_noshell=1; path=/; max-age=600; SameSite=Lax';
         location.reload();
       }
     });
@@ -1763,9 +1764,65 @@ do_status() {
   say "Batas upload PHP CLI bisa beda dengan PHP-FPM; cek angka di halaman Admin > Thema."
 }
 
+# diagnosa: kenapa musik masih terputus saat pindah halaman
+do_cek() {
+  preflight
+  local url json h b bad=0
+  json="$PANEL_DIR/storage/app/thema.json"
+  url="$(grep -E '^APP_URL=' "$PANEL_DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'\''\r' || true)"
+  url="${url%/}"
+  say "Alamat panel (APP_URL): ${url:-kosong}"
+
+  if grep -q 'tgShell' "$PANEL_DIR/public/thema/thema.js" 2>/dev/null && grep -q 'useShell' "$PANEL_DIR/resources/views/templates/wrapper.blade.php"; then
+    say "1. Versi terpasang: sudah yang ada bingkai musik."
+  else
+    warn "1. Versi terpasang masih LAMA. Upload thema.sh terbaru, lalu jalankan: bash thema.sh"; return 0
+  fi
+
+  if grep -Eq '"audio": *"' "$json" 2>/dev/null && ! grep -Eq '"music": *false' "$json"; then
+    say "2. Musik: aktif dan file audio ada."
+  else
+    warn "2. Musik belum aktif / belum ada audio. Atur di Admin > Thema."; return 0
+  fi
+
+  case "$url" in
+    https://*) say "3. HTTPS: ya." ;;
+    *) warn "3. APP_URL bukan https. Bingkai musik hanya jalan kalau panel dibuka lewat HTTPS."; bad=1 ;;
+  esac
+
+  h="$(mktemp)"; b="$(mktemp)"
+  if ! curl -ksS --max-time 20 -H 'Sec-Fetch-Dest: document' -D "$h" -o "$b" "$url/auth/login"; then
+    warn "4. Server tidak bisa membuka $url dari dirinya sendiri. Kirim pesan error di atas."; rm -f "$h" "$b"; return 0
+  fi
+  if grep -q 'id="tg-frame"' "$b"; then
+    say "4. Server mengirim bingkai musik: ya."
+  else
+    warn "4. Server TIDAK mengirim bingkai musik (status: $(head -1 "$h" | tr -d '\r'))."; bad=1
+  fi
+
+  if grep -qi '^x-frame-options:' "$h" && ! grep -Eqi "^content-security-policy:.*frame-ancestors[^;]*'self'" "$h"; then
+    warn "5. Nginx/proxy MEMBLOKIR bingkai (ada X-Frame-Options tanpa frame-ancestors 'self')."
+    warn "   Tambahkan baris ini di config nginx panel, di bawah baris X-Frame-Options:"
+    printf '\n       add_header Content-Security-Policy "frame-ancestors '\''self'\''";\n\n'
+    warn "   Lalu jalankan: nginx -t && systemctl reload nginx"
+    bad=1
+  elif grep -Eqi "^content-security-policy:.*frame-ancestors *'none'" "$h"; then
+    warn "5. Header frame-ancestors 'none' memblokir bingkai. Ganti jadi 'self'."; bad=1
+  else
+    say "5. Header keamanan: tidak memblokir bingkai."
+  fi
+  rm -f "$h" "$b"
+
+  if [ "$bad" = 0 ]; then
+    say "Sisi server OK. Di HP: hapus cookie situs panel, tutup semua tab panel, buka lagi."
+  fi
+  say "Kalau masih terputus, screenshot semua tulisan di atas dan kirim."
+}
+
 case "$ACTION" in
   install|update) do_install ;;
   uninstall)      do_uninstall ;;
   status)         do_status ;;
-  *)              die "Pakai: bash thema.sh [install|uninstall|status]" ;;
+  cek)            do_cek ;;
+  *)              die "Pakai: bash thema.sh [install|uninstall|status|cek]" ;;
 esac
