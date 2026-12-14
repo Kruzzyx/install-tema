@@ -819,6 +819,7 @@ body .main-header .logo,body .main-footer,body .sidebar-menu>li>a,body .nav-tabs
 @keyframes tg-shimmer{to{background-position:-200% 0,0 0,0 80px,100% 80px,0 316px}}
 #logo a{color:#fff!important;font-weight:800;letter-spacing:.02em}
 #app a.active{box-shadow:none!important;color:#fff!important}
+#app a[data-tg-on]{box-shadow:inset 0 -3px var(--tg-a)!important;color:#fff!important}
 #app h1,#app h2,#app h3{color:var(--tg-text)}
 #app input:checked+label[for]{background-color:var(--tg-a)!important;border-color:var(--tg-a)!important}
 [role=tooltip]{background:var(--tg-solid)!important;border:2px solid var(--tg-soft)!important}
@@ -1522,6 +1523,25 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     };
   }
 
+  /* garis biru hanya di SATU tab: yang alamatnya paling cocok dengan halaman sekarang */
+  function activeTab() {
+    var path = location.pathname.replace(/\/+$/, '');
+    var groups = new Map();
+    document.querySelectorAll('#app a[href^="/server/"],#app a[href^="/account"]').forEach(function (a) {
+      if (!groups.has(a.parentElement)) groups.set(a.parentElement, []);
+      groups.get(a.parentElement).push(a);
+    });
+    groups.forEach(function (links, parent) {
+      if (links.length < 3 || parent.hasAttribute('data-tg-bento')) return;
+      var best = null, length = -1;
+      links.forEach(function (a) {
+        var href = a.pathname.replace(/\/+$/, '');
+        if ((path === href || path.indexOf(href + '/') === 0) && href.length > length) { best = a; length = href.length; }
+      });
+      links.forEach(function (a) { a.toggleAttribute('data-tg-on', a === best); });
+    });
+  }
+
   function flush() {
     pending = false;
     doc.setAttribute('data-tg-route', location.pathname.indexOf('/auth') === 0 ? 'auth' : 'app');
@@ -1534,6 +1554,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     });
     if (!isAdmin) {
       bento();
+      activeTab();
       loginBento();
       loginExtras();
       passwordEyes();
