@@ -1076,6 +1076,9 @@ html[data-tg-route=auth] #app button[type=submit][data-tg-state]>div{justify-con
 html[data-tg-route=auth] #app button[type=submit][data-tg-state=success]>div{display:none}
 @keyframes tg-pop{50%{scale:1.05}}
 
+html[data-tg-route=auth] #app button.tg-eye{position:absolute;right:6px;z-index:2;display:grid;place-items:center;width:36px;height:34px;padding:0;margin:0;color:#fff!important;cursor:pointer;background:rgba(255,255,255,.12)!important;border:1px solid var(--tg-soft)!important;border-radius:10px!important;box-shadow:none!important}
+html[data-tg-route=auth] #app button.tg-eye[aria-pressed=true]{background:var(--tg-grad)!important}
+
 /* badge reCAPTCHA diganti teks keterangan (syarat dari Google) */
 html.tg-captcha-note .grecaptcha-badge{visibility:hidden!important}
 .tg-recaptcha-note{max-width:460px;margin:12px auto 0;padding:0 16px;font-size:11px;line-height:1.6;text-align:center;color:#fff}
@@ -1115,7 +1118,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
   };
 
   /* ---------- pemindai warna: semua permukaan jadi glass, tidak ada yang putih ---------- */
-  var SKIP = '.tg-login-bento,.tg-recaptcha-note,.tg-login-media,.xterm,.CodeMirror,.ace_editor,svg,#tg-wall,#tg-grain,#tg-player,.sweet-alert,.tg-grid,.tg-bento';
+  var SKIP = '.tg-eye,.tg-login-bento,.tg-recaptcha-note,.tg-login-media,.xterm,.CodeMirror,.ace_editor,svg,#tg-wall,#tg-grain,#tg-player,.sweet-alert,.tg-grid,.tg-bento';
   var seen = new WeakMap();
 
   function rgb(v) {
@@ -1297,6 +1300,34 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     }
   }
 
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  function passwordEyes() {
+    if (location.pathname.indexOf('/auth') !== 0) return;
+    document.querySelectorAll('#app form input[type=password]:not([data-tg-eye])').forEach(function (input) {
+      input.setAttribute('data-tg-eye', '');
+      var eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'tg-eye';
+      var draw = function () {
+        var shown = input.type === 'text';
+        eye.innerHTML = EYE + (shown ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+        eye.setAttribute('aria-label', shown ? 'Sembunyikan password' : 'Lihat password');
+        eye.setAttribute('aria-pressed', shown);
+      };
+      eye.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      eye.addEventListener('click', function () { input.type = input.type === 'password' ? 'text' : 'password'; draw(); });
+      draw();
+      /* ditaruh tepat setelah input, posisinya mengikuti input */
+      input.parentElement.style.position = 'relative';
+      input.parentElement.insertBefore(eye, input.nextSibling);
+      var place = function () { eye.style.top = (input.offsetTop + (input.offsetHeight - eye.offsetHeight) / 2) + 'px'; };
+      input.style.paddingRight = '52px';
+      place();
+      if (window.ResizeObserver) new ResizeObserver(place).observe(input.parentElement);
+    });
+  }
+
   /* menunggu jawaban server: tampilkan "BERHASIL LOGIN" sebentar sebelum pindah halaman */
   function watchLogin() {
     var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
@@ -1344,6 +1375,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       bento();
       loginBento();
       loginExtras();
+      passwordEyes();
       enter(Array.from(document.querySelectorAll('[data-tg=card],[data-tg=row]')));
     }
     if (bindHover) bindHover();
@@ -1436,19 +1468,37 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       if (hold) audio.pause(); else play();
       icon();
     });
-    function play() {
-      if (hold || muted || !leader) return icon();
-      var p = audio.play();
-      if (p) p.then(icon, icon);
+    var ready = false, fader = null;
+    function fadeIn() {
+      var step = 0;
+      clearInterval(fader);
+      fader = setInterval(function () {
+        audio.volume = cfg.volume * Math.min(1, ++step / 16);
+        if (step >= 16) clearInterval(fader);
+      }, 40);
     }
+    function play() {
+      if (hold || muted || !leader || !ready || !audio.paused) return icon();
+      clearInterval(fader);
+      audio.volume = 0;
+      var p = audio.play();
+      if (p) p.then(function () { fadeIn(); icon(); }, icon);
+      else fadeIn();
+    }
+    /* lompat ke posisi terakhir SEBELUM diputar, supaya tidak terdengar awal lagu lalu loncat */
     function resume() {
       var saved = (store.get('tg-pos') || '').split('|');
-      if (saved[0] === cfg.audio && +saved[1] > 0) {
-        var seek = function () { if (+saved[1] < audio.duration) audio.currentTime = +saved[1]; };
-        if (audio.readyState) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
-      }
+      var pos = saved[0] === cfg.audio ? +saved[1] : 0;
+      var go = function () { ready = true; play(); icon(); };
+      var seek = function () {
+        if (pos > 0 && pos < audio.duration - 0.5) {
+          audio.addEventListener('seeked', go, { once: true });
+          audio.currentTime = pos;
+        } else go();
+      };
+      if (audio.readyState) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
     }
-    function save() { if (leader && !audio.paused) store.set('tg-pos', cfg.audio + '|' + audio.currentTime); }
+    function save() { if (leader && ready && !audio.paused) store.set('tg-pos', cfg.audio + '|' + audio.currentTime); }
 
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1470,19 +1520,18 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && audio.paused) play(); });
     window.addEventListener('pagehide', save);
-    setInterval(save, 1000);
+    window.addEventListener('beforeunload', save);
+    setInterval(save, 250);
 
     /* hanya satu tab yang bunyi; tab itu ditutup, tab lain mengambil alih */
     if (navigator.locks) {
       navigator.locks.request('tg-audio', function () {
         leader = true;
         resume();
-        play();
         return new Promise(function () {});
       });
     } else {
       resume();
-      play();
     }
     icon();
   }
