@@ -1058,7 +1058,8 @@ body .box-header .box-tools .input-group-btn a{display:flex}
 @media(max-width:767px){
   body .box-header>.box-tools,body .box-header>.box-tools.search01{position:static!important;width:100%!important;float:none;padding:12px 0 4px!important}
   body .box-header>.box-title{display:block}
-  body .box-header>.box-tools>.btn,body .box-header>.box-tools>a>.btn{width:100%}
+  body .box-header>.box-tools{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  body .box-header>.box-tools>.btn,body .box-header>.box-tools>a>.btn{width:100%;margin:0!important}
 
   /* tabel daftar jadi kartu supaya tidak perlu geser ke samping */
   body .content table.tg-cards,body .content table.tg-cards>tbody,body .content table.tg-cards>thead{display:block;width:100%}
@@ -1069,6 +1070,21 @@ body .box-header .box-tools .input-group-btn a{display:flex}
   body .content table.tg-cards tr>td+td{border-top:1px solid var(--tg-soft)!important}
   body .content table.tg-cards tr>td[data-label]::before{content:attr(data-label);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-align:left;flex:none;max-width:40%}
   body .content table.tg-cards code{word-break:break-all;white-space:normal}
+
+  /* teks panjang turun ke baris baru, kartu tidak boleh melebar keluar layar */
+  body .content .box-body.table-responsive>table.tg-cards{margin:0;min-width:0;max-width:100%}
+  body .content .table-responsive>table.tg-cards tr>td{float:none!important;white-space:normal!important;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  body .content table.tg-cards tr>td>*{min-width:0;max-width:100%}
+  body .content table.tg-cards tr>td.tg-long{flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+  body .content table.tg-cards tr>td.tg-long::before{max-width:100%}
+}
+
+/* header HP dibuat pekat supaya isi halaman tidak tembus saat digeser */
+@media(max-width:991px){
+  body.skin-blue .main-header,body.skin-blue .main-header .logo,body.skin-blue .main-header .logo:hover,body.skin-blue .main-header .navbar{background:#0c0f20!important}
+}
+@media(min-width:768px){
+  body .box-header>.box-tools{display:flex;align-items:center;gap:8px}
 }
 
 /* ===== pilih file ===== */
@@ -1480,7 +1496,8 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
       table.classList.add('tg-cards');
       table.querySelectorAll('tr').forEach(function (tr) {
         if (tr === head) return;
-        Array.from(tr.children).forEach(function (td, i) { if (labels[i] && td.colSpan === 1) td.setAttribute('data-label', labels[i]); });
+        Array.from(tr.children).forEach(function (td, i) { if (labels[i] && td.colSpan === 1) td.setAttribute('data-label', labels[i]);
+          if (td.textContent.trim().length > 22 && !td.querySelector('input,select,textarea,.btn')) td.classList.add('tg-long'); });
       });
     });
   }
