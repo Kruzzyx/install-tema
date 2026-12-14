@@ -151,7 +151,7 @@ class ThemaController extends Controller
 
     private const IMAGES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
     private const VIDEOS = ['video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mp4'];
-    private const AUDIO_EXT = ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus'];
+    private const AUDIO_EXT = ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'mp4', 'webm', 'mov', 'mkv', 'm4v', '3gp'];
 
     public static function settings(): array
     {
@@ -196,7 +196,7 @@ class ThemaController extends Controller
             'background' => 'nullable|file|max:102400',
             'login_media' => 'nullable|file|max:102400',
             'login_title' => 'nullable|string|max:60',
-            'music_file' => 'nullable|file|max:51200',
+            'music_file' => 'nullable|file|max:102400',
         ]);
 
         @set_time_limit(600);
@@ -285,7 +285,7 @@ class ThemaController extends Controller
     private function storeAudio(UploadedFile $file): string
     {
         if (!in_array(strtolower($file->getClientOriginalExtension()), self::AUDIO_EXT, true)) {
-            throw new \RuntimeException('Audio harus MP3, OGG, WAV, M4A, AAC, FLAC, atau OPUS.');
+            throw new \RuntimeException('File musik harus audio (MP3, M4A, WAV, dll) atau video (MP4, WEBM, MOV, MKV).');
         }
         $name = $this->name('audio', 'mp3');
         $this->ffmpeg($file->getRealPath(), ['-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '128k'], $name);
@@ -309,7 +309,7 @@ class ThemaController extends Controller
 
         if (!$process->isSuccessful() || !is_file($out)) {
             @unlink($out);
-            throw new \RuntimeException('ffmpeg gagal memproses file. Cek format filenya.');
+            throw new \RuntimeException('ffmpeg gagal memproses file. Cek formatnya, dan pastikan video untuk musik memang punya suara.');
         }
     }
 
@@ -519,9 +519,10 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
                     <label class="tg-switch"><input type="checkbox" name="remove_audio" value="1"><span></span> Hapus audio</label>
                 @endif
                 <label class="tg-file">
-                    <input type="file" name="music_file" accept=".mp3,.ogg,.wav,.m4a,.aac,.flac,.opus,audio/*">
-                    <i class="fa fa-music"></i><b>Pilih file audio</b><span data-name>Ketuk di sini. Belum ada file dipilih.</span>
+                    <input type="file" name="music_file" accept="audio/*,video/*,.mp3,.ogg,.wav,.m4a,.aac,.flac,.opus,.mkv">
+                    <i class="fa fa-music"></i><b>Pilih audio atau video</b><span data-name>Ketuk di sini. Belum ada file dipilih.</span>
                 </label>
+                <p class="text-muted small">Kalau pilih video, hanya suaranya yang diambil jadi musik latar.</p>
                 <label>Volume: <output>{{ $s['volume'] }}</output>%</label>
                 <input type="range" name="volume" min="0" max="100" value="{{ $s['volume'] }}">
             </div>
@@ -543,12 +544,28 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
             var f = this.files[0], tile = $(this).closest('.tg-file');
             tile.toggleClass('has-file', !!f);
             tile.find('[data-name]').text(f ? f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)' : 'Ketuk di sini. Belum ada file dipilih.');
-            if (f && this.name === 'background') {
-                var el = document.createElement(f.type.indexOf('video') === 0 ? 'video' : 'img');
-                el.muted = el.autoplay = el.loop = el.playsInline = true;
-                el.src = URL.createObjectURL(f);
-                $('.tg-preview').empty().append(el);
+            var box = $(this).closest('.box-body');
+            if (this.name === 'background') box = box.find('.tg-preview').first();
+            else {
+                box.find('.tg-new').remove();
+                if (!f) return;
+                box = $('<div class="tg-new"></div>').addClass(this.name === 'music_file' ? 'tg-new-audio' : 'tg-preview').insertBefore(tile);
             }
+            if (!f) return;
+            var audio = this.name === 'music_file';
+            var isVideo = f.type.indexOf('video') === 0 || /\.(mp4|webm|mov|mkv|m4v|3gp)$/i.test(f.name);
+            var el = document.createElement(audio ? 'audio' : (isVideo ? 'video' : 'img'));
+            if (audio) {
+                el.controls = true;
+            } else if (isVideo) {
+                el.muted = el.autoplay = el.loop = el.playsInline = true;
+                el.setAttribute('muted', '');
+                el.setAttribute('playsinline', '');
+            }
+            el.src = URL.createObjectURL(f);
+            box.empty().append(el);
+            if (audio) box.append('<p class="small">Pratinjau suara. Tekan Simpan Thema untuk memakainya.</p>');
+            else if (isVideo) { var p = el.play(); if (p) p.catch(function () {}); }
         });
         $('#tg-form').on('submit', function (e) {
             var max = Number(this.dataset.max), total = 0;
@@ -683,6 +700,15 @@ a[data-tg-server] p{opacity:1}
 a[data-tg-server]>div:nth-child(3){display:flex!important}
 a[data-tg-server]>div:nth-child(3)>div{display:block!important}
 [data-tg-bento]>:not(a){grid-column:1/-1}
+
+/* kartu server versi ringkas */
+[data-tg-bento]{gap:14px}
+[data-tg-bento]>a[data-tg-server]{min-height:0!important;padding:12px 14px!important;row-gap:8px;border-radius:16px!important}
+a[data-tg-server] .icon{width:36px!important;height:36px!important;padding:0!important;margin-right:10px!important;font-size:14px}
+a[data-tg-server]>div:first-child p{font-size:15px;line-height:1.3}
+a[data-tg-server]>div:first-child p+p{font-size:11px}
+a[data-tg-server]>div:nth-child(3) p{font-size:12px;margin:0}
+a[data-tg-server]>div:nth-child(3) p+p{font-size:10px}
 
 /* login */
 html[data-tg-route=auth] #app{display:flex;flex-direction:column;justify-content:center}
@@ -884,6 +910,8 @@ a.tg-tile.tg-wide:first-child :is(i,span){color:#fff}
 .tg-switch input:disabled+span{opacity:.45}
 .tg-preview{aspect-ratio:16/7;border-radius:14px;border:2px dashed var(--tg-soft);overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--tg-muted)}
 .tg-preview :is(img,video){width:100%;height:100%;object-fit:cover}
+.tg-new-audio{margin-bottom:10px}
+.tg-new-audio audio{width:100%}
 .tg-save{padding:12px 28px;margin-bottom:20px}
 
 /* tombol musik */
@@ -940,15 +968,39 @@ body input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50
 /* ===== login bento ===== */
 html[data-tg-route=auth] #app form>div{display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-tg-route=auth] #app form>div>div,.tg-login-bento>div{margin:0!important;border:2px solid var(--tg-line);border-radius:24px;background:var(--tg-sheen),var(--tg-glass);box-shadow:var(--tg-shadow)}
-html[data-tg-route=auth] #app form>div>div{padding:22px!important;-webkit-backdrop-filter:blur(var(--tg-blur)) saturate(170%)!important;backdrop-filter:blur(var(--tg-blur)) saturate(170%)!important}
-html[data-tg-route=auth] #app form>div>div:first-child{display:flex;align-items:center;justify-content:center;align-self:stretch!important;padding:14px!important;background:radial-gradient(circle at 25% 20%,color-mix(in srgb,var(--tg-a) 55%,transparent),transparent 60%),radial-gradient(circle at 80% 85%,color-mix(in srgb,var(--tg-b) 55%,transparent),transparent 60%),var(--tg-glass)}
+html[data-tg-route=auth] #app form>div>div{position:relative;padding:22px!important;background:transparent!important}
+/* blur dipasang di lapisan belakang: kalau di kotaknya langsung, badge reCAPTCHA melebarkan halaman */
+html[data-tg-route=auth] #app form>div>div::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--tg-sheen),var(--tg-glass);-webkit-backdrop-filter:blur(var(--tg-blur)) saturate(170%);backdrop-filter:blur(var(--tg-blur)) saturate(170%)}
+html[data-tg-route=auth] #app form>div>div:first-child{display:flex;align-items:center;justify-content:center;align-self:stretch!important}
 .tg-login-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 4px 0;padding:0 8px}
 .tg-login-bento>div{padding:16px;text-align:left;color:#fff;min-width:0}
 .tg-login-bento>div:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tg-login-bento small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
 .tg-login-bento b{display:block;font-size:22px;line-height:1.3}
 .tg-dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--tg-a);box-shadow:0 0 14px var(--tg-a);animation:tg-pulse 1.2s ease-in-out infinite alternate}
-html[data-tg-route=auth] #app{padding:24px 0 70px}
+html[data-tg-route=auth],html[data-tg-route=auth] body{overflow-x:hidden;max-width:100%}
+html[data-tg-route=auth] #app{padding:16px 0}
+@media(max-width:767px){
+  html[data-tg-route=auth] #app{width:100%;min-height:100vh;min-height:100dvh;justify-content:flex-start;padding:10px}
+  html[data-tg-route=auth] #app :is(div,section):has(form){display:flex!important;flex-direction:column;flex:1 0 auto;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  html[data-tg-route=auth] #app form{display:flex;flex-direction:column;flex:1 0 auto;width:100%;margin:0}
+  html[data-tg-route=auth] #app form>div{flex:1 0 auto;grid-template-rows:minmax(110px,1fr) auto;gap:10px;margin:0!important;width:100%}
+  html[data-tg-route=auth] #app form>div:not([data-tg-media]){grid-template-rows:auto;align-content:center}
+  html[data-tg-route=auth] #app form>div>div{padding:14px!important;width:100%;min-width:0}
+  html[data-tg-route=auth] #app form>div>div:first-child{position:relative;min-height:110px;padding:0!important;overflow:hidden}
+  html[data-tg-route=auth] #app .tg-login-media{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);max-height:none;min-height:0;aspect-ratio:auto}
+  html[data-tg-route=auth] #app form>div>div:last-child>div{margin-top:10px!important}
+  html[data-tg-route=auth] #app form>div>div:last-child>div:first-of-type{margin-top:0!important}
+  html[data-tg-route=auth] #app form input{height:44px}
+  html[data-tg-route=auth] #app button[type=submit]{min-height:48px;padding:11px}
+  html[data-tg-route=auth] #app h2{font-size:clamp(17px,5.4vw,26px);line-height:1.25;margin:4px 0 10px;padding:0}
+  .tg-login-bento{gap:10px;margin:10px 0 0;padding:0}
+  .tg-login-bento>div{padding:8px 14px;border-radius:18px}
+  .tg-login-bento b{font-size:18px}
+  .tg-recaptcha-note{margin-top:8px;padding:0;font-size:10px}
+  html[data-tg-route=auth] #app p:last-child{margin:6px 0 0;font-size:11px}
+}
+.tg-login-bento [data-jam]{font-variant-numeric:tabular-nums}
 /* maskot bawaan dibuang; kotaknya hanya muncul kalau ada video icon */
 html[data-tg-route=auth] #app form>div>div:first-child>img{display:none!important}
 html[data-tg-route=auth] #app form>div:not([data-tg-media])>div:first-child{display:none!important}
@@ -984,6 +1036,7 @@ html.tg-captcha-note .grecaptcha-badge{visibility:hidden!important}
   :root{--tg-glass:rgba(14,18,36,.7)}
   *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   #tg-grain{mix-blend-mode:normal;opacity:.045}
+  body.skin-blue .main-header .logo,body.skin-blue .main-header .navbar,body.skin-blue .main-sidebar{background:rgba(12,15,32,.97)!important}
   .tg-blob{animation:none}
 }
 
@@ -1118,11 +1171,12 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     var tick = function () {
       if (!box.isConnected) return clearInterval(timer);
       var d = new Date(), h = d.getHours();
-      box.querySelector('[data-jam]').textContent = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      box.querySelector('[data-tgl]').textContent = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+      var two = function (n) { return (n < 10 ? '0' : '') + n; };
+      box.querySelector('[data-jam]').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join(':');
+      box.querySelector('[data-tgl]').textContent = [two(d.getDate()), two(d.getMonth() + 1), d.getFullYear()].join('-');
       box.querySelector('[data-sapa]').textContent = 'Selamat ' + (h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam');
     };
-    var timer = setInterval(tick, 10000);
+    var timer = setInterval(tick, 1000);
     tick();
     enter(Array.from(form.querySelectorAll(':scope>div>div')).concat(Array.from(box.children)));
   }
