@@ -145,6 +145,7 @@ class ThemaController extends Controller
 
     public const DEFAULTS = [
         'color' => 'aurora', 'bg' => null, 'bg_type' => null, 'audio' => null,
+        'login_title' => '', 'show_title' => true, 'login_media' => null, 'login_media_type' => null,
         'music' => true, 'volume' => 50, 'dim' => 45, 'blur' => 16, 'only_first' => true,
     ];
 
@@ -193,6 +194,8 @@ class ThemaController extends Controller
             'dim' => 'required|integer|between:0,85',
             'blur' => 'required|integer|between:0,30',
             'background' => 'nullable|file|max:102400',
+            'login_media' => 'nullable|file|max:102400',
+            'login_title' => 'nullable|string|max:60',
             'music_file' => 'nullable|file|max:51200',
         ]);
 
@@ -203,6 +206,8 @@ class ThemaController extends Controller
         $s['dim'] = (int) $request->input('dim');
         $s['blur'] = (int) $request->input('blur');
         $s['music'] = $request->boolean('music');
+        $s['login_title'] = trim((string) $request->input('login_title'));
+        $s['show_title'] = $request->boolean('show_title');
 
         // Switch kunci hanya bisa diubah oleh Admin #1.
         if ($request->user()->id === 1) {
@@ -219,7 +224,16 @@ class ThemaController extends Controller
             $s['audio'] = null;
         }
 
+        if ($request->boolean('remove_login_media')) {
+            $old[] = $s['login_media'];
+            $s['login_media'] = $s['login_media_type'] = null;
+        }
+
         try {
+            if ($file = $request->file('login_media')) {
+                $old[] = $s['login_media'];
+                [$s['login_media'], $s['login_media_type']] = $this->storeBackground($file, 'login');
+            }
             if ($file = $request->file('background')) {
                 $old[] = $s['bg'];
                 [$s['bg'], $s['bg_type']] = $this->storeBackground($file);
@@ -235,7 +249,7 @@ class ThemaController extends Controller
         file_put_contents(storage_path('app/thema.json'), json_encode($s, JSON_PRETTY_PRINT), LOCK_EX);
 
         foreach (array_filter($old) as $name) {
-            if ($name !== $s['bg'] && $name !== $s['audio']) {
+            if (!in_array($name, [$s['bg'], $s['audio'], $s['login_media']], true)) {
                 @unlink(public_path('thema/uploads/' . basename($name)));
             }
         }
@@ -245,12 +259,12 @@ class ThemaController extends Controller
         return redirect()->route('admin.thema');
     }
 
-    private function storeBackground(UploadedFile $file): array
+    private function storeBackground(UploadedFile $file, string $prefix = 'bg'): array
     {
         $mime = (string) $file->getMimeType();
 
         if (isset(self::IMAGES[$mime])) {
-            $name = $this->name('bg', self::IMAGES[$mime]);
+            $name = $this->name($prefix, self::IMAGES[$mime]);
             $file->move(public_path('thema/uploads'), $name);
 
             return [$name, 'image'];
@@ -258,14 +272,14 @@ class ThemaController extends Controller
 
         if (isset(self::VIDEOS[$mime])) {
             // -an membuang semua suara; video tidak di-encode ulang jadi cepat.
-            $name = $this->name('bg', self::VIDEOS[$mime]);
+            $name = $this->name($prefix, self::VIDEOS[$mime]);
             $extra = str_ends_with($name, '.mp4') ? ['-movflags', '+faststart'] : [];
             $this->ffmpeg($file->getRealPath(), array_merge(['-map', '0:v:0', '-an', '-c:v', 'copy'], $extra), $name);
 
             return [$name, 'video'];
         }
 
-        throw new \RuntimeException('Background harus JPG, PNG, WEBP, GIF, MP4, atau WEBM.');
+        throw new \RuntimeException('File harus JPG, PNG, WEBP, GIF, MP4, atau WEBM.');
     }
 
     private function storeAudio(UploadedFile $file): string
@@ -370,6 +384,10 @@ cat > "$PANEL_DIR/resources/views/partials/thema-body.blade.php" <<'BLADE'
     window.TG = {!! json_encode([
         'audio' => $tg['music'] ? $tgUrl($tg['audio']) : null,
         'volume' => (int) $tg['volume'] / 100,
+        'loginTitle' => $tg['login_title'],
+        'showTitle' => (bool) $tg['show_title'],
+        'loginMedia' => $tgUrl($tg['login_media']),
+        'loginMediaType' => $tg['login_media_type'],
     ], JSON_HEX_TAG | JSON_HEX_AMP) !!};
 </script>
 @if(request()->routeIs('admin.index'))
@@ -466,6 +484,30 @@ cat > "$PANEL_DIR/resources/views/admin/thema/index.blade.php" <<'BLADE'
                 <input type="range" name="dim" min="0" max="85" value="{{ $s['dim'] }}">
                 <label>Blur kaca (khusus PC): <output>{{ $s['blur'] }}</output>px</label>
                 <input type="range" name="blur" min="0" max="30" value="{{ $s['blur'] }}">
+            </div>
+        </div>
+        <div class="box tg-span3">
+            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-video-camera"></i> Halaman Login</h3></div>
+            <div class="box-body">
+                <label>Judul login</label>
+                <input type="text" class="form-control" name="login_title" maxlength="60" value="{{ $s['login_title'] }}" placeholder="Login to Continue">
+                <p class="text-muted small">Kosongkan untuk memakai judul bawaan.</p>
+                <label class="tg-switch"><input type="checkbox" name="show_title" value="1" {{ $s['show_title'] ? 'checked' : '' }}><span></span> Tampilkan judul</label>
+                @if($s['login_media'])
+                    <div class="tg-preview">
+                        @if($s['login_media_type'] === 'video')
+                            <video src="/thema/uploads/{{ $s['login_media'] }}" autoplay muted loop playsinline></video>
+                        @else
+                            <img src="/thema/uploads/{{ $s['login_media'] }}" alt="">
+                        @endif
+                    </div>
+                    <label class="tg-switch"><input type="checkbox" name="remove_login_media" value="1"><span></span> Hapus video icon</label>
+                @endif
+                <label class="tg-file">
+                    <input type="file" name="login_media" accept="video/mp4,video/webm,image/gif,image/png,image/jpeg,image/webp">
+                    <i class="fa fa-video-camera"></i><b>Pilih video icon login</b><span data-name>Ketuk di sini. Belum ada file dipilih.</span>
+                </label>
+                <p class="text-muted small">Banner video melebar (16:9) MP4 H.264/WEBM atau GIF, diputar berulang tanpa suara di atas form login.</p>
             </div>
         </div>
         <div class="box tg-span3">
@@ -645,8 +687,6 @@ a[data-tg-server]>div:nth-child(3)>div{display:block!important}
 /* login */
 html[data-tg-route=auth] #app{display:flex;flex-direction:column;justify-content:center}
 html[data-tg-route=auth] #app form>div{position:relative;background:var(--tg-sheen),var(--tg-glass)!important;-webkit-backdrop-filter:blur(var(--tg-blur)) saturate(180%);backdrop-filter:blur(var(--tg-blur)) saturate(180%);border:2px solid var(--tg-line)!important;border-radius:28px!important;box-shadow:10px 10px 0 rgba(0,0,0,.55)!important;padding:2rem!important;margin:0 12px}
-html[data-tg-route=auth] #app form img{filter:drop-shadow(0 0 26px var(--tg-a));animation:tg-float 5s ease-in-out infinite alternate}
-@keyframes tg-float{to{translate:0 -12px}}
 html[data-tg-route=auth] #app h2{font-weight:800;text-transform:uppercase;letter-spacing:.06em;text-shadow:3px 3px 0 rgba(0,0,0,.55)}
 html[data-tg-route=auth] #app label{color:var(--tg-muted)!important;font-weight:700}
 html[data-tg-route=auth] #app button[type=submit]{width:100%;padding:14px;background:var(--tg-grad)!important;color:#fff!important;border:2px solid #fff!important;border-radius:14px!important;box-shadow:var(--tg-shadow-sm);font-weight:800;text-transform:uppercase;letter-spacing:.1em}
@@ -817,6 +857,7 @@ body.tg-loading .content::after{content:"";display:block;height:70vh;border-radi
 @keyframes tg-adm{to{background-position:-200% 0,0 0,0 106px,100% 106px}}
 
 /* bento overview + halaman Thema */
+.tg-bento{clear:both;padding-top:20px}
 .tg-bento,.tg-grid{display:grid;gap:20px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:24px}
 .tg-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
 .tg-grid>.box{margin:0}
@@ -901,7 +942,6 @@ html[data-tg-route=auth] #app form>div{display:grid!important;grid-template-colu
 html[data-tg-route=auth] #app form>div>div,.tg-login-bento>div{margin:0!important;border:2px solid var(--tg-line);border-radius:24px;background:var(--tg-sheen),var(--tg-glass);box-shadow:var(--tg-shadow)}
 html[data-tg-route=auth] #app form>div>div{padding:22px!important;-webkit-backdrop-filter:blur(var(--tg-blur)) saturate(170%)!important;backdrop-filter:blur(var(--tg-blur)) saturate(170%)!important}
 html[data-tg-route=auth] #app form>div>div:first-child{display:flex;align-items:center;justify-content:center;align-self:stretch!important;padding:14px!important;background:radial-gradient(circle at 25% 20%,color-mix(in srgb,var(--tg-a) 55%,transparent),transparent 60%),radial-gradient(circle at 80% 85%,color-mix(in srgb,var(--tg-b) 55%,transparent),transparent 60%),var(--tg-glass)}
-html[data-tg-route=auth] #app form img{width:130px!important;margin:0 auto}
 .tg-login-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 4px 0;padding:0 8px}
 .tg-login-bento>div{padding:16px;text-align:left;color:#fff;min-width:0}
 .tg-login-bento>div:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -909,10 +949,33 @@ html[data-tg-route=auth] #app form img{width:130px!important;margin:0 auto}
 .tg-login-bento b{display:block;font-size:22px;line-height:1.3}
 .tg-dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--tg-a);box-shadow:0 0 14px var(--tg-a);animation:tg-pulse 1.2s ease-in-out infinite alternate}
 html[data-tg-route=auth] #app{padding:24px 0 70px}
+/* maskot bawaan dibuang; kotaknya hanya muncul kalau ada video icon */
+html[data-tg-route=auth] #app form>div>div:first-child>img{display:none!important}
+html[data-tg-route=auth] #app form>div:not([data-tg-media])>div:first-child{display:none!important}
+html[data-tg-route=auth] #app form>div>div:first-child{padding:8px!important}
+.tg-login-media{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center;border-radius:18px}
+
+/* tombol: LOGIN -> PROSES -> BERHASIL LOGIN */
+html[data-tg-route=auth] #app button[type=submit]{position:relative;min-height:54px}
+html[data-tg-route=auth] #app button[type=submit]:disabled{opacity:1}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state] span{color:transparent!important}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state]::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state=loading]::after{content:"PROSES..."}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state=success]{background:#0f8a5f!important;animation:tg-pop .45s cubic-bezier(.3,1.7,.5,1)}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state=success]::after{content:"\2713  BERHASIL LOGIN"}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state]>div{justify-content:flex-start;padding-left:22px}
+html[data-tg-route=auth] #app button[type=submit][data-tg-state=success]>div{display:none}
+@keyframes tg-pop{50%{scale:1.05}}
+
+/* badge reCAPTCHA diganti teks keterangan (syarat dari Google) */
+html.tg-captcha-note .grecaptcha-badge{visibility:hidden!important}
+.tg-recaptcha-note{max-width:460px;margin:12px auto 0;padding:0 16px;font-size:11px;line-height:1.6;text-align:center;color:#fff}
+.tg-recaptcha-note a{text-decoration:underline}
+
 @media(min-width:768px){
-  html[data-tg-route=auth] #app form>div{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
-  html[data-tg-route=auth] #app form img{width:210px!important}
-  .tg-login-bento{grid-template-columns:repeat(4,minmax(0,1fr));max-width:700px;margin-left:auto;margin-right:auto;padding:0}
+  html[data-tg-route=auth] #app form>div{width:100%;max-width:520px;margin:0 auto!important}
+  .tg-login-bento{max-width:520px}
+  .tg-login-bento{grid-template-columns:repeat(4,minmax(0,1fr));margin-left:auto;margin-right:auto;padding:0}
   .tg-login-bento>div:last-child{grid-column:span 2}
 }
 
@@ -942,7 +1005,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
   };
 
   /* ---------- pemindai warna: semua permukaan jadi glass, tidak ada yang putih ---------- */
-  var SKIP = '.tg-login-bento,.xterm,.CodeMirror,.ace_editor,svg,#tg-wall,#tg-grain,#tg-player,.sweet-alert,.tg-grid,.tg-bento';
+  var SKIP = '.tg-login-bento,.tg-recaptcha-note,.tg-login-media,.xterm,.CodeMirror,.ace_editor,svg,#tg-wall,#tg-grain,#tg-player,.sweet-alert,.tg-grid,.tg-bento';
   var seen = new WeakMap();
 
   function rgb(v) {
@@ -1073,6 +1136,89 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     var cards = document.querySelectorAll('#app a[data-tg-server]');
     cards.forEach(function (a, i) { a.toggleAttribute('data-tg-wide', i === 0 && cards.length % 2 === 1); });
   }
+  function loginExtras() {
+    var onAuth = location.pathname.indexOf('/auth') === 0;
+    var recaptcha = window.SiteConfiguration && window.SiteConfiguration.recaptcha;
+    var form = onAuth && document.querySelector('#app form');
+    doc.classList.toggle('tg-captcha-note', !!(form && recaptcha && recaptcha.enabled && form.parentElement.querySelector('.tg-recaptcha-note')));
+    if (!form) return;
+
+    var wrap = form.parentElement;
+    if (recaptcha && recaptcha.enabled && !wrap.querySelector('.tg-recaptcha-note')) {
+      var note = document.createElement('p');
+      note.className = 'tg-recaptcha-note';
+      note.innerHTML = 'Dilindungi reCAPTCHA. Berlaku <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Kebijakan Privasi</a>' +
+        ' dan <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Persyaratan Layanan</a> Google.';
+      var after = wrap.querySelector('.tg-login-bento') || form;
+      wrap.insertBefore(note, after.nextSibling);
+      doc.classList.add('tg-captcha-note');
+    }
+
+    if (location.pathname.replace(/\/+$/, '') === '/auth/login') {
+      var title = wrap.querySelector('h2');
+      if (title) {
+        if (cfg.loginTitle && title.textContent !== cfg.loginTitle) title.textContent = cfg.loginTitle;
+        title.style.display = cfg.showTitle === false ? 'none' : '';
+      }
+    }
+
+    var card = form.firstElementChild;
+    if (cfg.loginMedia && card && card.firstElementChild && !card.querySelector('.tg-login-media')) {
+      var media = document.createElement(cfg.loginMediaType === 'video' ? 'video' : 'img');
+      media.className = 'tg-login-media';
+      if (cfg.loginMediaType === 'video') {
+        media.muted = media.autoplay = media.loop = media.playsInline = true;
+        media.setAttribute('muted', '');
+        media.setAttribute('playsinline', '');
+      } else {
+        media.alt = '';
+      }
+      media.src = cfg.loginMedia;
+      card.firstElementChild.appendChild(media);
+      card.setAttribute('data-tg-media', '');
+      if (media.play) { var p = media.play(); if (p) p.catch(function () {}); }
+    }
+
+    var button = form.querySelector('button[type=submit]');
+    if (button && button.getAttribute('data-tg-state') !== 'success') {
+      if (button.disabled) button.setAttribute('data-tg-state', 'loading');
+      else button.removeAttribute('data-tg-state');
+    }
+  }
+
+  /* menunggu jawaban server: tampilkan "BERHASIL LOGIN" sebentar sebelum pindah halaman */
+  function watchLogin() {
+    var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this.tgLogin = String(method).toUpperCase() === 'POST' && /\/auth\/login(\/checkpoint)?$/.test(String(url));
+      return open.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.tgLogin) {
+        var xhr = this, shown = false;
+        ['onloadend', 'onreadystatechange'].forEach(function (name) {
+          var original = xhr[name];
+          if (!original) return;
+          xhr[name] = function (event) {
+            var self = this, ok = false;
+            if (xhr.readyState === 4 && xhr.status === 200) {
+              try {
+                var body = xhr.responseType === 'json' ? xhr.response : JSON.parse(xhr.responseText);
+                ok = body.data.complete === true;
+              } catch (e) {}
+            }
+            var button = ok && !shown && document.querySelector('#app form button[type=submit]');
+            if (!button) return original.call(self, event);
+            shown = true;
+            button.setAttribute('data-tg-state', 'success');
+            setTimeout(function () { original.call(self, event); }, 1100);
+          };
+        });
+      }
+      return send.apply(this, arguments);
+    };
+  }
+
   function flush() {
     pending = false;
     doc.setAttribute('data-tg-route', location.pathname.indexOf('/auth') === 0 ? 'auth' : 'app');
@@ -1086,6 +1232,7 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     if (!isAdmin) {
       bento();
       loginBento();
+      loginExtras();
       enter(Array.from(document.querySelectorAll('[data-tg=card],[data-tg=row]')));
     }
     if (bindHover) bindHover();
@@ -1228,12 +1375,13 @@ cat > "$PANEL_DIR/public/thema/thema.js" <<'JS'
     try { smooth(); } catch (e) { console.error('[thema] lenis', e); }
     try { bindHover = interactions(); } catch (e) { console.error('[thema] motion', e); }
     if (isAdmin) admin();
+    else watchLogin();
     new MutationObserver(function (list) {
       list.forEach(function (m) {
         if (m.type === 'attributes') schedule(m.target);
         else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) schedule(n); });
       });
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
     schedule(document.body);
   }
 
