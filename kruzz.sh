@@ -184,6 +184,30 @@ html.gl-nav .content-wrapper{padding-top:0!important}
 @keyframes gl-shine{to{background-position:-150% 0}}
 #gl-music{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99991;width:48px;height:48px;border-radius:8px;background:var(--a);color:#0b0b0b;border:3px solid #0b0b0b;box-shadow:4px 4px 0 #0b0b0b;font-size:20px}
 @media(prefers-reduced-motion:reduce){#gl-skel i{animation:none}}
+/* konsol pas di layar HP, tidak melebar keluar */
+html.gl,html.gl body,html.gl #app{overflow-x:clip;max-width:100%}
+html.gl #app div:has(>div>div>.xterm){margin-left:0!important;width:100%!important;background:#15161c!important;border:3px solid var(--k)!important;border-radius:10px 10px 0 0!important;box-shadow:none!important;padding:8px!important;min-height:0!important}
+html.gl #app div:has(>div>div>.xterm)~div{margin-left:0!important;width:100%!important}
+html.gl #app div:has(>.xterm){height:38vh!important;min-height:220px;max-height:460px;overflow:hidden;border:0!important;box-shadow:none!important;border-radius:0!important}
+/* warna tombol ikut tema */
+html.gl [data-tone]{color:#0b0b0b!important;text-shadow:none}
+html.gl [data-tone] *{color:#0b0b0b!important}
+html.gl [data-tone=primary]{background:var(--a)!important}
+html.gl [data-tone=neutral]{background:#fff8e7!important}
+html.gl :is([data-tone=danger],.btn-danger){background:#ff6b6b!important;color:#0b0b0b!important}
+html.gl :is([data-tone=ok],.btn-success){background:#4ade80!important;color:#0b0b0b!important}
+html.gl .btn-warning{background:#ffd23f!important;color:#0b0b0b!important}
+html.gl .btn-info{background:#7dd3fc!important;color:#0b0b0b!important}
+/* tombol musik di bar atas */
+#gl-top #gl-music{position:static;width:44px;height:44px;flex:none;background:#fff}
+/* halaman login: tanpa bar atas, avatar bulat, tanpa garis warna di sisi */
+html.gl-auth :is(#gl-top,#gl-side,#gl-shade){display:none!important}
+html.gl-auth body{padding-top:0!important}
+html.gl-auth #app img[src*="pterodactyl"]{box-sizing:border-box;width:180px!important;height:180px!important;object-fit:contain;padding:18px;margin:0 auto;border-radius:50%!important;background:#fff8e7;border:3px solid #0b0b0b;box-shadow:5px 5px 0 #0b0b0b}
+html.gl-auth #app form [data-gl=card]{margin-left:16px!important;margin-right:16px!important;border-radius:24px!important}
+html.gl-auth #app h2{margin-top:24px}
+html.gl,html.gl body{scrollbar-width:none}
+html.gl::-webkit-scrollbar,html.gl body::-webkit-scrollbar{width:0!important;height:0!important}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -256,7 +280,11 @@ cat > "$ASSET/glass.js" <<'JS'
       });
     });
     queue.clear();
-    found.forEach(([el, t]) => { if (t === 'card' && el.offsetHeight < 90 && el.offsetWidth > innerWidth * .6) el.dataset.row = 1; el.dataset.gl = t; });
+    found.forEach(([el, t]) => { if (t === 'card' && el.offsetHeight < 90 && el.offsetWidth > innerWidth * .6) el.dataset.row = 1; el.dataset.gl = t;
+      if (t === 'btn' && el.matches('button,a')) {
+        const [r, g, bl] = getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number);
+        el.dataset.tone = r > g + 50 && r > bl + 40 ? 'danger' : g > r + 40 && g > bl + 20 ? 'ok' : bl > r + 60 ? 'primary' : 'neutral';
+      } });
     const cards = found.filter(f => f[1] === 'card').map(f => f[0]).slice(0, 16);
     if (window.gsap && !calm && cards.length)
       gsap.fromTo(cards, {y:18, opacity:0}, {y:0, opacity:1, duration:.45, stagger:.04, ease:'power3.out', clearProps:'transform,opacity'});
@@ -293,6 +321,7 @@ cat > "$ASSET/glass.js" <<'JS'
     au.addEventListener('timeupdate', () => set('gl-time', au.currentTime));
     const btn = d.createElement('button'); btn.id = 'gl-music'; btn.type = 'button';
     const icon = () => { btn.textContent = au.paused ? '▶' : '❚❚'; btn.title = au.paused ? 'Putar musik' : 'Jeda musik'; };
+    window.glAudio = au;
     au.onplay = au.onpause = icon; icon(); d.body.appendChild(btn);
     const events = ['pointerdown', 'keydown'];
     const unlock = e => {
@@ -434,6 +463,10 @@ cat > "$ASSET/glass.js" <<'JS'
   function sync() {
     const auth = location.pathname.startsWith('/auth');
     H.classList.toggle('gl-nav', !auth); top.hidden = auth;
+    const music = d.getElementById('gl-music');
+    if (music && music.parentElement !== (auth ? d.body : top)) (auth ? d.body : top).appendChild(music);
+    const term = d.querySelector('#app .xterm');
+    if (term && !term.dataset.fit) { term.dataset.fit = 1; setTimeout(() => dispatchEvent(new Event('resize')), 400); }
     title.textContent = isAdmin ? (d.querySelector('.content-header h1')?.firstChild?.textContent.trim() || 'Admin')
       : (location.pathname.split('/').filter(Boolean).pop() || 'Dashboard').replace(/^[0-9a-f]{8}$/, 'Console');
     if (isAdmin) return;
@@ -677,68 +710,126 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
 @endsection
 
 @section('content-header')
-    <h1>Tema <small>Latar, warna, dan musik panel.</small></h1>
+    <h1>Tema <small>Geser atau pilih, hasilnya langsung terlihat.</small></h1>
 @endsection
 
 @section('content')
 <style>
-    .gb{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
-    .gb>.box{margin:0;grid-column:span 3}.gb>.wide{grid-column:span 6}
-    .sw{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-    .sw label{cursor:pointer;margin:0}.sw input{position:absolute;opacity:0}
-    .sw span{display:block;height:80px;border:2px solid #05060b;border-radius:14px;box-shadow:4px 4px 0 #05060b;
-        color:#05060b;font-weight:700;padding:8px;transition:translate .15s}
-    .sw input:checked+span{outline:3px solid #fff;translate:-3px -3px}
-    .sw input:focus-visible+span{outline:3px dashed #fff}
-    .sw:before,.sw:after{content:none!important}
-    .sw span{display:flex;align-items:flex-end;height:92px}
-    .sw input:checked+span:after{content:"\2713";margin-left:auto;background:#000;color:#fff;border-radius:50%;width:24px;height:24px;text-align:center;line-height:24px}
-    @media(max-width:600px){.sw{grid-template-columns:repeat(2,1fr)}}
-    .tg{display:flex;align-items:center;gap:12px;cursor:pointer}
-    .tg input{appearance:none;width:56px;height:30px;margin:0;border:2px solid #05060b;border-radius:20px;background:#555d7a;position:relative;cursor:pointer}
-    .tg input:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
-    .tg input:checked{background:#22c55e}.tg input:checked:after{left:29px}
-    @media(max-width:767px){.gb>.box{grid-column:span 6}}
+    html .wrapper,html .content-wrapper{overflow:visible!important}
+    .lv{position:sticky;top:calc(74px + env(safe-area-inset-top,0px));z-index:30;height:150px;margin-bottom:20px;overflow:hidden;border:3px solid #0b0b0b;border-radius:10px;box-shadow:5px 5px 0 #0b0b0b;background:#222}
+    .lv .m,.lv .m>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .lv .m>*{filter:blur(var(--blur,0px))}
+    .lv .m:after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dim,.25))}
+    .lv .c{position:absolute;left:12px;right:12px;bottom:12px;background:#fff8e7;color:#0b0b0b;border:3px solid #0b0b0b;border-radius:8px;box-shadow:4px 4px 0 #0b0b0b;overflow:hidden;text-shadow:none}
+    .lv .h{padding:6px 10px;background:var(--a,#ff6a00);border-bottom:3px solid #0b0b0b;font-weight:700}
+    .lv .t{padding:6px 10px;font-size:12px}
+    .tp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+    .tp>.box{margin:0}.tp>.wide{grid-column:1/-1}
+    fieldset{min-width:0}
+    .sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .sw:before,.sw:after{display:none!important}
+    .sw label{margin:0;cursor:pointer;min-width:0}.sw input{position:absolute;opacity:0}
+    .sw span{display:block;border:3px solid #0b0b0b;border-radius:10px;overflow:hidden;background:#fff}
+    .sw i{display:block;height:48px}
+    .sw b{display:block;padding:6px 4px;font-size:11px;text-align:center;border-top:3px solid #0b0b0b}
+    .sw input:checked+span{box-shadow:5px 5px 0 #0b0b0b;translate:-2px -2px}
+    .sw input:checked+span b{background:#0b0b0b;color:#fff!important}
+    .drop{display:block;padding:16px;border:3px dashed #0b0b0b;border-radius:10px;background:#fff;text-align:center;cursor:pointer;word-break:break-all}
+    .drop input{position:absolute;opacity:0;width:1px;height:1px}
+    .rg{margin:18px 0}
+    .rg div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;margin-bottom:12px}
+    .rg output{border:3px solid #0b0b0b;border-radius:8px;background:var(--a);padding:2px 10px;min-width:62px;text-align:center}
+    .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:10px 0;cursor:pointer}
+    .tg input{appearance:none;flex:none;width:56px;height:30px;margin:0;border:3px solid #0b0b0b;border-radius:20px;background:#fff;position:relative}
+    .tg input:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#0b0b0b;transition:left .2s}
+    .tg input:checked{background:var(--a)}.tg input:checked:after{left:29px}
+    .bar{position:sticky;bottom:12px;z-index:20;margin-top:20px}
+    .bar button{width:100%;padding:14px;font-size:16px}
+    @media(max-width:767px){.tp{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 @if(session('glass_ok'))<div class="alert alert-success">{{ session('glass_ok') }}</div>@endif
 @unless($canEdit)<div class="alert alert-warning">Hanya Admin ID 1 yang boleh mengubah tema.</div>@endunless
 
-<form method="POST" action="{{ route('admin.glass.update') }}" enctype="multipart/form-data">
+<form id="tema" method="POST" action="{{ route('admin.glass.update') }}" enctype="multipart/form-data">
     {{ csrf_field() }}
+    <div class="lv">
+        <div class="m" id="pm">
+            @if($cfg['background'] && $cfg['bg_type'] === 'video')<video src="{{ $cfg['background'] }}" muted autoplay loop playsinline></video>
+            @elseif($cfg['background'])<img src="{{ $cfg['background'] }}" alt="">
+            @else<div style="background:var(--a,#ff6a00)"></div>@endif
+        </div>
+        <div class="c"><div class="h">Pratinjau langsung</div>
+        <div class="t" id="pi">{{ $colors[$cfg['color']][0] ?? '' }} · Gelap {{ $cfg['dim'] }}% · Blur {{ $cfg['blur'] }}px · Volume {{ $cfg['volume'] }}%</div></div>
+    </div>
     <fieldset @unless($canEdit) disabled @endunless>
-    <div class="gb">
+    <div class="tp">
         <div class="box wide"><div class="box-header"><h3 class="box-title">Warna</h3></div><div class="box-body sw">
             @foreach($colors as $key => $c)
-                <label><input type="radio" name="color" value="{{ $key }}" @if($cfg['color'] === $key) checked @endif>
-                <span style="background:linear-gradient(135deg,{{ $c[1] }},{{ $c[2] }})">{{ $c[0] }}</span></label>
+                <label><input type="radio" name="color" value="{{ $key }}" data-a="{{ $c[1] }}" data-b="{{ $c[2] }}" data-n="{{ $c[0] }}" @if($cfg['color'] === $key) checked @endif>
+                <span><i style="background:{{ $c[1] }}"></i><b>{{ $c[0] }}</b></span></label>
             @endforeach
         </div></div>
 
         <div class="box"><div class="box-header"><h3 class="box-title">Latar belakang</h3></div><div class="box-body">
-            <input type="file" name="background" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mkv">
-            <p class="help-block">Gambar atau video, maks 100 MB. Suara video otomatis dibuang.<br>Aktif: {{ $cfg['background'] ?? 'gradasi bawaan' }}</p>
-            <label><input type="checkbox" name="reset_background" value="1"> Kembali ke latar bawaan</label>
-            <label style="display:block">Tingkat gelap latar (geser ke kiri = lebih terang)</label><input type="range" name="dim" min="0" max="80" value="{{ $cfg['dim'] }}">
-            <label style="display:block">Blur latar</label><input type="range" name="blur" min="0" max="15" value="{{ $cfg['blur'] }}">
+            <label class="drop"><span>Ketuk untuk pilih gambar / video</span><input type="file" name="background" accept="image/*,video/*"></label>
+            <p class="help-block">Aktif: {{ $cfg['background'] ? ($cfg['bg_type'] === 'video' ? 'video' : 'gambar') : 'warna bawaan' }}. Maks 100 MB.</p>
+            <div class="rg"><div>Gelap latar <output>{{ $cfg['dim'] }}%</output></div><input type="range" name="dim" min="0" max="80" value="{{ $cfg['dim'] }}" data-unit="%"></div>
+            <div class="rg"><div>Blur latar <output>{{ $cfg['blur'] }}px</output></div><input type="range" name="blur" min="0" max="15" value="{{ $cfg['blur'] }}" data-unit="px"></div>
+            <label class="tg">Kembali ke latar bawaan <input type="checkbox" name="reset_background" value="1"></label>
         </div></div>
 
         <div class="box"><div class="box-header"><h3 class="box-title">Musik</h3></div><div class="box-body">
-            <input type="file" name="music" class="form-control" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.mp4,.webm,.mov,.mkv">
-            <p class="help-block">Boleh audio atau video. Dari video hanya suaranya yang diambil.</p>
-            <p class="help-block">Aktif: {{ $cfg['music'] ?? 'tidak ada' }}</p>
-                        <label>Volume</label><input type="range" name="volume" min="0" max="100" value="{{ $cfg['volume'] }}">
-            <label><input type="checkbox" name="reset_music" value="1"> Hapus musik</label>
+            <label class="drop"><span>Ketuk untuk pilih audio / video</span><input type="file" name="music" accept="audio/*,video/*"></label>
+            <p class="help-block">Aktif: {{ $cfg['music'] ? 'ada musik' : 'tidak ada' }}. Dari video hanya suaranya.</p>
+            <div class="rg"><div>Volume <output>{{ $cfg['volume'] }}%</output></div><input type="range" name="volume" min="0" max="100" value="{{ $cfg['volume'] }}" data-unit="%"></div>
+            <label class="tg">Hapus musik <input type="checkbox" name="reset_music" value="1"></label>
         </div></div>
 
         <div class="box wide"><div class="box-body">
-            <label class="tg"><input type="checkbox" name="enabled" value="1" @if($cfg['enabled']) checked @endif> Aktifkan tema</label>
-            <label class="tg"><input type="checkbox" name="only_owner" value="1" @if($cfg['only_owner']) checked @endif @unless($isOwner) disabled @endunless> Hanya Admin ID 1 yang boleh edit tema</label>
-            <button type="submit" class="btn btn-primary">Simpan tema</button>
+            <label class="tg">Aktifkan tema <input type="checkbox" name="enabled" value="1" @if($cfg['enabled']) checked @endif></label>
+            <label class="tg">Hanya Admin ID 1 yang boleh edit <input type="checkbox" name="only_owner" value="1" @if($cfg['only_owner']) checked @endif @unless($isOwner) disabled @endunless></label>
         </div></div>
     </div>
+    <div class="bar"><button type="submit" class="btn btn-primary">Simpan tema</button></div>
     </fieldset>
 </form>
+<script>
+(function () {
+    var form = document.getElementById('tema'), root = document.documentElement;
+    form.addEventListener('input', function (e) {
+        var t = e.target, c = form.querySelector('[name=color]:checked');
+        document.getElementById('pi').textContent = (c ? c.dataset.n : '') + ' · Gelap ' + form.elements.dim.value + '% · Blur ' + form.elements.blur.value + 'px · Volume ' + form.elements.volume.value + '%';
+        if (t.name === 'color') { root.style.setProperty('--a', t.dataset.a); root.style.setProperty('--b', t.dataset.b); }
+        if (t.type !== 'range') return;
+        t.closest('.rg').querySelector('output').textContent = t.value + t.dataset.unit;
+        if (t.name === 'dim') root.style.setProperty('--dim', t.value / 100);
+        if (t.name === 'blur') root.style.setProperty('--blur', t.value + 'px');
+        if (t.name === 'volume' && window.glAudio) window.glAudio.volume = t.value / 100;
+    });
+    form.addEventListener('change', function (e) {
+        var t = e.target, file = t.type === 'file' && t.files[0];
+        if (!file) return;
+        t.parentElement.querySelector('span').textContent = file.name;
+        var url = URL.createObjectURL(file);
+        if (t.name === 'music') {
+            var audio = window.glAudio || (window.glAudio = new Audio());
+            audio.src = url; audio.volume = form.volume.value / 100; audio.play().catch(function () {});
+            return;
+        }
+        var copy = document.createElement(file.type.indexOf('video') === 0 ? 'video' : 'img');
+        copy.muted = copy.autoplay = copy.loop = copy.playsInline = true;
+        copy.src = url;
+        document.getElementById('pm').replaceChildren(copy);
+        var layer = document.getElementById('gl-bg');
+        if (!layer) return;
+        var media = document.createElement(file.type.indexOf('video') === 0 ? 'video' : 'img');
+        media.muted = media.autoplay = media.loop = media.playsInline = true;
+        media.src = url;
+        layer.replaceChildren(media);
+    });
+})();
+</script>
 @endsection
 BLADE
 
