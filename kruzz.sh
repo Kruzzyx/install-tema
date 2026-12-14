@@ -208,6 +208,18 @@ html.gl-auth #app form [data-gl=card]{margin-left:16px!important;margin-right:16
 html.gl-auth #app h2{margin-top:24px}
 html.gl,html.gl body{scrollbar-width:none}
 html.gl::-webkit-scrollbar,html.gl body::-webkit-scrollbar{width:0!important;height:0!important}
+/* loading bar biru bawaan disembunyikan */
+html.gl #app div.fixed.w-full[style*="height: 2px"]{display:none!important}
+/* login: avatar + sapaan + jam */
+html.gl-auth #app .gl-hero{display:flex!important;gap:12px;align-items:stretch;align-self:stretch!important;width:100%}
+html.gl-auth #app .gl-hero img.gl-avatar{box-sizing:border-box;flex:none;width:128px!important;height:142px!important;margin:0!important;padding:8px;object-fit:contain;border:3px solid #0b0b0b;border-radius:24px!important;background:#fff8e7;box-shadow:4px 4px 0 #0b0b0b}
+.gl-side-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;color:#0b0b0b;text-align:left;text-shadow:none}
+.gl-side-info *{color:#0b0b0b!important}
+.gl-side-info small{display:block;font-size:12px}
+.gl-side-info strong{display:block;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.gl-side-info .gl-salam{align-self:flex-start;background:var(--a);border:2px solid #0b0b0b;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+.gl-side-info .gl-clock{background:#fff;border:2px solid #0b0b0b;border-radius:12px;padding:6px 10px;font-variant-numeric:tabular-nums}
+@media(min-width:768px){html.gl-auth #app .gl-hero{flex-direction:column;align-items:center;align-self:center!important;width:190px}}
 CSS
 
 # ───────────────────────── JS ─────────────────────────
@@ -547,6 +559,33 @@ cat > "$ASSET/glass.js" <<'JS'
     setTimeout(check, 600);
   });
 })();
+// halaman login: gambar + teks + jam realtime
+(() => {
+  const d = document, G = window.GLASS || {};
+  const make = (tag, cls, text = '') => { const e = d.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  function tick() {
+    if (!location.pathname.startsWith('/auth')) return;
+    const img = d.querySelector('#app form img');
+    if (!img) return;
+    const hero = img.parentElement;
+    let box = hero.querySelector('.gl-side-info');
+    if (!box) {
+      hero.classList.add('gl-hero'); img.classList.add('gl-avatar');
+      if (G.avatar) img.src = G.avatar;
+      box = make('div', 'gl-side-info gl-ui');
+      const name = make('div', ''), clock = make('div', 'gl-clock');
+      name.append(make('small', '', 'Selamat datang di'), make('strong', '', G.login_text || 'KruzzyCpanel'));
+      clock.append(make('strong', 'gl-time'), make('small', 'gl-date'));
+      box.append(name, make('span', 'gl-salam'), clock);
+      hero.appendChild(box);
+    }
+    const now = new Date(), h = now.getHours();
+    box.querySelector('.gl-salam').textContent = 'Selamat ' + (h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam');
+    box.querySelector('.gl-time').textContent = [h, now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+    box.querySelector('.gl-date').textContent = now.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'short', year:'numeric'});
+  }
+  setInterval(tick, 500);
+})();
 JS
 
 # ───────────────────── Laravel: partial ─────────────────────
@@ -594,7 +633,7 @@ class GlassThemeController extends Controller
 
         return array_merge([
             'enabled' => true, 'only_owner' => true, 'color' => 'gold',
-            'background' => null, 'bg_type' => null, 'music' => null, 'volume' => 40, 'dim' => 25, 'blur' => 0,
+            'background' => null, 'bg_type' => null, 'music' => null, 'volume' => 40, 'dim' => 25, 'blur' => 0, 'login_text' => 'KruzzyCpanel', 'avatar' => null,
         ], $saved);
     }
 
@@ -622,6 +661,8 @@ class GlassThemeController extends Controller
             'color' => 'required|in:' . implode(',', array_keys(self::COLORS)),
             'volume' => 'required|integer|min:0|max:100',
             'dim' => 'required|integer|min:0|max:80',
+            'login_text' => 'nullable|string|max:30',
+            'avatar' => 'nullable|file|max:5120',
             'blur' => 'required|integer|min:0|max:15',
             'background' => 'nullable|file|max:102400',
             'music' => 'nullable|file|max:102400',
@@ -629,11 +670,25 @@ class GlassThemeController extends Controller
         set_time_limit(300);
 
         $cfg = self::config();
-        $old = [$cfg['background'], $cfg['music']];
+        $old = [$cfg['background'], $cfg['music'], $cfg['avatar']];
         $cfg['enabled'] = $request->boolean('enabled');
         $cfg['color'] = $request->input('color');
         $cfg['volume'] = (int) $request->input('volume');
         $cfg['dim'] = (int) $request->input('dim');
+        $cfg['login_text'] = trim((string) $request->input('login_text')) ?: 'KruzzyCpanel';
+        if ($request->boolean('reset_avatar')) {
+            $cfg['avatar'] = null;
+        }
+        if ($file = $request->file('avatar')) {
+            $info = @getimagesize($file->getRealPath());
+            $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
+            if (!$info || !isset($types[$info[2]])) {
+                throw ValidationException::withMessages(['avatar' => 'Gambar login harus JPG, PNG, WEBP, atau GIF.']);
+            }
+            $name = 'avatar-' . Str::random(16) . '.' . $types[$info[2]];
+            $file->move(public_path('theme-glass/uploads'), $name);
+            $cfg['avatar'] = '/theme-glass/uploads/' . $name;
+        }
         $cfg['blur'] = (int) $request->input('blur');
         if ($request->user()->id === 1) {
             $cfg['only_owner'] = $request->boolean('only_owner');
@@ -677,7 +732,7 @@ class GlassThemeController extends Controller
         file_put_contents(storage_path('app/glass-theme.json'), json_encode($cfg, JSON_PRETTY_PRINT), LOCK_EX);
 
         foreach ($old as $url) {
-            if ($url && !in_array($url, [$cfg['background'], $cfg['music']], true)) {
+            if ($url && !in_array($url, [$cfg['background'], $cfg['music'], $cfg['avatar']], true)) {
                 @unlink(public_path(ltrim($url, '/')));
             }
         }
@@ -786,6 +841,30 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
             <label class="tg">Hapus musik <input type="checkbox" name="reset_music" value="1"></label>
         </div></div>
 
+        <div class="box wide"><div class="box-header"><h3 class="box-title">Halaman login</h3></div><div class="box-body">
+            <label for="login_text">Masukkan teks</label>
+            <input type="text" class="form-control" id="login_text" name="login_text" maxlength="30" value="{{ $cfg['login_text'] }}">
+            <label style="display:block;margin-top:14px">Upload gambar (maks 5 MB)</label>
+            <label class="drop"><span>Ketuk untuk pilih gambar</span><input type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+            <label class="tg">Pakai gambar bawaan <input type="checkbox" name="reset_avatar" value="1"></label>
+            <div class="mk gl-ui">
+                <h4>Login to Continue</h4>
+                <div class="mk-card">
+                    <div class="mk-hero">
+                        <img id="mk-img" src="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" data-saved="{{ $cfg['avatar'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="Gambar login">
+                        <div class="mk-info">
+                            <div><small>Selamat datang di</small><strong id="mk-name">{{ $cfg['login_text'] }}</strong></div>
+                            <span class="mk-salam" id="mk-salam"></span>
+                            <div class="mk-clock"><strong id="mk-time"></strong><small id="mk-date"></small></div>
+                        </div>
+                    </div>
+                    <span class="mk-label">USERNAME OR EMAIL</span><div class="mk-field"></div>
+                    <span class="mk-label">PASSWORD</span><div class="mk-field"></div>
+                    <div class="mk-btn">LOGIN</div>
+                </div>
+            </div>
+        </div></div>
+
         <div class="box wide"><div class="box-body">
             <label class="tg">Aktifkan tema <input type="checkbox" name="enabled" value="1" @if($cfg['enabled']) checked @endif></label>
             <label class="tg">Hanya Admin ID 1 yang boleh edit <input type="checkbox" name="only_owner" value="1" @if($cfg['only_owner']) checked @endif @unless($isOwner) disabled @endunless></label>
@@ -829,7 +908,41 @@ cat > "$PANEL/resources/views/admin/glass/index.blade.php" <<'BLADE'
         layer.replaceChildren(media);
     });
 })();
+(function () {
+    var name = document.getElementById('login_text'), img = document.getElementById('mk-img');
+    var file = document.querySelector('[name=avatar]'), reset = document.querySelector('[name=reset_avatar]');
+    var set = function (id, v) { document.getElementById(id).textContent = v; };
+    name.addEventListener('input', function () { set('mk-name', name.value.trim() || 'KruzzyCpanel'); });
+    function picture() {
+        if (file.files[0]) { img.src = URL.createObjectURL(file.files[0]); file.parentElement.querySelector('span').textContent = file.files[0].name; }
+        else img.src = img.dataset.saved;
+        if (reset.checked) img.src = '/assets/svgs/pterodactyl.svg';
+    }
+    file.addEventListener('change', picture); reset.addEventListener('change', picture);
+    function tick() {
+        var d = new Date(), h = d.getHours();
+        set('mk-salam', 'Selamat ' + (h >= 4 && h < 11 ? 'pagi' : h >= 11 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam'));
+        set('mk-time', [h, d.getMinutes(), d.getSeconds()].map(function (n) { return ('0' + n).slice(-2); }).join(':'));
+        set('mk-date', d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));
+    }
+    tick(); setInterval(tick, 1000);
+})();
 </script>
+<style>
+    .mk{margin-top:16px;padding:14px 12px;background:#17092b;border:3px solid #0b0b0b;border-radius:14px;max-width:420px}
+    html.gl .content .box .mk h4{margin:0 0 12px;text-align:center;color:#fff!important;font-weight:700}
+    .mk-card{display:flex;flex-direction:column;gap:8px;padding:14px;background:#fff8e7;border:3px solid #0b0b0b;border-radius:22px;color:#0b0b0b;text-shadow:none}
+    .mk-hero{display:flex;gap:10px;margin-bottom:6px}
+    .mk-hero img{box-sizing:border-box;width:112px;height:136px;flex:none;object-fit:contain;padding:8px;border:3px solid #0b0b0b;border-radius:22px;box-shadow:4px 4px 0 #0b0b0b}
+    .mk-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+    .mk-info small{display:block;font-size:11px}
+    .mk-info strong{display:block;font-size:17px;overflow-wrap:anywhere}
+    .mk-salam{align-self:flex-start;background:var(--a);border:2px solid #0b0b0b;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700}
+    .mk-clock{background:#fff;border:2px solid #0b0b0b;border-radius:10px;padding:4px 8px}
+    .mk-label{font-size:11px}
+    .mk-field{height:36px;background:#fff;border:3px solid #0b0b0b;border-radius:8px}
+    .mk-btn{margin-top:6px;padding:10px;text-align:center;font-weight:700;background:var(--a);border:3px solid #0b0b0b;border-radius:8px;box-shadow:3px 3px 0 #0b0b0b}
+</style>
 @endsection
 BLADE
 
