@@ -46,7 +46,7 @@ if ($mode === 'install') {
     }
     $li = "\n                        {{-- KX:START --}}\n"
         . "                        <li class=\"{{ Route::currentRouteName() === 'admin.kxtheme' ? 'active' : '' }}\">\n"
-        . "                            <a href=\"{{ route('admin.kxtheme') }}\"><i class=\"fa fa-paint-brush\"></i> <span>KruzzyX Theme</span></a>\n"
+        . "                            <a href=\"{{ route('admin.kxtheme') }}\"><i class=\"fa fa-paint-brush\"></i> <span>Themes</span></a>\n"
         . "                        </li>\n"
         . "                        {{-- KX:END --}}\n";
     $a = strpos($files[$admin], "route('admin.api.index')");
@@ -81,15 +81,6 @@ if [[ "$MODE" == "uninstall" ]]; then
   say "Tema dihapus. Panel kembali ke tampilan asli."
   exit 0
 fi
-
-# ---------- input ----------
-ask(){ local v=""; if [[ -r /dev/tty ]]; then read -r -p "$1" v </dev/tty || true; fi; printf '%s' "$v"; }
-tg(){ local v; v="$(ask "$1 (tanpa @, Enter = kosong): ")"; v="${v#@}"; printf '%s' "$v" | tr -cd 'A-Za-z0-9_' | cut -c1-32; }
-
-BRAND="$(ask 'Nama panel di banner (Enter = PTERODACTYL): ')"
-TG_INSTALL="$(tg 'Telegram Install panel/tema')"
-TG_DEV="$(tg 'Telegram Hubungi dev')"
-TG_CHANNEL="$(tg 'Telegram Channel info')"
 
 # ---------- dependensi ----------
 if ! command -v ffmpeg >/dev/null; then
@@ -126,15 +117,15 @@ class KxThemeController extends Controller
     // bg, card, card2, ink, line, primary, accent, on-accent
     public const PALETTES = [
         'klasik' => ['Klasik Merah', '#f1e6d0', '#f8f0df', '#ecdcb6', '#1a1613', '#1a1613', '#d6291e', '#efc048', '#1a1613'],
-        'laut'   => ['Biru Laut', '#e3eef2', '#f3f9fa', '#cadfe8', '#10212b', '#10212b', '#1f5fbf', '#63d2c6', '#10212b'],
-        'daun'   => ['Hijau Daun', '#e8efd9', '#f5f8ec', '#d5e2b8', '#172116', '#172116', '#23744a', '#f2b544', '#172116'],
-        'anggur' => ['Ungu Anggur', '#eee7f4', '#f9f5fc', '#ddd0ea', '#21172b', '#21172b', '#6d35b5', '#ffc857', '#21172b'],
-        'senja'  => ['Oranye Senja', '#fbe9dc', '#fff5ee', '#f6d5bd', '#2a1a14', '#2a1a14', '#c9491a', '#ff9fb2', '#2a1a14'],
-        'malam'  => ['Malam', '#1d1b19', '#2a2723', '#37322b', '#f4ead5', '#000000', '#d63a2f', '#efc048', '#1a1613'],
+        'laut'   => ['Biru Samudra', '#e8efff', '#f8faff', '#d3e0ff', '#111a33', '#111a33', '#2f55e0', '#ffd23f', '#111a33'],
+        'daun'   => ['Mint Segar', '#e2f3ea', '#f6fcf8', '#c6e9d7', '#10231b', '#10231b', '#0f7f62', '#ffb84d', '#10231b'],
+        'anggur' => ['Lavender', '#efeaff', '#fbf9ff', '#dcd1ff', '#1d1535', '#1d1535', '#6842e0', '#b8f25a', '#1d1535'],
+        'senja'  => ['Sakura', '#ffeaf0', '#fff8fa', '#ffd2de', '#2b1220', '#2b1220', '#cc2862', '#7ee0d2', '#2b1220'],
+        'malam'  => ['Midnight', '#141726', '#1f2336', '#2c3250', '#eef0ff', '#05060c', '#6d4df2', '#ffd166', '#141726'],
     ];
 
     public const DEFAULTS = [
-        'brand' => 'PTERODACTYL', 'palette' => 'klasik', 'bg' => null, 'bg_type' => null, 'overlay' => 70,
+        'welcome' => 'WELCOME TO DASHBOARD', 'brand' => 'PTERODACTYL', 'palette' => 'klasik', 'bg' => null, 'bg_type' => null, 'overlay' => 70,
         'music' => null, 'volume' => 60, 'autoplay' => true, 'owner_only' => true,
         'tg_install' => '', 'tg_dev' => '', 'tg_channel' => '',
     ];
@@ -169,19 +160,26 @@ class KxThemeController extends Controller
         $s = self::settings();
         abort_unless($this->canEdit($request, $s), 403, 'Hanya admin ID 1 yang boleh mengubah tema.');
 
-        $tg = ['nullable', 'regex:/^[A-Za-z0-9_]{3,32}$/'];
+        $tg = 'nullable|string|max:100';
         $data = $request->validate([
+            'welcome' => 'nullable|string|max:40',
             'brand' => 'required|string|max:24',
             'palette' => 'required|in:' . implode(',', array_keys(self::PALETTES)),
             'overlay' => 'required|integer|between:0,95',
             'volume' => 'required|integer|between:0,100',
             'tg_install' => $tg, 'tg_dev' => $tg, 'tg_channel' => $tg,
             'bg_file' => 'nullable|file|max:102400',
-            'music_file' => 'nullable|file|max:51200',
+            'music_file' => 'nullable|file|max:102400',
         ]);
 
-        foreach (['brand', 'palette', 'overlay', 'volume', 'tg_install', 'tg_dev', 'tg_channel'] as $k) {
+        foreach (['welcome', 'brand', 'palette', 'overlay', 'volume', 'tg_install', 'tg_dev', 'tg_channel'] as $k) {
             $s[$k] = $data[$k] ?? '';
+        }
+        $s['welcome'] = $s['welcome'] ?: self::DEFAULTS['welcome'];
+        // terima "@nama", "t.me/nama", atau "nama"
+        foreach (['tg_install', 'tg_dev', 'tg_channel'] as $k) {
+            $v = preg_replace('~^\s*(https?://)?((t|telegram)\.me/)?@?~i', '', (string) $s[$k]);
+            $s[$k] = substr(preg_replace('/[^A-Za-z0-9_]/', '', $v), 0, 32);
         }
         $s['autoplay'] = $request->boolean('autoplay');
         if ($request->user()->id === 1) {
@@ -242,12 +240,12 @@ class KxThemeController extends Controller
     private function storeMusic(UploadedFile $file): string
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'], true)) {
-            $this->fail('music_file', 'Format audio tidak didukung.');
+        if (!in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'mp4', 'webm', 'mov', 'mkv'], true)) {
+            $this->fail('music_file', 'Format audio/video tidak didukung.');
         }
         $name = 'music-' . bin2hex(random_bytes(8)) . '.mp3';
         $this->ffmpeg('music_file', $file->getRealPath(), public_path("kx/uploads/$name"), [
-            '-vn', '-c:a', 'libmp3lame', '-b:a', '128k',
+            '-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '128k',
         ]);
 
         return $name;
@@ -261,7 +259,7 @@ class KxThemeController extends Controller
         $p->run();
         if (!$p->isSuccessful()) {
             @unlink($out);
-            $this->fail($field, 'ffmpeg gagal memproses file ini.');
+            $this->fail($field, 'Gagal diproses: file rusak atau videonya tidak punya suara.');
         }
     }
 
@@ -304,10 +302,10 @@ BLADE
 cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
 @extends('layouts.admin')
 
-@section('title') KruzzyX Theme @endsection
+@section('title') Themes @endsection
 
 @section('content-header')
-    <h1>KruzzyX Theme<small>Warna, latar belakang, dan musik panel.</small></h1>
+    <h1>Themes<small>Warna, latar belakang, dan musik panel.</small></h1>
 @endsection
 
 @section('content')
@@ -343,9 +341,9 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
         <div class="box">
             <div class="box-header with-border"><h3 class="box-title">Musik</h3></div>
             <div class="box-body">
-                <label>Pilih file audio</label>
-                <input class="form-control" type="file" name="music_file" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus">
-                <p class="text-muted">Maks 50 MB, dikonversi ke mp3.</p>
+                <label>Pilih file audio atau video (diambil suaranya saja)</label>
+                <input class="form-control" type="file" name="music_file" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov,.mkv">
+                <p class="text-muted">Maks 100 MB, disimpan sebagai mp3.</p>
                 <label>Volume</label>
                 <input type="range" name="volume" min="0" max="100" value="{{ $s['volume'] }}">
                 <label class="kx-switch"><input type="checkbox" name="autoplay" value="1" @if($s['autoplay']) checked @endif><span></span>Putar otomatis</label>
@@ -353,13 +351,15 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
             </div>
         </div>
         <div class="box">
-            <div class="box-header with-border"><h3 class="box-title">Nama dan Telegram</h3></div>
+            <div class="box-header with-border"><h3 class="box-title">Banner dan Telegram</h3></div>
             <div class="box-body">
-                <label>Nama di banner</label>
+                <label>Teks atas banner</label>
+                <input class="form-control" name="welcome" maxlength="40" placeholder="WELCOME TO DASHBOARD" value="{{ old('welcome', $s['welcome']) }}">
+                <label>Nama besar di banner</label>
                 <input class="form-control" name="brand" maxlength="24" required value="{{ old('brand', $s['brand']) }}">
                 @foreach(['tg_install' => 'Install panel/tema', 'tg_dev' => 'Hubungi dev', 'tg_channel' => 'Channel info'] as $k => $label)
                     <label>{{ $label }}</label>
-                    <input class="form-control" name="{{ $k }}" placeholder="username saja, boleh kosong" value="{{ old($k, $s[$k]) }}">
+                    <input class="form-control" name="{{ $k }}" placeholder="username atau link, boleh kosong" value="{{ old($k, $s[$k]) }}">
                 @endforeach
             </div>
         </div>
@@ -380,6 +380,7 @@ BLADE
 # ---------- CSS ----------
 cat > "$P/public/kx/theme.css" <<'CSS'
 html,body{background:var(--bg)!important;color:var(--ink)!important;font-family:'Space Grotesk',system-ui,sans-serif!important}
+body :where(:not(i,svg,svg *,code,code *,pre,pre *,.fa,.glyphicon,.xterm,.xterm *,.CodeMirror,.CodeMirror *,.ace_editor,.ace_editor *)){font-family:'Space Grotesk',system-ui,sans-serif!important}
 body{background-image:radial-gradient(color-mix(in srgb,var(--ink) 13%,transparent) 1.5px,transparent 1.5px)!important;background-size:22px 22px!important}
 body::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;opacity:.16;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #kx-bg{position:fixed;inset:0;z-index:-2}
@@ -472,7 +473,7 @@ code,pre,kbd,.code{background:color-mix(in srgb,var(--acc) 30%,var(--card))!impo
 #app [class*="GreyRowBox"] *{color:var(--ink)}
 #app [class*="TitledGreyBox"],#app [class*="ContentBox"]>div{border-radius:18px}
 #app [role=switch],#app input[type=checkbox]{accent-color:var(--pri)}
-.xterm,.xterm *,.xterm-viewport,.CodeMirror,.CodeMirror *,.cm-editor,.cm-editor *,.ace_editor,.ace_editor *{font-family:'Space Mono',ui-monospace,monospace!important;box-shadow:none}
+.CodeMirror,.CodeMirror *,.cm-editor,.cm-editor *,.ace_editor,.ace_editor *{font-family:'Space Mono',ui-monospace,monospace!important;box-shadow:none}
 .CodeMirror,.ace_editor,.kx-term{border:3px solid var(--line)!important;border-radius:14px!important;overflow:hidden}
 .kx-term,.xterm-viewport{background:#1c1c1c!important}
 #app [class*="SpinnerComponent"]{width:min(100%,640px)!important;height:150px!important;margin:12px auto!important;border:2.5px solid var(--line)!important;border-radius:18px!important;animation:kx-shim 1.2s linear infinite!important;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%!important}
@@ -492,14 +493,13 @@ body.kx-auth #app a{color:var(--ink)!important}
 
 /* ===== banner, footer, menu ===== */
 .kx-banner{margin:10px 12px 16px;padding:20px 10px 16px;text-align:center;border:3px solid var(--line);border-radius:26px;box-shadow:0 7px 0 var(--line);background:linear-gradient(135deg,var(--pri),var(--acc));overflow:hidden}
-.kx-banner b,.kx-banner strong{display:block;font:800 clamp(22px,6vw,34px)/1.1 'Barlow Condensed',sans-serif;color:#fff;text-shadow:2px 3px 0 #1a1613;letter-spacing:.03em}
+.kx-banner b,.kx-banner strong{display:block;font:800 clamp(22px,6vw,34px)/1.1 'Barlow Condensed',sans-serif;font-family:'Barlow Condensed',sans-serif!important;color:#fff;text-shadow:2px 3px 0 #1a1613;letter-spacing:.03em}
 .kx-banner strong{font-size:clamp(34px,11vw,68px);color:#ffd45c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kx-pill{display:inline-block;margin-top:8px;padding:4px 18px;border:2px solid #1a1613;border-radius:999px;box-shadow:0 3px 0 #1a1613;background:#f8f0df;color:#1a1613;font-weight:700;font-size:13px}
 .kx-foot{margin:22px 12px 90px;padding:14px;text-align:center;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);background:var(--pri);color:#fff}
-.kx-foot>b{font:700 12px 'Space Mono',monospace;letter-spacing:.25em}
 .kx-foot nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
-.kx-foot a{flex:1 1 150px;padding:8px;border:2px solid #1a1613;border-radius:14px;box-shadow:0 3px 0 #1a1613;background:#f8f0df;color:#1a1613!important;font-weight:700}
-.kx-foot a small{display:block;font:400 10px 'Space Mono',monospace}
+.kx-foot nav a{flex:1 1 150px;padding:8px;border:2px solid #1a1613;border-radius:14px;box-shadow:0 3px 0 #1a1613;background:#f8f0df;color:#1a1613!important;font-weight:700}
+.kx-foot nav a small{display:block;font-size:11px;font-weight:500}
 .kx-menu{position:fixed;top:64px;right:10px;z-index:9000;width:240px;padding:10px;display:none}
 .kx-menu.open{display:block}
 .kx-menu .kx-btn{display:block;width:100%;text-align:left;padding:11px 14px;margin:6px 0;cursor:pointer}
@@ -512,7 +512,7 @@ body.kx-auth #app a{color:var(--ink)!important}
 .kx-stats>div{padding:16px;min-width:0}
 .kx-stats>div:first-child{grid-column:span 2;grid-row:span 2;background:var(--pri)!important;color:#fff!important}
 .kx-stats>div:nth-child(2){grid-column:span 2;background:var(--acc)!important;color:var(--on-acc)!important}
-.kx-stats strong{display:block;font:400 34px 'Archivo Black',sans-serif}
+.kx-stats strong{display:block;font-size:34px;font-family:'Archivo Black',sans-serif!important}
 .kx-stats>div:first-child strong{font-size:72px}
 .kx-swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
 .kx-swatch{cursor:pointer;text-align:center}
@@ -532,6 +532,7 @@ body.kx-auth #app a{color:var(--ink)!important}
 .kx-player{position:fixed;right:12px;bottom:18px;z-index:8000;display:flex;flex-direction:column;align-items:center;gap:10px}
 .kx-player button{width:46px;height:46px;border-radius:50%!important;border:2px solid var(--line);box-shadow:0 4px 0 var(--line);background:var(--acc);color:var(--on-acc);font-size:20px;cursor:pointer}
 .kx-player button.kx-disc{width:56px;height:56px;background:var(--pri);color:#fff;outline:2px dashed var(--line);outline-offset:4px}
+.kx-player svg{width:24px;height:24px}
 .kx-player .on{animation:kx-spin 4s linear infinite}
 @keyframes kx-spin{to{transform:rotate(360deg)}}
 
@@ -558,6 +559,59 @@ body.kx-auth #app a{color:var(--ink)!important}
  .main-header .sidebar-toggle{order:1}.main-header .kx-top{order:3;padding:0}
  .main-sidebar{padding-top:60px!important}
 }
+/* sakelar */
+#app .kx-toggle input+label{background:var(--card2)!important;border:2px solid var(--line)!important;box-shadow:0 3px 0 var(--line)}
+#app .kx-toggle input:checked+label{background:#2f9a5f!important}
+#app .kx-toggle input+label::before{background:var(--acc)!important;border:2px solid var(--line)!important}
+#app .kx-togglerow{justify-content:space-between;padding:12px 16px;margin-bottom:14px;background:var(--card);border:2.5px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);font-weight:700}
+/* daftar file berwarna */
+#app .kx-file{margin-bottom:10px;background:var(--card)!important;border:2px solid var(--line)!important;border-radius:14px!important;box-shadow:0 4px 0 var(--line)}
+#app .kx-file.kx-dir{background:color-mix(in srgb,var(--acc) 42%,var(--card))!important}
+#app .kx-file.kx-zip{background:color-mix(in srgb,var(--pri) 22%,var(--card))!important}
+#app .kx-file.kx-doc{background:color-mix(in srgb,#2f9a5f 20%,var(--card))!important}
+#app .kx-file>a,#app .kx-file>a *{background:transparent!important}
+#app .kx-file input[type=checkbox]{border:2px solid var(--line)!important}
+/* console diberi jarak */
+.xterm{padding:12px 14px!important}
+.kx-term{margin:4px 8px}
+#app .kx-cmd{margin:14px 8px 16px}
+#app .kx-cmd input{padding-top:12px;padding-bottom:12px;border-radius:14px!important}
+#app [class*="SubNavigation"],#app [class*="SubNavigation"] *{scrollbar-width:none}
+#app [class*="SubNavigation"] ::-webkit-scrollbar,#app [class*="SubNavigation"]::-webkit-scrollbar{display:none}
+/* footer menempel di paling bawah */
+body.kx-client{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body.kx-client>#app{flex:1 0 auto}
+.kx-hide{display:none!important}
+.kx-foot{clear:both;margin:22px 12px 12px;background:linear-gradient(135deg,var(--pri),color-mix(in srgb,var(--pri) 55%,var(--acc)))}
+.kx-foot>b{font-size:17px}
+.kx-foot p{margin:10px 0 0;font-size:12px;color:#fff}
+.kx-foot p a{color:#fff;font-weight:700}
+.kx-foot nav a:nth-child(1){background:#d9f3e1}.kx-foot nav a:nth-child(3){background:#ffe39a}
+body.kx-has-music .kx-foot{padding-left:72px;padding-right:72px}
+/* pencarian dan tombol buat (admin) */
+.box-header .box-tools.kx-search{position:static!important;float:none;width:100%;margin-top:12px}
+.kx-search .input-group{display:flex!important;width:100%!important;gap:10px}
+.box-header .kx-search .form-control{flex:1;min-width:0;float:none;width:auto!important;height:48px!important;font-size:16px}
+.kx-search .input-group-btn{display:flex;width:auto;gap:8px}
+.kx-search .input-group-btn .btn{min-width:50px;height:48px;margin:0!important;border-radius:14px!important;background:var(--acc)!important;color:var(--on-acc)!important}
+.content a.kx-create{display:block}
+.content .kx-big{display:flex!important;align-items:center;justify-content:center;gap:12px;width:100%;float:none;margin:0 0 18px!important;padding:14px!important;font-size:17px!important;background:var(--pri)!important;color:#fff!important;border-radius:18px!important}
+.kx-big i{width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--on-acc);border:2px solid var(--line);font:700 18px/26px sans-serif}
+/* kartu: selalu 2 kolom, teks panjang turun ke bawah */
+@media(max-width:767px){
+ .table.kx-cards>tbody{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 4px}
+ .table.kx-cards>tbody>tr:not(.kx-head){border:2.5px solid var(--line)!important}
+ .table.kx-cards>tbody>tr>td{white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+ .table.kx-cards code{display:inline-block;max-width:100%;white-space:normal;word-break:break-all}
+}
+.kx-swatches::before,.kx-swatches::after{display:none!important}
+.kx-menu .kx-btn{background:var(--card2);color:var(--ink)}
+.kx-icon svg{width:22px;height:22px}
+.main-header .sidebar-toggle::before{display:none!important}
+.main-header .sidebar-toggle svg{width:22px;height:22px}
+.kx-menu .kx-btn{display:flex;align-items:center;gap:12px}
+.kx-menu .kx-btn svg{flex:none;width:20px;height:20px}
+.kx-menu .kx-i-logout{background:var(--pri);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -582,52 +636,89 @@ cat > "$P/public/kx/theme.js" <<'JS'
     m.src = '/kx/uploads/' + K.bg; wrap.append(m); b.prepend(wrap); b.classList.add('kx-has-bg');
   }
 
-  /* menu titik tiga + tombol atas */
+  /* menu garis tiga + tombol atas */
+  const PATHS = {
+    menu: 'M4 6h16M4 12h16M4 18h16', cari: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 21 21',
+    support: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z', akun: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0',
+    home: 'M3 11l9-8 9 8M5 10v10h14V10', admin: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', tema: 'M14 4l6 6-9 9H5v-6z',
+    exit: 'M10 6l-6 6 6 6M4 12h16', logout: 'M10 4H4v16h6M14 8l4 4-4 4M9 12h9', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    vol: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6', note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  };
+  const svg = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PATHS[n] + '"/></svg>';
   const menu = h('div', 'kx-menu kx-card'); b.append(menu);
   d.addEventListener('click', (e) => { if (!e.target.closest('.kx-menu,.kx-more')) menu.classList.remove('open'); });
-  const icon = (cls, label, text, fn) => {
-    const btn = h('button', 'kx-icon kx-plain ' + cls, text);
-    btn.type = 'button'; btn.title = label; btn.setAttribute('aria-label', label); btn.onclick = fn; return btn;
+  const icon = (cls, label, name, fn) => {
+    const btn = h('button', 'kx-icon kx-plain ' + cls);
+    btn.type = 'button'; btn.innerHTML = svg(name); btn.title = label; btn.setAttribute('aria-label', label); btn.onclick = fn; return btn;
   };
-  const item = (label, fn) => { const x = h('button', 'kx-btn kx-plain', label); x.type = 'button'; x.onclick = () => { menu.classList.remove('open'); fn(); }; menu.append(x); };
+  const item = (name, label, fn) => {
+    const x = h('button', 'kx-btn kx-plain kx-i-' + name); x.type = 'button'; x.innerHTML = svg(name); x.append(h('span', '', label));
+    x.onclick = () => { menu.classList.remove('open'); fn(); }; menu.append(x);
+  };
   const topButtons = (entries) => {
     const box = h('div', 'kx-top');
-    if (K.tg_dev) box.append(icon('kx-yellow', 'Support', '🎧', () => open(K.tg_dev)));
-    box.append(icon('kx-more', 'Menu', '⋮', () => {
+    if (K.tg_dev) box.append(icon('kx-yellow', 'Support', 'support', () => open(K.tg_dev)));
+    box.append(icon('kx-more', 'Menu', 'menu', () => {
       menu.textContent = '';
-      if (K.tg_dev) item('Support', () => open(K.tg_dev));
-      entries().forEach(([l, f]) => item(l, f));
+      entries().forEach(([n, l, f]) => item(n, l, f));
+      if (K.tg_dev) item('support', 'Support', () => open(K.tg_dev));
       menu.classList.toggle('open');
     }));
     return box;
   };
 
-  const footer = () => {
-    const f = h('div', 'kx-foot'); f.append(h('b', '', 'PANEL BY KRUZZYX'));
+  const footer = (legal) => {
+    const f = h('div', 'kx-foot'); f.append(h('b', '', 'Panel by KruzzyX'));
     const nav = h('nav');
     [['Install panel/tema', K.tg_install], ['Hubungi dev', K.tg_dev], ['Channel info', K.tg_channel]].forEach(([l, n]) => {
       if (!n) return;
       const a = h('a'); a.href = tgUrl(n); a.target = '_blank'; a.rel = 'noopener';
       a.append(h('small', '', l), '@' + n); nav.append(a);
     });
-    f.append(nav); return f;
+    f.append(nav);
+    if (legal) {
+      const p = h('p'), a = h('a', '', 'Pterodactyl®'); a.href = 'https://pterodactyl.io'; a.target = '_blank'; a.rel = 'noopener';
+      p.append(a, ' © 2015 - ' + new Date().getFullYear()); f.append(p);
+    }
+    return f;
   };
-  const banner = (line) => {
+  const banner = () => {
     const e = h('div', 'kx-banner');
-    e.append(h('b', '', line), h('strong', '', (K.brand || 'PTERODACTYL').toUpperCase()), h('span', 'kx-pill', 'Dev by KruzzyX'));
+    e.append(h('b', '', (K.welcome || 'WELCOME TO DASHBOARD').toUpperCase()), h('strong', '', (K.brand || 'PTERODACTYL').toUpperCase()), h('span', 'kx-pill', 'Dev by KruzzyX'));
     return e;
   };
 
   /* ===== ADMIN ===== */
   function admin() {
     const nav = $('.main-header .navbar');
+    const toggle = $('.main-header .sidebar-toggle');
+    if (toggle) { toggle.innerHTML = svg('grid'); toggle.setAttribute('aria-label', 'Sidebar'); }
     if (nav) nav.append(topButtons(() => [
-      [K.user || 'Akun', () => { location.href = '/account'; }],
-      ['Exit Admin Control', () => { location.href = '/'; }],
-      ['Logout', () => { const l = $('#logoutButton'); if (l) l.click(); }],
+      ['akun', K.user || 'Akun', () => { location.href = '/account'; }],
+      ['home', 'Overview', () => { location.href = '/admin'; }],
+      ['tema', 'Themes', () => { location.href = '/admin/kx-theme'; }],
+      ['exit', 'Exit Admin Control', () => { location.href = '/'; }],
+      ['logout', 'Logout', () => { const l = $('#logoutButton'); if (l) l.click(); }],
     ]));
+    /* kotak cari penuh + tombol buat besar */
+    d.querySelectorAll('.content .box-header .box-tools').forEach((tools) => {
+      const box = tools.closest('.box');
+      const make = [...tools.querySelectorAll('button,a')].find((x) => /create|new/i.test(x.textContent));
+      if (make) {
+        const node = make.closest('a') || make, btn = node.querySelector('button') || node;
+        const names = { servers: 'Buat Server', users: 'Buat User', nodes: 'Buat Node' };
+        const label = names[(node.getAttribute('href') || '').split('/').slice(-2)[0]] || btn.textContent.trim();
+        node.classList.add('kx-create'); btn.classList.add('btn', 'kx-big'); btn.removeAttribute('style');
+        btn.textContent = ''; btn.append(h('i', '', '+'), label); box.before(node);
+      }
+      const input = tools.querySelector('input[type=text],input[type=search],input:not([type])');
+      if (input) {
+        tools.classList.add('kx-search');
+        if (nav) nav.querySelector('.kx-top').prepend(icon('', 'Cari', 'cari', () => { input.scrollIntoView({ block: 'center' }); input.focus(); }));
+      }
+    });
     const header = $('.content-header');
-    if (header) header.before(banner('WELCOME TO ADMIN'));
+    if (header) header.before(banner());
     const content = $('.content');
     if (content && K.stats) {
       const grid = h('div', 'kx-stats');
@@ -640,7 +731,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
       a.append(h('i', 'fa fa-life-ring'), ' ', h('span', '', 'Support')); li.append(a);
       side.append(h('li', 'header', 'BANTUAN'), li);
     }
-    const wrap = $('.content-wrapper'); if (wrap) wrap.append(footer());
+    const wrap = $('.main-footer') || $('.content-wrapper'); if (wrap) wrap.append(footer(false));
     const tables = () => d.querySelectorAll('.content .table').forEach((t) => {
       const rows = [...t.querySelectorAll('tr')];
       const head = rows[0];
@@ -652,7 +743,11 @@ cat > "$P/public/kx/theme.js" <<'JS'
     tables();
     if (content) new MutationObserver(tables).observe(content, { childList: true, subtree: true });
     const form = $('#kx-form');
-    if (form) form.addEventListener('submit', () => form.querySelectorAll('.box').forEach((x) => x.classList.add('kx-skel')));
+    if (form) form.addEventListener('submit', (e) => {
+      const size = [...form.querySelectorAll('input[type=file]')].reduce((n, i) => n + (i.files[0]?.size || 0), 0);
+      if (size > 100 * 1024 * 1024) { e.preventDefault(); alert('Total file maksimal 100 MB sekali simpan. Unggah latar dan musik bergantian.'); return; }
+      form.querySelectorAll('.box').forEach((x) => x.classList.add('kx-skel'));
+    });
     /* skeleton saat pindah halaman */
     d.querySelectorAll('.sidebar-menu a[href^="/"], .sidebar-menu a[href^="' + location.origin + '"]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || !content) return;
@@ -697,19 +792,18 @@ cat > "$P/public/kx/theme.js" <<'JS'
     if (nav && !$('.kx-top', nav)) {
       nav.classList.add('kx-nav');
       const box = topButtons(() => {
-        const out = [[K.user || 'Akun', () => $('a[href="/account"]', right)?.click()], ['Dashboard', () => $('a[href="/"]', right)?.click()]];
-        if (K.isAdmin) out.push(['Admin Control', () => { location.href = '/admin'; }]);
-        out.push(['Logout', () => [...right.querySelectorAll('button')].pop()?.click()]);
+        const out = [['akun', K.user || 'Akun', () => $('a[href="/account"]', right)?.click()], ['home', 'Dashboard', () => $('a[href="/"]', right)?.click()]];
+        if (K.isAdmin) out.push(['admin', 'Admin Control', () => { location.href = '/admin'; }]);
+        out.push(['logout', 'Logout', () => [...right.querySelectorAll('button')].pop()?.click()]);
         return out;
       });
       const search = $('.navigation-link', right);
-      if (search && !search.matches('a')) box.prepend(icon('', 'Cari server', '🔍', () => search.click()));
+      if (search && !search.matches('a')) box.prepend(icon('', 'Cari server', 'cari', () => search.click()));
       right.parentElement.append(box);
     }
     if (nav) {
       let ban = $('#app .kx-banner');
-      const line = path.startsWith('/server/') ? 'WELCOME TO PANEL' : path.startsWith('/account') ? 'ACCOUNT SETTINGS' : 'WELCOME TO DASHBOARD';
-      if (!ban || lastPath !== path || nav.nextElementSibling !== ban) { ban?.remove(); nav.after(banner(line)); }
+      if (!ban || lastPath !== path || nav.nextElementSibling !== ban) { ban?.remove(); nav.after(banner()); }
       lastPath = path;
     }
     if (path === '/') {
@@ -717,6 +811,18 @@ cat > "$P/public/kx/theme.js" <<'JS'
       if (row) row.parentElement.classList.add('kx-servers');
     } else $('#app .kx-servers')?.classList.remove('kx-servers');
     $('#app .xterm')?.parentElement.classList.add('kx-term');
+    $('#app input[placeholder="Type a command..."]')?.parentElement.classList.add('kx-cmd');
+    d.querySelectorAll('#app input[type=checkbox] + label:empty').forEach((l) => {
+      l.parentElement.classList.add('kx-toggle');
+      if (path === '/') l.closest('.justify-end')?.classList.add('kx-togglerow');
+    });
+    d.querySelectorAll('#app input[name="selectedFiles"]').forEach((c) => {
+      const row = c.closest('label')?.parentElement; if (!row) return;
+      const type = row.querySelector('svg[data-icon]:not([data-icon="ellipsis-h"])')?.dataset.icon || '';
+      const cls = /folder/.test(type) ? 'kx-dir' : /archive|zipper/.test(type) ? 'kx-zip' : 'kx-doc';
+      row.classList.remove('kx-dir', 'kx-zip', 'kx-doc'); row.classList.add('kx-file', cls);
+    });
+    $('#app a[href="https://pterodactyl.io"]')?.parentElement.classList.add('kx-hide');
   }
 
   function client() {
@@ -734,7 +840,8 @@ cat > "$P/public/kx/theme.js" <<'JS'
       }
     })).observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     push(app);
-    app.after(footer());
+    b.classList.add('kx-client');
+    app.after(footer(true));
   }
 
   /* ===== musik ===== */
@@ -745,12 +852,13 @@ cat > "$P/public/kx/theme.js" <<'JS'
     const saved = store('kx-song') === K.music ? Number(store('kx-time') || 0) : 0;
     audio.addEventListener('loadedmetadata', () => { if (saved < audio.duration) audio.currentTime = saved; }, { once: true });
     audio.addEventListener('timeupdate', () => { store('kx-song', K.music); store('kx-time', audio.currentTime); });
-    const box = h('div', 'kx-player'), vol = h('button', 'kx-plain', audio.muted ? '🔇' : '🔊'), disc = h('button', 'kx-plain kx-disc', '♫');
+    const box = h('div', 'kx-player'), vol = h('button', 'kx-plain'), disc = h('button', 'kx-plain kx-disc');
+    vol.innerHTML = svg(audio.muted ? 'mute' : 'vol'); disc.innerHTML = svg('note');
     vol.type = disc.type = 'button'; vol.setAttribute('aria-label', 'Bisukan'); disc.setAttribute('aria-label', 'Putar atau jeda musik');
-    vol.onclick = () => { audio.muted = !audio.muted; store('kx-muted', audio.muted ? '1' : '0'); vol.textContent = audio.muted ? '🔇' : '🔊'; };
+    vol.onclick = () => { audio.muted = !audio.muted; store('kx-muted', audio.muted ? '1' : '0'); vol.innerHTML = svg(audio.muted ? 'mute' : 'vol'); };
     disc.onclick = () => { if (audio.paused) { store('kx-paused', '0'); audio.play().catch(() => {}); } else { store('kx-paused', '1'); audio.pause(); } };
     audio.onplay = () => disc.classList.add('on'); audio.onpause = () => disc.classList.remove('on');
-    box.append(vol, disc); b.append(box);
+    box.append(vol, disc); b.append(box); b.classList.add('kx-has-music');
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: (K.brand || 'Panel') + ' Music', artist: 'KruzzyX' });
     if (K.autoplay && store('kx-paused') !== '1') {
       const go = (e) => {
@@ -803,15 +911,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
 })();
 JS
 
-# ---------- simpan pengaturan ----------
-KX_BRAND="$BRAND" KX_I="$TG_INSTALL" KX_D="$TG_DEV" KX_C="$TG_CHANNEL" php -r '
-  $f = $argv[1] . "/storage/app/kx-theme.json";
-  $s = is_file($f) ? (json_decode(file_get_contents($f), true) ?: []) : [];
-  $b = trim(getenv("KX_BRAND"));
-  $s["brand"] = $b !== "" ? substr($b, 0, 24) : ($s["brand"] ?? "PTERODACTYL");
-  $s["tg_install"] = getenv("KX_I"); $s["tg_dev"] = getenv("KX_D"); $s["tg_channel"] = getenv("KX_C");
-  file_put_contents($f, json_encode($s, JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));
-' "$P"
+[[ -f "$P/storage/app/kx-theme.json" ]] || echo '{}' > "$P/storage/app/kx-theme.json"
 
 php -l "$P/app/Http/Controllers/Admin/KxThemeController.php" >/dev/null || die "Controller error."
 php "$PATCHER" "$P" install
@@ -824,5 +924,5 @@ done
 chown -R "$WEBUSER:$WEBGROUP" "$P/public/kx" "$P/resources/views/kx" "$P/resources/views/admin/kx" \
   "$P/app/Http/Controllers/Admin/KxThemeController.php" "$P/storage/app/kx-theme.json"
 clear_cache
-say "Selesai! Buka Admin > KruzzyX Theme (di bawah Application API), lalu refresh browser."
+say "Selesai! Buka Admin > Themes untuk atur Telegram, warna, latar, dan musik."
 say "Kalau upload besar gagal (413), naikkan client_max_body_size di konfigurasi nginx."
