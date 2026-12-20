@@ -1,1332 +1,1137 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  thema.sh - Tema Claymorphism untuk Pterodactyl Panel 1.x
-#  Pasang   : sudo bash thema.sh
-#  Copot    : sudo bash thema.sh uninstall
-#  Lokasi panel lain: sudo PTERO_DIR=/path/panel bash thema.sh
+#  CLAYMORPHISM THEME untuk Pterodactyl  —  SEMUA ada di 1 file ini
+#
+#  Install / perbaiki (jalankan lagi setelah update panel):
+#      sudo bash thema.sh
+#  Hapus tema:
+#      sudo bash thema.sh uninstall
+#  Panel bukan di /var/www/pterodactyl:
+#      sudo PTERO_DIR=/path/panel bash thema.sh
 # =====================================================================
 set -euo pipefail
 
 PANEL="${PTERO_DIR:-/var/www/pterodactyl}"
-MODE="${1:-install}"
-ASSET="$PANEL/public/themes/clay"
+ACTION="${1:-install}"
+c_g=$'\e[32m'; c_y=$'\e[33m'; c_r=$'\e[31m'; c_0=$'\e[0m'
+ok(){ echo "${c_g}[ok]${c_0} $*"; }
+warn(){ echo "${c_y}[!]${c_0} $*"; }
+die(){ echo "${c_r}[x]${c_0} $*"; exit 1; }
 
-info() { printf '\033[1;36m[clay]\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*"; }
-die()  { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || die "Jalankan sebagai root (sudo bash thema.sh)."
+[ -f "$PANEL/artisan" ] || die "Panel tidak ketemu di $PANEL (pakai PTERO_DIR=...)."
 
-[ "$(id -u)" -eq 0 ] || die "Jalankan sebagai root: sudo bash thema.sh"
-[ -f "$PANEL/artisan" ] || die "Panel tidak ditemukan di $PANEL (pakai PTERO_DIR=...)"
-command -v php >/dev/null || die "PHP tidak ditemukan"
-case "$MODE" in install|uninstall) ;; *) die "Perintah: install | uninstall" ;; esac
+WEB="$(stat -c %U "$PANEL/storage" 2>/dev/null || echo www-data)"
+WRAPPER="$PANEL/resources/views/templates/wrapper.blade.php"
+ADMINLAYOUT="$PANEL/resources/views/layouts/admin.blade.php"
+ROUTES="$PANEL/routes/admin.php"
+HEAD_INC="@include('theme.inject')"
 
-VER="$(grep -oP "'version'\s*=>\s*'\K[^']+" "$PANEL/config/app.php" || echo '?')"
-info "Panel: $PANEL (versi $VER)"
-case "$VER" in 2.*) die "Tema ini untuk Panel 1.x. Versi 2.x belum didukung." ;; esac
+artisan(){ ( cd "$PANEL" && { runuser -u "$WEB" -- php artisan "$@" >/dev/null 2>&1 || php artisan "$@" >/dev/null 2>&1 || true; } ); }
 
-OWNER="$(stat -c '%U:%G' "$PANEL/storage")"
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-
-clear_cache() {
-    cd "$PANEL"
-    php artisan view:clear >/dev/null || warn "view:clear gagal"
-    php artisan route:clear >/dev/null || warn "route:clear gagal"
-    chown -R "$OWNER" "$PANEL/storage" "$PANEL/bootstrap/cache"
+patch_head(){
+  local f="$1"
+  [ -f "$f" ] || { warn "lewati (tidak ada): ${f#$PANEL/}"; return 0; }
+  if grep -q 'tc-theme' "$f"; then ok "sudah terpasang: ${f#$PANEL/}"; return 0; fi
+  [ -f "$f.tcbak" ] || cp "$f" "$f.tcbak"
+  INC="$HEAD_INC" perl -0pi -e 's#</head>#{{-- tc-theme --}}$ENV{INC}\n</head>#' "$f"
+  grep -q 'tc-theme' "$f" && ok "dipasang: ${f#$PANEL/}" || warn "gagal patch ${f#$PANEL/}"
+}
+unpatch_head(){
+  local f="$1"; [ -f "$f" ] || return 0
+  perl -0pi -e 's#\{\{-- tc-theme --\}\}\@include\(\x27theme\.inject\x27\)\n##' "$f"
 }
 
-cat > "$TMP/patch.php" <<'__CLAY_PATCH__'
-<?php
-// php patch.php <panel_dir> <install|remove> [--check]
-[$panel, $mode] = [$argv[1], $argv[2]];
-$check = in_array('--check', $argv, true);
-$files = [
-    'wrapper' => "$panel/resources/views/templates/wrapper.blade.php",
-    'admin' => "$panel/resources/views/layouts/admin.blade.php",
-    'routes' => "$panel/routes/admin.php",
-];
-$out = [];
-foreach ($files as $key => $path) {
-    $src = @file_get_contents($path);
-    if ($src === false) {
-        fwrite(STDERR, "File tidak ditemukan: $path\n");
-        exit(1);
-    }
-    // bersihkan pemasangan lama
-    $src = preg_replace('~[ \t]*\{\{-- clay:start --\}\}.*?\{\{-- clay:end --\}\}\r?\n~s', '', $src);
-    $src = preg_replace('~\r?\n// clay:start.*?// clay:end\r?\n~s', '', $src);
-    if ($mode === 'install') {
-        $head = "        {{-- clay:start --}}\n        @include('partials.clay.head')\n        {{-- clay:end --}}\n";
-        if ($key !== 'routes') {
-            $pos = strpos($src, '</head>');
-            if ($pos === false) {
-                fwrite(STDERR, "Tag </head> tidak ada di $path\n");
-                exit(1);
-            }
-            $pos = strrpos(substr($src, 0, $pos), "\n") + 1;
-            $src = substr_replace($src, $head, $pos, 0);
-        }
-        if ($key === 'admin') {
-            $menu = <<<'BLADE'
-                        {{-- clay:start --}}
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.clay') ?: 'active' }}">
-                            <a href="{{ route('admin.clay') }}">
-                                <i class="fa fa-paint-brush"></i> <span>Thema</span>
-                            </a>
-                        </li>
-                        {{-- clay:end --}}
-
-BLADE;
-            if (preg_match('~^[ \t]*<li class="header">MANAGEMENT</li>~m', $src, $m, PREG_OFFSET_CAPTURE)) {
-                $src = substr_replace($src, $menu, $m[0][1], 0);
-            } else {
-                fwrite(STDERR, "Peringatan: menu sidebar tidak disisipkan (Thema tetap ada di menu garis 3).\n");
-            }
-        }
-        if ($key === 'routes') {
-            $src .= "\n// clay:start\n"
-                . "Route::get('/theme', [\\Pterodactyl\\Http\\Controllers\\Admin\\ClayThemeController::class, 'index'])->name('admin.clay');\n"
-                . "Route::post('/theme', [\\Pterodactyl\\Http\\Controllers\\Admin\\ClayThemeController::class, 'update'])->name('admin.clay.update');\n"
-                . "// clay:end\n";
-        }
-    }
-    $out[$path] = $src;
-}
-if (!$check) {
-    foreach ($out as $path => $src) {
-        if (file_put_contents($path, $src) === false) {
-            fwrite(STDERR, "Gagal menulis $path\n");
-            exit(1);
-        }
-    }
-}
-__CLAY_PATCH__
-
-if [ "$MODE" = "uninstall" ]; then
-    php "$TMP/patch.php" "$PANEL" remove
-    rm -rf "$ASSET" "$PANEL/resources/views/admin/clay" "$PANEL/resources/views/partials/clay"
-    rm -f "$PANEL/app/Http/Controllers/Admin/ClayThemeController.php" "$PANEL/storage/app/clay-theme.json"
-    clear_cache
-    info "Tema sudah dicopot. Tampilan kembali ke bawaan."
-    exit 0
+# ---------------------------------------------------------------- UNINSTALL
+if [ "$ACTION" = "uninstall" ]; then
+  unpatch_head "$WRAPPER"; unpatch_head "$ADMINLAYOUT"
+  [ -f "$ROUTES" ] && perl -0pi -e 's#\n/\* tc-theme \*/.*\z##s' "$ROUTES"
+  rm -rf "$PANEL/resources/views/theme" "$PANEL/public/theme-assets" \
+         "$PANEL/app/Http/Controllers/ThemeController.php"
+  artisan view:clear; artisan route:clear
+  ok "Tema dihapus. (Config & media upload dibiarkan: storage/app/theme, public/theme-media)"
+  exit 0
 fi
+[ "$ACTION" = "install" ] || die "Perintah tidak dikenal: $ACTION (install | uninstall)"
 
-# pastikan semua titik sisip ada sebelum mengubah apa pun
-php "$TMP/patch.php" "$PANEL" install --check || die "Panel berbeda dari aslinya (mungkin ada tema lain). Tidak ada yang diubah."
-
-BACKUP="$PANEL/storage/clay-backup/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP"
-cp "$PANEL/resources/views/templates/wrapper.blade.php" "$PANEL/resources/views/layouts/admin.blade.php" "$BACKUP/"
-cp "$PANEL/routes/admin.php" "$BACKUP/routes-admin.php"
-info "Backup: $BACKUP"
-
-if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-    info "Memasang ffmpeg..."
-    if command -v apt-get >/dev/null; then
-        { apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg; } || warn "ffmpeg gagal dipasang"
-    elif command -v dnf >/dev/null; then
-        dnf install -y ffmpeg || dnf install -y ffmpeg-free || warn "ffmpeg gagal dipasang"
-    else
-        warn "Pasang ffmpeg secara manual"
-    fi
+# ---------------------------------------------------------------- DEPENDENSI
+echo "== Claymorphism Theme installer =="
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  warn "ffmpeg belum ada, mencoba install..."
+  if command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -y >/dev/null 2>&1 || true
+    DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg >/dev/null 2>&1 || warn "install ffmpeg gagal, install manual."
+  else warn "Install ffmpeg manual (dnf/yum install ffmpeg)."; fi
 fi
+command -v ffmpeg >/dev/null 2>&1 && ok "ffmpeg siap" || warn "ffmpeg TIDAK ada: upload musik/video background akan ditolak."
 
-mkdir -p "$ASSET/vendor" "$ASSET/media" "$PANEL/resources/views/admin/clay" "$PANEL/resources/views/partials/clay"
+mkdir -p "$PANEL/resources/views/theme" "$PANEL/public/theme-assets/vendor" \
+         "$PANEL/public/theme-media" "$PANEL/storage/app/theme"
 
-info "Menulis file tema..."
-cat > "$ASSET/clay.css" <<'__CLAY_CSS__'
-/* Clay Theme for Pterodactyl 1.x */
-:root{
- --h:255;--a:#a78bfa;--a2:#c4b5fd;--on:#17122b;
- --bg:hsl(var(--h) 26% 9%);--card:hsl(var(--h) 22% 17%);--raise:hsl(var(--h) 21% 23%);
- --inset:hsl(var(--h) 27% 12%);--line:hsl(var(--h) 24% 72% / .16);
- --text:hsl(var(--h) 35% 93%);--mute:hsl(var(--h) 18% 72%);
- --clay:9px 11px 24px rgba(0,0,0,.40),inset 3px 3px 7px rgba(255,255,255,.07),inset -5px -6px 12px rgba(0,0,0,.26);
- --clay-sm:4px 5px 11px rgba(0,0,0,.34),inset 2px 2px 4px rgba(255,255,255,.09),inset -3px -3px 6px rgba(0,0,0,.24);
- --press:inset 4px 4px 9px rgba(0,0,0,.40),inset -3px -3px 7px rgba(255,255,255,.05);
- --pop:6px 7px 16px rgba(0,0,0,.36),inset 3px 3px 6px rgba(255,255,255,.45),inset -4px -5px 9px rgba(0,0,0,.20);
- --r:22px;--r-sm:14px;
-}
-[data-clay-color="samudra"]{--h:214;--a:#60a5fa;--a2:#93c5fd;--on:#0b1b33}
-[data-clay-color="mint"]{--h:166;--a:#34d399;--a2:#6ee7b7;--on:#06261b}
-[data-clay-color="peach"]{--h:20;--a:#fb923c;--a2:#fdba74;--on:#2f1503}
-[data-clay-color="sakura"]{--h:325;--a:#f472b6;--a2:#f9a8d4;--on:#35091f}
-[data-clay-color="madu"]{--h:42;--a:#fbbf24;--a2:#fde68a;--on:#2b1d02}
-
-/* ===== dasar, latar, grain ===== */
-html{background:var(--bg)!important}
-html body{background:transparent!important;color:var(--text)!important;min-height:100vh}
-#clay-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
- background:radial-gradient(900px 600px at 10% -5%,hsl(var(--h) 60% 30% / .55),transparent 60%),
- radial-gradient(800px 600px at 105% 105%,hsl(calc(var(--h) + 50) 55% 28% / .45),transparent 60%),var(--bg)}
-#clay-bg img,#clay-bg video{width:100%;height:100%;object-fit:cover}
-#clay-bg.has-media::after{content:"";position:absolute;inset:0;background:hsl(var(--h) 30% 7% / var(--dim,.55))}
-#clay-grain{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:.075;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-::selection{background:var(--a);color:var(--on)}
-::-webkit-scrollbar{width:11px!important;height:11px!important}
-::-webkit-scrollbar-thumb{background:hsl(var(--h) 25% 40%)!important;border-radius:99px!important;border:2px solid var(--bg)!important;box-shadow:none!important}
-::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent!important}
-
-/* ===== teks tidak boleh keluar kotak ===== */
-td,th,p,h1,h2,h3,h4,h5,li,label,code,pre,.box,.alert,.callout,[data-clay],[data-clay-srv] *{overflow-wrap:anywhere}
-th,.btn,button,.label,.badge{overflow-wrap:normal;word-break:keep-all}
-pre{white-space:pre-wrap}
-h1,h2,h3,h4{color:var(--text)!important}
-a{color:var(--a2)}a:hover,a:focus{color:var(--a)}
-
-/* ===== input ===== */
-html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=submit]):not([type=button]),
-html body textarea,html body select,html body .form-control{
- background:var(--inset)!important;color:var(--text)!important;border:1px solid var(--line)!important;
- border-radius:var(--r-sm)!important;box-shadow:var(--press)!important;transition:border-color .2s,box-shadow .2s}
-html body input:focus,html body textarea:focus,html body select:focus{border-color:var(--a)!important;outline:none!important;box-shadow:var(--press),0 0 0 3px hsl(var(--h) 80% 70% / .25)!important}
-html body input::placeholder,html body textarea::placeholder{color:hsl(var(--h) 14% 60%)!important}
-html body input:-webkit-autofill{-webkit-text-fill-color:var(--text);transition:background-color 999999s}
-html body input[disabled],html body input[readonly],html body .form-control[disabled],html body textarea[readonly]{opacity:.75}
-html body input.form-control,html body select.form-control{height:40px;padding:8px 13px!important}
-html body .input-sm,html body .input-group-sm>.form-control{height:36px!important}
-html body input[type=file]{color:var(--mute);max-width:100%}
-html body input[type=file]::file-selector-button{border:0;border-radius:10px;padding:7px 13px;margin-right:10px;background:var(--a);color:var(--on);font-weight:600;box-shadow:var(--pop);cursor:pointer}
-option{background:var(--card);color:var(--text)}
-
-/* ===== tombol ===== */
-html body button:not(.close):not(.sidebar-toggle):not([role=switch]):not([class*=clay-]):not([class^=select2]),
-html body .btn,html body a[class*="Button"]{
- border-radius:var(--r-sm)!important;box-shadow:var(--clay-sm);transition:transform .18s cubic-bezier(.3,1.6,.5,1),filter .18s,box-shadow .18s}
-html body button:not(.close):not([class*=clay-]):hover:not(:disabled),html body .btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
-html body button:not(.close):not([class*=clay-]):active:not(:disabled),html body .btn:active{transform:translateY(1px) scale(.97);box-shadow:var(--press)}
-html body .btn{border:0!important;font-weight:600;padding:8px 15px;white-space:normal;line-height:1.35}
-html body .btn-xs{padding:3px 9px;border-radius:9px!important}
-html body .btn-sm{padding:7px 13px}
-html body .btn-primary,html body .btn.btn-primary:hover,html body .btn-info{background:var(--a)!important;color:var(--on)!important}
-html body .btn-success,html body .btn.btn-success:hover{background:#4ade80!important;color:#06230f!important}
-html body .btn-danger,html body .btn.btn-danger:hover{background:#fb7185!important;color:#35040d!important}
-html body .btn-warning,html body .btn.btn-warning:hover{background:#fbbf24!important;color:#2b1d02!important}
-html body .btn-default,html body .btn.btn-default:hover{background:var(--raise)!important;color:var(--text)!important}
-html body .btn.active,html body .btn.btn-primary.active{background:var(--a)!important;color:var(--on)!important;box-shadow:var(--press)!important}
-html body [data-toggle=buttons] .btn:not(.active){background:var(--inset)!important;color:var(--mute)!important}
-html body .btn[disabled],html body .btn.disabled{opacity:.45}
-html body [data-toggle=buttons],html body .box-footer .btn-group{display:flex;flex-wrap:wrap;gap:6px}
-
-/* ===== KLIEN (React) ===== */
-html body [data-clay="page"]{background:transparent!important;box-shadow:none!important}
-html body [data-clay="card"],html body [data-clay="light"]{background:hsl(var(--h) 22% 17% / .94)!important;color:var(--text)!important;border-radius:var(--r)!important;box-shadow:var(--clay)!important;border-color:var(--line)!important}
-html body [data-clay="deep"]{background:hsl(var(--h) 26% 13% / .95)!important;border-radius:var(--r-sm)!important;box-shadow:var(--clay-sm)!important;border-color:var(--line)!important}
-html body [data-clay="raised"]{background:var(--raise)!important;border-radius:var(--r-sm)!important;box-shadow:var(--clay-sm)!important;border-color:var(--line)!important}
-html body [data-clay="chip"]{background:hsl(var(--h) 20% 34%)!important;border-radius:12px!important;box-shadow:var(--clay-sm)!important}
-html body [data-clay="console"]{background:hsl(var(--h) 30% 7%)!important;border-radius:var(--r-sm)!important;box-shadow:var(--press)!important}
-html body [data-clay="light"],html body [data-clay="light"] :is(p,span,label,h1,h2,h3,h4,li,td,th,div,small){color:var(--text)!important}
-html body [data-clay="card"] [data-clay="card"]{box-shadow:var(--clay-sm)!important;background:var(--raise)!important;border-radius:var(--r-sm)!important}
-html body [data-clay="card"]>[data-clay="deep"]:first-child{border-radius:var(--r) var(--r) 0 0!important;box-shadow:none!important;border-bottom:1px dashed var(--line)!important}
-.xterm{mix-blend-mode:lighten;padding:6px}
-.xterm-viewport{background:transparent!important}
-.CodeMirror,.CodeMirror-gutters{background:hsl(var(--h) 30% 9%)!important;border-color:var(--line)!important}
-.CodeMirror{border-radius:var(--r);box-shadow:var(--press)}
-[role="menu"],[role="listbox"],[role="tooltip"]{border-radius:var(--r-sm)!important}
-[role="dialog"] [data-clay="light"],[role="menu"] *{color:var(--text)}
-html body [class*="ModalMask"],html body #modal-portal>div{backdrop-filter:blur(5px)}
-input[type=checkbox]:not(.clay-raw),input[type=range]{accent-color:var(--a)}
-html body [data-clay="accent"]{background:var(--a)!important;border-color:transparent!important}
-html body [data-clay="accent"],html body [data-clay="accent"] *{color:var(--on)!important}
-html body #app input[type=checkbox]:checked{background-color:var(--a)!important}
-
-/* bar atas klien */
-html body [data-clay-nav]{background:transparent!important;box-shadow:none!important;overflow:visible}
-html body [data-clay-navrow]{background:hsl(var(--h) 24% 15% / .93);border-radius:var(--r);box-shadow:var(--clay);margin-top:10px!important;width:calc(100% - 20px)!important;padding-right:118px;min-height:58px}
-html body [data-clay-rnav]>:not(.navigation-link){display:none!important}
-html body [data-clay-rnav] .navigation-link{box-shadow:none!important;background:transparent!important}
-html body [data-clay-sub]{display:none!important}
-
-/* dashboard server: bento */
-html body [data-clay-bento]{display:flex!important;flex-wrap:wrap;gap:18px;align-items:stretch}
-html body [data-clay-bento]>:not([data-clay-srv]){flex:1 0 100%}
-html body [data-clay-bento]>[data-clay-srv]{flex:1 1 330px;margin:0!important;display:flex!important;flex-direction:column;align-items:stretch!important;gap:14px!important;padding:20px!important;min-width:0}
-html body [data-clay-srv]>div:not(.status-bar){margin:0!important;width:100%;min-width:0}
-html body [data-clay-srv]>div:nth-child(1){display:flex!important;padding-right:24px}
-html body [data-clay-srv]>div:nth-child(2){display:block!important;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:9px 0}
-html body [data-clay-srv]>div:nth-child(3){display:flex!important;margin-top:auto!important}
-html body [data-clay-srv]>div:nth-child(3)>div{display:block!important;margin:0!important;border-left:1px solid var(--line);padding:0 4px}
-html body [data-clay-srv]>div:nth-child(3)>div:first-child{border-left:0}
-html body [data-clay-srv] .status-bar{width:14px!important;height:14px!important;top:18px;right:18px;bottom:auto;margin:0!important;border-radius:50%!important;opacity:1!important;box-shadow:var(--pop)}
-
-/* ===== login ===== */
-.clay-auth [data-clay-login]{display:block!important;max-width:430px;margin:0 auto!important;padding:28px!important;width:100%}
-.clay-auth [data-clay-login] img{display:none!important}
-.clay-auth [data-clay-login]>div:has(>img){display:none!important}
-.clay-auth form button:not(.clay-eye){width:100%;background:var(--a)!important;color:var(--on)!important;border:0!important;font-weight:700}
-.clay-brand{width:74px;height:74px;margin:0 auto 18px;border-radius:26px;display:grid;place-items:center;background:var(--a);color:var(--on)!important;font-size:27px;font-weight:800;box-shadow:var(--pop),0 14px 30px hsl(var(--h) 80% 50% / .28)}
-html body .grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-
-.clay-eye{position:absolute;right:8px;width:30px;height:30px;border:0;border-radius:10px;background:var(--raise);color:var(--text);display:grid;place-items:center;cursor:pointer;z-index:5;box-shadow:var(--clay-sm);padding:0}
-.clay-eye svg{width:17px;height:17px}
-html body input[data-clay-pw]{padding-right:48px!important}
-
-#clay-flow{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;background:hsl(var(--h) 30% 6% / .72);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:.25s}
-#clay-flow.on{opacity:1;visibility:visible}
-.clay-flow-box{background:var(--card);border-radius:30px;box-shadow:var(--clay);padding:30px 38px;text-align:center;min-width:240px;color:var(--text)}
-.clay-orb{width:70px;height:70px;margin:0 auto 14px;border-radius:50%;box-shadow:var(--pop);background:var(--a);color:var(--on);display:grid;place-items:center;font-size:32px;font-weight:800}
-#clay-flow[data-s="load"] .clay-orb{background:conic-gradient(var(--a),transparent 80%,var(--a));animation:clay-spin .9s linear infinite;box-shadow:none}
-#clay-flow[data-s="ok"] .clay-orb{background:#4ade80;animation:clay-pop .45s cubic-bezier(.3,1.8,.5,1)}
-#clay-flow[data-s="fail"] .clay-orb{background:#fb7185;animation:clay-shake .4s}
-@keyframes clay-spin{to{transform:rotate(360deg)}}
-@keyframes clay-pop{from{transform:scale(.2)}}
-@keyframes clay-shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
-
-/* ===== menu garis 3 ===== */
-.clay-fabs{position:fixed;top:17px;right:max(18px,calc((100vw - 1200px)/2 + 10px));z-index:10050;display:flex;gap:10px}
-.clay-fab{width:44px;height:44px;border:0;border-radius:16px;background:var(--a);color:var(--on);display:grid;place-items:center;cursor:pointer;box-shadow:var(--pop);font-weight:800;font-size:13px;padding:0;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
-.clay-fab:hover{transform:translateY(-2px) rotate(-3deg)}.clay-fab:active{transform:scale(.92)}
-.clay-fab svg{width:22px;height:22px}
-.clay-fab.off{background:var(--raise);color:var(--mute)}
-#clay-veil{position:fixed;inset:0;z-index:10040;background:rgba(5,3,12,.55);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.22s}
-#clay-menu{position:fixed;z-index:10041;top:72px;right:max(12px,calc((100vw - 1200px)/2 + 10px));width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;background:hsl(var(--h) 24% 14% / .98);border-radius:28px;box-shadow:var(--clay);padding:16px;visibility:hidden;opacity:0;transform:translateY(-10px) scale(.96);transform-origin:top right;transition:.24s cubic-bezier(.3,1.4,.5,1)}
-.clay-open #clay-veil,.clay-open #clay-menu{opacity:1;visibility:visible;transform:none}
-.clay-sec{margin:14px 4px 9px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--a2);display:flex;align-items:center;gap:10px}
-.clay-sec::after{content:"";flex:1;border-top:1px dashed var(--line)}
-.clay-sec:first-child{margin-top:2px}
-.clay-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-.clay-item{grid-column:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:74px;padding:10px 5px;border:0;border-radius:18px;background:var(--card);color:var(--text)!important;font-size:12px;line-height:1.25;text-align:center;box-shadow:var(--clay-sm);cursor:pointer;text-decoration:none!important;transition:transform .2s cubic-bezier(.3,1.8,.5,1),background .2s}
-.clay-item:hover{transform:translateY(-3px);background:var(--raise)}
-.clay-item svg{width:21px;height:21px;color:var(--a2)}
-.clay-item.on{background:var(--a);color:var(--on)!important}.clay-item.on svg{color:var(--on)}
-/* isi baris terakhir supaya tidak ada kolom kosong */
-.clay-item:last-child:nth-child(3n+1){grid-column:span 6}
-.clay-item:nth-last-child(2):nth-child(3n+1),.clay-item:last-child:nth-child(3n+2){grid-column:span 3}
-
-/* ===== ADMIN (Blade / AdminLTE) ===== */
-html body .wrapper,html body .content-wrapper,html body.skin-blue .wrapper{background:transparent!important;box-shadow:none!important}
-html body .main-sidebar,html body .sidebar-toggle,html body .main-header .navbar-custom-menu{display:none!important}
-html body .content-wrapper,html body .main-footer{margin-left:0!important}
-html body .main-header{background:transparent!important;box-shadow:none!important;max-height:none;padding:10px 10px 0;pointer-events:none}
-html body .main-header .logo{pointer-events:auto;float:left;width:auto!important;max-width:calc(100% - 128px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:18px;background:hsl(var(--h) 24% 15% / .95)!important;color:var(--text)!important;box-shadow:var(--clay-sm);padding:0 22px;display:block!important;font-weight:700}
-html body .main-header .navbar{display:none}
-html body.fixed .content-wrapper{padding-top:70px!important}
-html body .content-header,html body .content{max-width:1300px;margin:0 auto}
-html body .content-header>h1>small{color:var(--mute)!important;display:block;margin-top:5px;padding:0;line-height:1.5}
-html body .content-header>.breadcrumb{position:static!important;float:none!important;background:var(--inset)!important;border-radius:var(--r-sm)!important;box-shadow:var(--press);display:inline-flex;flex-wrap:wrap;margin:12px 0 0!important;padding:8px 14px!important}
-.breadcrumb a,.breadcrumb>.active{color:var(--mute)!important}
-html body .main-footer{background:hsl(var(--h) 26% 12% / .9)!important;border:0!important;border-top:1px dashed var(--line)!important;color:var(--mute)!important;margin-top:20px}
-
-html body .box,html body .info-box,html body .small-box,html body .panel,html body .nav-tabs-custom{
- background:hsl(var(--h) 22% 17% / .94)!important;border:0!important;border-radius:var(--r)!important;box-shadow:var(--clay)!important;color:var(--text)!important;margin-bottom:22px}
-html body .box.box-primary,html body .box.box-success,html body .box.box-danger,html body .box.box-info,html body .box.box-warning{border-top:4px solid var(--a)!important}
-html body .box.box-success{border-top-color:#4ade80!important}
-html body .box.box-danger{border-top-color:#fb7185!important}
-html body .box.box-warning{border-top-color:#fbbf24!important}
-html body .box-header{background:transparent!important;color:var(--text)!important;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:15px 17px}
-html body .box-header::before,html body .box-header::after{display:none}
-html body .box-header.with-border{border-bottom:1px dashed var(--line)!important}
-html body .box-header .box-title{flex:1 1 auto;min-width:0;line-height:1.4}
-html body .box-header>.box-tools{position:static!important;margin-left:auto;padding:0!important;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
-html body .box-header>.form-group{flex:1 1 100%}
-html body .box-body{padding:17px}
-html body .box-body.no-padding{padding:4px 8px 10px!important}
-html body .box-body.row{margin:0}
-html body .box-footer{background:transparent!important;border-top:1px dashed var(--line)!important;border-radius:0 0 var(--r) var(--r);padding:13px 17px}
-html body .box .overlay,html body .overlay-wrapper .overlay{background:hsl(var(--h) 30% 8% / .72)!important;border-radius:var(--r)}
-html body .box .overlay>.fa{color:var(--a)}
-
-/* search + create */
-html body .search01{width:auto!important;flex:0 1 460px}
-html body .box-tools form{width:100%;margin:0}
-html body .box-tools .input-group{display:flex;flex-wrap:wrap;gap:8px;width:100%!important;align-items:center}
-html body .box-tools .input-group>.form-control{flex:1 1 150px;width:auto!important;float:none;margin:0;border-radius:99px!important;padding-left:17px!important}
-html body .box-tools .input-group-btn{display:flex;gap:8px;width:auto;flex:0 0 auto;font-size:inherit;white-space:nowrap}
-html body .box-tools .input-group-btn>*,html body .box-tools .input-group-btn .btn{margin:0!important;border-radius:var(--r-sm)!important}
-html body .clay-filter{border-radius:99px!important;height:36px;width:220px;max-width:100%;padding:6px 16px!important}
-
-/* tabel */
-html body .table{color:var(--text);margin-bottom:0;background:transparent!important}
-html body .table>thead>tr>th,html body .table>tbody>tr>th{border-color:var(--line)!important;color:var(--a2);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;padding:12px 10px}
-html body .table>tbody>tr>td,html body .table>tr>td{border-top:1px solid var(--line)!important;padding:12px 10px}
-html body .table-hover>tbody>tr:hover,html body tr:hover+tr.server-description{background:hsl(var(--h) 30% 60% / .09)!important}
-html body .table-responsive{border:0!important;overflow-x:auto!important;margin:0}
-html body .table tr>td:last-child .btn{white-space:nowrap}
-html body .table code{white-space:nowrap}
-
-/* tab */
-html body .nav-tabs-custom>.nav-tabs{display:flex;flex-wrap:wrap;gap:8px;border:0!important;padding:10px;margin:0}
-html body .nav-tabs-custom>.nav-tabs::before,html body .nav-tabs-custom>.nav-tabs::after{display:none}
-html body .nav-tabs-custom>.nav-tabs>li{float:none;margin:0!important;border:0!important}
-html body .nav-tabs-custom>.nav-tabs>li>a{border:0!important;border-radius:var(--r-sm)!important;background:var(--inset)!important;color:var(--mute)!important;margin:0;box-shadow:var(--press)}
-html body .nav-tabs-custom>.nav-tabs>li.active>a,html body .nav-tabs-custom>.nav-tabs>li:hover>a{background:var(--a)!important;color:var(--on)!important;box-shadow:var(--pop)}
-html body .nav-tabs-custom>.nav-tabs>li.tab-danger>a{color:#fda4af!important}
-html body .nav-tabs-custom>.nav-tabs>li.tab-danger.active>a,html body .nav-tabs-custom>.nav-tabs>li.tab-danger:hover>a{background:#fb7185!important;color:#35040d!important}
-html body .tab-content{background:transparent!important;color:var(--text)}
-
-/* modal, dropdown, select2, sweetalert, pagination */
-html body .modal-content,html body .dropdown-menu,html body .sweet-alert,html body .popover,html body .autocomplete-suggestions{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--clay)!important}
-html body .modal-header,html body .modal-body,html body .modal-footer{background:transparent!important;border-color:var(--line)!important;color:var(--text)}
-html body .modal-header,html body .modal-footer{border-style:dashed!important}
-html body .modal-backdrop.in{opacity:.7;backdrop-filter:blur(5px)}
-html body .close{color:var(--text)!important;text-shadow:none;opacity:.8}
-html body .dropdown-menu{padding:8px}
-html body .dropdown-menu>li>a{color:var(--text)!important;border-radius:10px;padding:8px 12px}
-html body .dropdown-menu>li>a:hover{background:var(--raise)!important}
-html body .sweet-alert h2{color:var(--text)!important}html body .sweet-alert p{color:var(--mute)!important}
-html body .sweet-alert .sa-icon.sa-success .sa-fix,html body .sweet-alert .sa-icon.sa-success::before,html body .sweet-alert .sa-icon.sa-success::after{background:transparent!important}
-html body .sweet-alert fieldset input{display:none}
-html body .sweet-alert.show-input fieldset input{display:block}
-html body .sweet-alert button{border:0}
-html body .select2-container--default .select2-selection--single,html body .select2-container--default .select2-selection--multiple,html body .select2-selection{background:var(--inset)!important;border:1px solid var(--line)!important;border-radius:var(--r-sm)!important;box-shadow:var(--press);min-height:40px!important;height:auto!important}
-html body .select2-container .select2-selection__rendered{color:var(--text)!important;line-height:36px!important}
-html body .select2-container .select2-selection--multiple .select2-selection__rendered{display:flex!important;flex-wrap:wrap;gap:6px;line-height:1.6!important;padding:6px 8px!important}
-html body .select2-container .select2-selection__choice{background:var(--a)!important;color:var(--on)!important;border:0!important;border-radius:9px!important;margin:0!important;padding:2px 9px!important}
-html body .select2-selection__choice__remove{color:var(--on)!important}
-html body .select2-selection__arrow{height:38px!important}
-html body .select2-dropdown{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r-sm)!important;box-shadow:var(--clay)!important;overflow:hidden;z-index:10060}
-html body .select2-results__option,html body .select2-results__group{background:transparent!important;color:var(--text)!important}
-html body .select2-results__option[aria-selected=true]{background:var(--raise)!important}
-html body .select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--a)!important;color:var(--on)!important}
-html body .select2-results__option--highlighted *{color:var(--on)!important}
-html body .select2-results__option .user-block .username a,html body .select2-results__option .user-block .description{color:inherit!important}
-html body .select2-search--dropdown{padding:9px}
-html body .select2-search__field{background:var(--inset)!important;color:var(--text)!important}
-html body .select2-search--inline .select2-search__field{box-shadow:none!important;border:0!important;background:transparent!important}
-html body .pagination{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:6px 0}
-html body .pagination>li>a,html body .pagination>li>span{background:var(--raise)!important;color:var(--text)!important;border:0!important;border-radius:11px!important;box-shadow:var(--clay-sm);margin:0;padding:6px 13px!important}
-html body .pagination>.active>a,html body .pagination>.active>span{background:var(--a)!important;color:var(--on)!important}
-
-/* form lain */
-html body .input-group-addon{background:var(--raise)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:var(--r-sm)}
-html body .input-group:not(.input-group-sm){border-collapse:separate;border-spacing:4px 0}
-html body .checkbox label::before,html body .radio label::before{background:var(--inset)!important;border:1px solid var(--line)!important;box-shadow:var(--press)}
-html body .checkbox input:checked+label::before{background:var(--a)!important}
-html body .checkbox input:checked+label::after{color:var(--on)!important}
-html body .radio input:checked+label::before{border-color:var(--a)!important}
-html body .radio label::after{background:var(--a)!important}
-html body .form-group{margin-bottom:18px}
-html body label,html body .control-label,html body .strong{color:var(--text)}
-html body .text-muted,html body .help-block,html body .text-gray{color:var(--mute)!important}
-html body code{background:var(--inset)!important;color:var(--a2)!important;border:1px solid var(--line);border-radius:8px;padding:2px 7px}
-html body pre,html body .well{background:var(--inset)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:var(--r-sm)!important;box-shadow:var(--press)}
-html body pre code{border:0;background:transparent!important}
-html body .bg-gray,html body .bg-gray-light,html body .bg-white{background:var(--inset)!important;color:var(--text)!important}
-html body .label,html body .badge{border-radius:9px!important;padding:4px 9px;box-shadow:var(--clay-sm)}
-html body .label-default{background:var(--raise)!important;color:var(--text)!important}
-html body .label-success{background:#4ade80!important;color:#06230f!important}
-html body .label-warning{background:#fbbf24!important;color:#2b1d02!important}
-html body .label-danger,html body .bg-maroon{background:#fb7185!important;color:#35040d!important}
-html body .label-primary,html body .label-info{background:var(--a)!important;color:var(--on)!important}
-html body .alert,html body .callout{border-radius:var(--r-sm)!important;border:0!important;box-shadow:var(--clay-sm);color:var(--text)!important;background:var(--raise)!important;border-left:5px solid var(--a)!important}
-html body .alert-success,html body .callout-success{border-left-color:#4ade80!important}
-html body .alert-danger,html body .callout-danger{border-left-color:#fb7185!important}
-html body .alert-warning,html body .callout-warning{border-left-color:#fbbf24!important}
-html body .callout.callout-slim{color:var(--text)!important;background:var(--inset)!important}
-html body .callout-slim a{color:var(--a2)!important}
-html body .progress{background:var(--inset)!important;border-radius:99px;box-shadow:var(--press)}
-html body hr{border-top:1px dashed var(--line)}
-html body .ace_editor{background:hsl(var(--h) 30% 9%)!important;color:var(--text)!important;border-radius:var(--r-sm);box-shadow:var(--press)}
-html body .ace_gutter{background:var(--card)!important;color:var(--mute)!important}
-html body .ace_active-line,html body .ace_gutter-active-line{background:hsl(var(--h) 40% 70% / .09)!important}
-html body .ace_cursor{color:var(--a)!important}
-html body .ace_string{color:#86efac!important}html body .ace_keyword,html body .ace_storage{color:#f9a8d4!important}
-html body .ace_comment{color:#8e8aa8!important}html body .ace_constant,html body .ace_support{color:#93c5fd!important}
-html body .ace_variable{color:#fcd34d!important}
-
-/* bento overview admin & halaman Thema */
-.clay-bento{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
-.clay-bento a{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:112px;padding:18px;border-radius:var(--r);background:hsl(var(--h) 22% 17% / .94);box-shadow:var(--clay);color:var(--text)!important;font-weight:700;transition:transform .22s cubic-bezier(.3,1.8,.5,1)}
-.clay-bento a:hover{transform:translateY(-4px)}
-.clay-bento svg{width:28px;height:28px;color:var(--a2)}
-.clay-bento a:nth-child(7),.clay-bento a:nth-child(8){grid-column:span 2}
-.clay-bento a:nth-child(1),.clay-bento a:nth-child(6){grid-column:span 2;background:linear-gradient(140deg,hsl(var(--h) 45% 30% / .96),hsl(var(--h) 22% 17% / .96))}
-.ct-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}
-.ct-grid>.box{margin:0}
-.ct-3{grid-column:span 3}.ct-6{grid-column:span 6}
-.ct-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.ct-color{margin:0;cursor:pointer;text-align:center}
-.ct-color input{position:absolute;opacity:0;pointer-events:none}
-.ct-color span{display:flex;flex-direction:column;align-items:center;gap:9px;padding:13px 4px;border-radius:18px;background:var(--inset);box-shadow:var(--press);font-size:12px;font-weight:600;border:2px solid transparent;transition:.2s}
-.ct-color i{width:42px;height:42px;border-radius:15px;box-shadow:var(--pop)}
-.ct-color input:checked+span{border-color:var(--a);background:var(--raise);transform:translateY(-3px);box-shadow:var(--clay-sm)}
-.ct-color input:focus-visible+span{outline:2px solid var(--a2)}
-.ct-preview{width:100%;height:170px;object-fit:cover;border-radius:var(--r-sm);box-shadow:var(--clay-sm);margin-bottom:14px}
-.ct-empty{height:170px;display:grid;place-items:center;border-radius:var(--r-sm);background:var(--inset);box-shadow:var(--press);color:var(--mute);margin-bottom:14px;text-align:center;padding:10px}
-.ct-switch{display:flex;align-items:center;gap:14px;cursor:pointer;margin:0}
-.ct-switch input{position:absolute;opacity:0}
-.ct-switch i{flex:0 0 62px;height:34px;border-radius:99px;background:var(--inset);box-shadow:var(--press);position:relative;transition:.25s}
-.ct-switch i::after{content:"";position:absolute;width:26px;height:26px;top:4px;left:4px;border-radius:50%;background:var(--mute);box-shadow:var(--pop);transition:.25s cubic-bezier(.3,1.6,.5,1)}
-.ct-switch input:checked+i{background:var(--a)}
-.ct-switch input:checked+i::after{left:32px;background:#fff}
-.ct-switch input:disabled+i{opacity:.5}
-
-@media (max-width:991px){
- .clay-bento{grid-template-columns:repeat(2,1fr)}
- .ct-3{grid-column:span 6}
-}
-@media (max-width:640px){
- .ct-colors{grid-template-columns:repeat(3,1fr)}
- .clay-fabs{right:18px}
- html body .box-header>.box-tools,html body .search01{width:100%!important;flex:1 1 100%}
- html body [data-clay-navrow]{padding-right:112px}
- html body .content-header>h1{font-size:21px}
-}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-html body div.clay-brand.clay-brand{color:var(--on)!important}
-html body.clay-auth form input:not([type=checkbox]){height:46px;padding-left:14px!important;padding-right:14px}
-html body.clay-auth form input[data-clay-pw]{padding-right:48px!important}
-__CLAY_CSS__
-cat > "$ASSET/clay.js" <<'__CLAY_JS__'
-/* Clay Theme for Pterodactyl 1.x */
-(function () {
-  'use strict';
-  var C = window.ClayConfig || {};
-  var D = document, W = window;
-  var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function (s, r) { return (r || D).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); };
-  var el = function (tag, cls, html) { var e = D.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-  var store = {
-    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  };
-  var isAdmin = false;
-
-  var P = {
-    menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
-    home: 'M3 11l9-8 9 8M5 10v10h14V10', term: 'M4 5h16v14H4zM8 9l3 3-3 3M13 15h3',
-    folder: 'M3 6h6l2 2h10v11H3z', db: 'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
-    clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2', users: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-8 14-8 14 0M17 4a4 4 0 010 7M18 15c3 .5 4 3 4 6',
-    archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', net: 'M9 3h6v5H9zM2 16h6v5H2zM16 16h6v5h-6zM12 8v4M5 16v-4h14v4',
-    play: 'M8 5l11 7-11 7z', gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
-    pulse: 'M3 12h4l3-8 4 16 3-8h4', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-8 16-8 16 0',
-    key: 'M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l9-9M16 7l3 3', lock: 'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4',
-    pin: 'M12 22s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12zM12 8a2 2 0 100 4 2 2 0 000-4z', server: 'M3 4h18v6H3zM3 14h18v6H3zM7 7h1M7 17h1',
-    nodes: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', mount: 'M12 3v12M7 10l5 5 5-5M4 20h16',
-    nest: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', palette: 'M12 3a9 9 0 100 18c2 0 2-2 1-3s0-3 2-3h3c5 0 2-12-6-12zM7.5 11h.1M10 7.5h.1M15 7.5h.1',
-    out: 'M10 4H4v16h6M16 8l4 4-4 4M9 12h11', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
-    eyeoff: 'M3 3l18 18M10 5c7-1 12 7 12 7l-3 4M6 6c-3 2-4 6-4 6s4 7 10 7l4-1'
-  };
-  function icon(n) {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + P[n] + '"/></svg>';
-  }
-
-  /* inisial: "Kruzzy" -> K, "Kruzzy cpanel" -> KC */
-  function initials() {
-    var w = String(C.name || 'Pterodactyl').trim().split(/\s+/).filter(Boolean);
-    var s = Array.from(w[0] || 'P')[0] + (w[1] ? Array.from(w[1])[0] : '');
-    return s.toUpperCase();
-  }
-
-  /* ---------- latar belakang ---------- */
-  function background() {
-    var box = el('div'); box.id = 'clay-bg';
-    if (C.bg) {
-      var m;
-      if (C.bgType === 'video') {
-        m = el('video'); m.muted = true; m.defaultMuted = true; m.loop = true; m.autoplay = true;
-        m.setAttribute('muted', ''); m.setAttribute('playsinline', ''); m.src = C.bg;
-      } else { m = el('img'); m.alt = ''; m.src = C.bg; }
-      box.className = 'has-media'; box.appendChild(m);
-    }
-    D.body.appendChild(box);
-    var v = $('video', box); if (v) { var p = v.play(); if (p) p.catch(function () {}); }
-    var g = el('div'); g.id = 'clay-grain'; D.body.appendChild(g);
-  }
-
-  /* ---------- pewarnaan otomatis: tidak ada kotak putih / abu tertinggal ---------- */
-  var tones = {};
-  function buildTones() {
-    var map = {
-      'hsl(210,24%,16%)': 'deep', 'hsl(209,20%,25%)': 'g800', 'hsl(209,18%,30%)': 'card',
-      'hsl(209,14%,37%)': 'raised', 'hsl(211,12%,43%)': 'chip', '#131a20': 'console',
-      'hsl(216,33%,97%)': 'light', 'hsl(214,15%,91%)': 'light', '#ffffff': 'light'
-    };
-    var probe = el('i'); D.body.appendChild(probe);
-    Object.keys(map).forEach(function (k) {
-      probe.style.backgroundColor = k;
-      tones[getComputedStyle(probe).backgroundColor] = map[k];
-    });
-    probe.remove();
-  }
-  var SKIP = 'INPUT TEXTAREA SELECT OPTION BUTTON CANVAS VIDEO IMG SVG PATH SCRIPT STYLE LINK BR I CODE'.split(' ');
-  var OWN = '#clay-bg,#clay-grain,#clay-menu,#clay-veil,#clay-flow,.clay-fabs,.xterm,.CodeMirror,.ace_editor,.clay-brand,.ct-grid';
-  /* tombol biru bawaan panel mengikuti warna tema */
-  var BLUE = ['rgb(59, 130, 246)', 'rgb(37, 99, 235)'];
-  function accent(n) {
-    var had = n.hasAttribute('data-clay'), oldT = n.style.transition;
-    n.style.transition = 'none';
-    if (had) n.removeAttribute('data-clay');
-    if (BLUE.indexOf(getComputedStyle(n).backgroundColor) > -1) n.setAttribute('data-clay', 'accent');
-    n.style.transition = oldT;
-  }
-  function paint(n) {
-    if (n.nodeType === 1 && (n.tagName === 'BUTTON' || n.tagName === 'A') && n.closest('#app,#modal-portal') && !/clay-/.test(n.className)) {
-      accent(n);
-      if (n.getAttribute('data-clay') === 'accent' || n.tagName === 'BUTTON') return;
-    }
-    if (n.nodeType !== 1 || SKIP.indexOf(String(n.tagName).toUpperCase()) > -1 || n === D.body || n.closest(OWN)) return;
-    var had = n.getAttribute('data-clay'), oldT = n.style.transition;
-    n.style.transition = 'none';
-    if (had) n.removeAttribute('data-clay');
-    var cs = getComputedStyle(n), bg = cs.backgroundColor, kind = tones[bg];
-    if (!kind) {
-      var m = bg.match(/[\d.]+/g);
-      if (m && (m[3] === undefined || +m[3] > 0.5) && +m[0] > 215 && +m[1] > 215 && +m[2] > 215 && !/label|badge|btn/.test(n.className)) kind = 'light';
-    }
-    if (kind) {
-      var w = n.offsetWidth, h = n.offsetHeight;
-      if (w && (w < 40 || h < 20)) kind = null;
-      else if (kind === 'g800') {
-        var floating = n.closest('#modal-portal,[role="dialog"],[role="menu"]');
-        kind = floating || (w && w < W.innerWidth * 0.9) ? 'card' : 'page';
-      }
-    }
-    if (kind) n.setAttribute('data-clay', kind);
-    n.style.transition = oldT;
-  }
-
-  /* ---------- tanda khusus React ---------- */
-  function mark() {
-    var logo = D.getElementById('logo');
-    if (logo && logo.parentElement) {
-      logo.parentElement.setAttribute('data-clay-navrow', '');
-      logo.parentElement.parentElement.setAttribute('data-clay-nav', '');
-      if (logo.nextElementSibling) logo.nextElementSibling.setAttribute('data-clay-rnav', '');
-    }
-    $$('#app a[href^="/server/"], #app a[href="/account/api"]').forEach(function (a) {
-      var href = a.getAttribute('href');
-      if (a.querySelector('.status-bar')) {
-        a.setAttribute('data-clay-srv', '');
-        a.parentElement.setAttribute('data-clay-bento', '');
-      } else if (href === '/account/api' || (a.textContent.trim() === 'Console' && /^\/server\/[^/]+\/?$/.test(href))) {
-        var row = a.parentElement;
-        if (row && row.parentElement) row.parentElement.setAttribute('data-clay-sub', '');
-      }
-    });
-    var auth = /^\/auth/.test(location.pathname);
-    D.body.classList.toggle('clay-auth', auth);
-    if (auth) {
-      var form = $('#app form');
-      var box = form && form.firstElementChild;
-      if (box && !box.hasAttribute('data-clay-login')) {
-        box.setAttribute('data-clay-login', '');
-        var b = el('div', 'clay-brand'); b.textContent = initials(); box.insertBefore(b, box.firstChild);
-      }
-    }
-  }
-
-  /* ---------- tombol lihat password ---------- */
-  function passwords() {
-    $$('input[type="password"]:not([data-clay-pw])').forEach(function (inp) {
-      var host = inp.parentElement; if (!host) return;
-      inp.setAttribute('data-clay-pw', '');
-      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-      var btn = el('button', 'clay-eye', icon('eye'));
-      btn.type = 'button'; btn.setAttribute('aria-label', 'Lihat password');
-      host.appendChild(btn);
-      var place = function () {
-        if (!inp.offsetHeight) return;
-        btn.style.top = (inp.offsetTop + (inp.offsetHeight - 30) / 2) + 'px';
-        btn.style.right = Math.max(8, host.clientWidth - inp.offsetLeft - inp.offsetWidth + 8) + 'px';
-      };
-      place();
-      if (W.ResizeObserver) new ResizeObserver(place).observe(inp);
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        var show = inp.type === 'password';
-        inp.type = show ? 'text' : 'password';
-        btn.innerHTML = icon(show ? 'eyeoff' : 'eye');
-        btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Lihat password');
-      });
-    });
-  }
-
-  /* ---------- LOGIN -> PROSES -> BERHASIL ---------- */
-  var flowBox, flowTimer;
-  function flow(state, text) {
-    if (!flowBox) {
-      flowBox = el('div', '', '<div class="clay-flow-box" role="status"><div class="clay-orb"></div><b></b></div>');
-      flowBox.id = 'clay-flow'; D.body.appendChild(flowBox);
-    }
-    clearTimeout(flowTimer);
-    if (!state) { flowBox.classList.remove('on'); return; }
-    flowBox.setAttribute('data-s', state);
-    $('.clay-orb', flowBox).textContent = state === 'ok' ? '✓' : state === 'fail' ? '✕' : '';
-    $('b', flowBox).textContent = text;
-    flowBox.classList.add('on');
-  }
-  function hookLogin() {
-    var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function (m, url) {
-      this._clayLogin = String(m).toUpperCase() === 'POST' && /\/auth\/login(\/checkpoint)?(\?|$)/.test(String(url));
-      return open.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.send = function () {
-      var x = this;
-      if (x._clayLogin) {
-        flow('load', 'Memproses login…');
-        x.addEventListener('loadend', function () {
-          var d = {};
-          try { d = typeof x.response === 'object' && x.response ? x.response : JSON.parse(x.responseText); } catch (e) {}
-          d = d.data || d;
-          if (x.status >= 200 && x.status < 300 && d.complete) {
-            flow('ok', 'Berhasil masuk!');
-            try { sessionStorage.setItem('clay-welcome', '1'); } catch (e) {}
-          } else if (x.status >= 200 && x.status < 300) {
-            flow(null);
-          } else {
-            flow('fail', 'Login gagal');
-            flowTimer = setTimeout(function () { flow(null); }, 1100);
-          }
-        });
-      }
-      return send.apply(this, arguments);
-    };
-  }
-  function welcome() {
-    try {
-      if (sessionStorage.getItem('clay-welcome') && !/^\/auth/.test(location.pathname)) {
-        sessionStorage.removeItem('clay-welcome');
-        flow('ok', 'Berhasil masuk!');
-        flowTimer = setTimeout(function () { flow(null); }, 1100);
-      }
-    } catch (e) {}
-  }
-
-  /* ---------- menu garis 3 (server + akun + admin) ---------- */
-  var menu, grid;
-  function go(path) {
-    toggleMenu(false);
-    var live = !isAdmin && !/^\/admin/.test(path);
-    if (!live) { location.href = path; return; }
-    var a = $$('#app a[href="' + path + '"]')[0];
-    if (a) a.click();
-    else { history.pushState({}, '', path); W.dispatchEvent(new PopStateEvent('popstate', { state: {} })); }
-  }
-  function logout() {
-    var t = $('meta[name="csrf-token"]') || $('meta[name="_token"]');
-    fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': t ? t.content : '', 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function () { location.href = '/'; }, function () { location.href = '/'; });
-  }
-  function section(title, items) {
-    var h = el('div', 'clay-sec'); h.textContent = title; grid.appendChild(h);
-    var g = el('div', 'clay-grid');
-    items.forEach(function (it) {
-      var here = location.pathname.replace(/\/$/, '') || '/';
-      var on = it[1] && (it[1] === here || (it[3] && here.indexOf(it[1] + '/') === 0));
-      var n = el(it[1] ? 'a' : 'button', 'clay-item' + (on ? ' on' : ''), icon(it[2]) + '<span></span>');
-      n.querySelector('span').textContent = it[0];
-      if (it[1]) n.href = it[1]; else n.type = 'button';
-      n.addEventListener('click', function (e) {
-        if (e.metaKey || e.ctrlKey) return;
-        e.preventDefault();
-        if (it[1]) go(it[1]); else logout();
-      });
-      g.appendChild(n);
-    });
-    grid.appendChild(g);
-  }
-  function fillMenu() {
-    grid.innerHTML = '';
-    var m = location.pathname.match(/^\/server\/([^/]+)/);
-    if (m && !isAdmin) {
-      var base = '/server/' + m[1];
-      var icons = { Console: 'term', Files: 'folder', Databases: 'db', Schedules: 'clock', Users: 'users', Backups: 'archive', Network: 'net', Startup: 'play', Settings: 'gear', Activity: 'pulse' };
-      /* ambil dari tab asli agar izin subuser tetap dihormati */
-      var live = $$('#app [data-clay-sub] a[href^="/server/"]').map(function (a) {
-        var name = a.textContent.trim(), href = a.getAttribute('href').replace(/\/$/, '');
-        return icons[name] ? [name, href, icons[name], name !== 'Console'] : null;
-      }).filter(Boolean);
-      var adm = $('#app [data-clay-sub] a[href^="/admin/servers/view/"]');
-      if (adm) live.push(['Kelola di Admin', adm.getAttribute('href'), 'gear', false]);
-      if (live.length) section('Server ini', live);
-    }
-    section('Server', [['Daftar Server', '/', 'server']]);
-    section('Akun', [['Account', '/account', 'user'], ['API Credentials', '/account/api', 'key'], ['SSH Keys', '/account/ssh', 'lock'], ['Activity', '/account/activity', 'pulse']]);
-    if (C.admin) {
-      section('Admin', adminLinks().map(function (l) { return [l[0], l[1], l[2], l[1] !== '/admin']; }));
-    }
-    section('Sesi', [['Logout', null, 'out']]);
-  }
-  function adminLinks() {
-    return [['Overview', '/admin', 'home'], ['Settings', '/admin/settings', 'gear'], ['Application API', '/admin/api', 'key'], ['Thema', '/admin/theme', 'palette'],
-      ['Databases', '/admin/databases', 'db'], ['Locations', '/admin/locations', 'pin'], ['Nodes', '/admin/nodes', 'nodes'], ['Servers', '/admin/servers', 'server'],
-      ['Users', '/admin/users', 'users'], ['Mounts', '/admin/mounts', 'mount'], ['Nests & Eggs', '/admin/nests', 'nest']];
-  }
-  function toggleMenu(open) {
-    var root = D.documentElement;
-    if (open === undefined) open = !root.classList.contains('clay-open');
-    if (open) fillMenu();
-    root.classList.toggle('clay-open', open);
-    var b = $('#clay-burger');
-    if (b) { b.innerHTML = icon(open ? 'close' : 'menu'); b.setAttribute('aria-expanded', open); }
-    if (lenis) lenis[open ? 'stop' : 'start']();
-    if (open && W.Motion && W.Motion.animate && !reduce) {
-      $$('.clay-item', menu).forEach(function (n, i) {
-        W.Motion.animate(n, { opacity: [0, 1], scale: [0.8, 1] }, { delay: i * 0.018, duration: 0.3 });
-      });
-    }
-  }
-  var fabs;
-  function buildMenu() {
-    fabs = el('div', 'clay-fabs'); D.body.appendChild(fabs);
-    if (!C.user) return;
-    var veil = el('div'); veil.id = 'clay-veil'; veil.onclick = function () { toggleMenu(false); };
-    menu = el('nav'); menu.id = 'clay-menu'; menu.setAttribute('data-lenis-prevent', '');
-    grid = el('div'); menu.appendChild(grid);
-    var b = el('button', 'clay-fab', icon('menu')); b.id = 'clay-burger'; b.type = 'button';
-    b.setAttribute('aria-label', 'Menu'); b.setAttribute('aria-expanded', 'false');
-    b.onclick = function () { toggleMenu(); };
-    fabs.appendChild(b); D.body.appendChild(veil); D.body.appendChild(menu);
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleMenu(false); });
-    W.addEventListener('popstate', function () { toggleMenu(false); });
-  }
-
-  /* ---------- musik latar ---------- */
-  function artwork() {
-    var c = el('canvas'); c.width = c.height = 512;
-    var x = c.getContext('2d'), st = getComputedStyle(D.documentElement);
-    x.fillStyle = st.getPropertyValue('--a').trim() || '#a78bfa'; x.fillRect(0, 0, 512, 512);
-    x.fillStyle = st.getPropertyValue('--on').trim() || '#17122b';
-    var t = initials();
-    x.font = '800 ' + (t.length > 1 ? 230 : 300) + 'px system-ui, sans-serif';
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 256, 274);
-    return c.toDataURL('image/png');
-  }
-  function music() {
-    if (!C.music) return;
-    var audio = null;
-    var btn = el('button', 'clay-fab'); btn.type = 'button'; btn.textContent = initials();
-    fabs.insertBefore(btn, fabs.firstChild);
-    var wanted = function () { return store.get('clay-music-off') !== '1'; };
-    var paintBtn = function () {
-      btn.classList.toggle('off', !wanted());
-      btn.title = wanted() ? 'Matikan musik' : 'Putar musik';
-      btn.setAttribute('aria-label', btn.title);
-    };
-    var waiting = false;
-    var unlock = function () {
-      ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { D.removeEventListener(ev, unlock, true); });
-      waiting = false; apply();
-    };
-    function apply() {
-      paintBtn();
-      if (!audio) return;
-      if (!wanted()) { audio.pause(); return; }
-      var p = audio.play();
-      if (p) p.catch(function () {
-        /* browser menahan autoplay: jalan otomatis pada sentuhan pertama */
-        if (waiting) return; waiting = true;
-        ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { D.addEventListener(ev, unlock, true); });
-      });
-    }
-    btn.onclick = function () {
-      var playing = audio && !audio.paused;
-      store.set('clay-music-off', wanted() && (playing || !audio) ? '1' : '0');
-      apply();
-    };
-    W.addEventListener('storage', function (e) { if (e.key === 'clay-music-off') apply(); });
-    function start() {
-      audio = new Audio(C.music); audio.loop = true; audio.preload = 'auto'; audio.volume = 0.6;
-      var at = parseFloat(store.get('clay-music-time') || '0');
-      audio.addEventListener('loadedmetadata', function () { if (at > 0 && at < audio.duration - 1) audio.currentTime = at; }, { once: true });
-      var save = function () { if (audio.currentTime) store.set('clay-music-time', String(audio.currentTime)); };
-      setInterval(save, 2000); W.addEventListener('pagehide', save);
-      audio.addEventListener('playing', function () {
-        if (!('mediaSession' in navigator)) return;
-        var art = artwork();
-        navigator.mediaSession.metadata = new MediaMetadata({ title: C.name || 'Pterodactyl', artist: 'Musik latar', artwork: [{ src: art, sizes: '512x512', type: 'image/png' }] });
-        navigator.mediaSession.setActionHandler('play', function () { store.set('clay-music-off', '0'); apply(); });
-        navigator.mediaSession.setActionHandler('pause', function () { store.set('clay-music-off', '1'); apply(); });
-      });
-      apply();
-    }
-    paintBtn();
-    /* hanya satu tab yang memutar; tab lain mengambil alih bila ditutup */
-    if (navigator.locks) navigator.locks.request('clay-music', function () { start(); return new Promise(function () {}); });
-    else start();
-  }
-
-  /* ---------- admin: bento overview + kolom cari ---------- */
-  function adminExtras() {
-    var path = location.pathname.replace(/\/$/, '');
-    if (path === '/admin') {
-      var content = $('.content');
-      var bento = el('div', 'clay-bento');
-      [['Servers', 'servers', 'server'], ['Nodes', 'nodes', 'nodes'], ['Users', 'users', 'users'], ['Locations', 'locations', 'pin'],
-        ['Databases', 'databases', 'db'], ['Thema', 'theme', 'palette'], ['Nests & Eggs', 'nests', 'nest'], ['Mounts', 'mounts', 'mount']].forEach(function (i) {
-        var a = el('a', '', icon(i[2]) + '<span></span>'); a.href = '/admin/' + i[1]; a.lastChild.textContent = i[0]; bento.appendChild(a);
-      });
-      if (content) content.insertBefore(bento, content.firstChild);
-    }
-    if (/^\/admin\/theme/.test(path)) return;
-    $$('.content .box').forEach(function (box) {
-      var head = $('.box-header', box), table = $('table', box);
-      if (!head || !table || $('.box-header input, .box-header select', box) || $$('tr', table).length < 2) return;
-      if ($('td input:not([type=checkbox]), td select, td textarea', table) && !/allocation/.test(path)) return;
-      var tools = $('.box-tools', head);
-      if (!tools) { tools = el('div', 'box-tools'); head.appendChild(tools); }
-      var inp = el('input', 'form-control clay-filter'); inp.type = 'search'; inp.placeholder = 'Cari di tabel…';
-      inp.setAttribute('aria-label', 'Cari di tabel');
-      tools.insertBefore(inp, tools.firstChild);
-      inp.addEventListener('input', function () {
-        var q = inp.value.toLowerCase();
-        $$('tr', table).forEach(function (tr) {
-          if (tr.querySelector('th')) return;
-          var v = tr.textContent + ' ' + $$('input', tr).map(function (i) { return i.value; }).join(' ');
-          tr.style.display = v.toLowerCase().indexOf(q) > -1 ? '' : 'none';
-        });
-      });
-    });
-  }
-
-  /* ---------- animasi: GSAP + Motion + Lenis ---------- */
-  var lenis = null;
-  function smooth() {
-    if (reduce || !W.Lenis) return;
-    var keep = '.xterm,.CodeMirror,.ace_editor,.select2-dropdown,.modal,#modal-portal,[role="dialog"],[role="listbox"],textarea,.table-responsive,#clay-menu,.sweet-alert';
-    lenis = new W.Lenis({ lerp: 0.11, smoothWheel: true, prevent: function (n) { return n.matches && n.matches(keep); } });
-    var raf = function (t) { lenis.raf(t); requestAnimationFrame(raf); };
-    requestAnimationFrame(raf);
-    if (W.ResizeObserver) new ResizeObserver(function () { lenis.resize(); }).observe(D.body);
-  }
-  var seen = new WeakSet();
-  function enter() {
-    if (reduce || !W.gsap) return;
-    var list = $$('.content .box, .clay-bento a, [data-clay="card"], [data-clay-srv], [data-clay-login]').filter(function (n) {
-      if (seen.has(n)) return false;
-      seen.add(n);
-      return !n.closest('#modal-portal,.modal,[role="dialog"],[role="menu"]') && n.offsetWidth > 80;
-    }).slice(0, 24);
-    if (list.length) W.gsap.from(list, { y: 22, opacity: 0, scale: 0.97, duration: 0.55, ease: 'back.out(1.5)', stagger: 0.045, clearProps: 'transform,opacity' });
-  }
-
-  /* ---------- pengamat perubahan ---------- */
-  var queue = new Set(), pending = false;
-  function add(n) {
-    if (n.nodeType !== 1) return;
-    queue.add(n); $$('*', n).forEach(function (c) { queue.add(c); });
-  }
-  function flush() {
-    pending = false;
-    var list = Array.from(queue); queue.clear();
-    list.forEach(function (n) { if (n.isConnected) paint(n); });
-    mark(); passwords(); enter();
-  }
-  function schedule() { if (!pending) { pending = true; requestAnimationFrame(flush); } }
-  function watch() {
-    add(D.body); flush();
-    new MutationObserver(function (muts) {
-      muts.forEach(function (m) {
-        if (m.type === 'attributes') { if (m.target !== D.body) queue.add(m.target); }
-        else m.addedNodes.forEach(add);
-      });
-      schedule();
-    }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-  }
-
-  function init() {
-    isAdmin = !!$('.content-wrapper');
-    buildTones(); background(); buildMenu(); welcome();
-    if (isAdmin) adminExtras();
-    watch(); music(); smooth();
-  }
-  hookLogin();
-  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
-})();
-__CLAY_JS__
-cat > "$PANEL/app/Http/Controllers/Admin/ClayThemeController.php" <<'__CLAY_CTRL__'
+# ---------------------------------------------------------------- CONTROLLER
+cat > "$PANEL/app/Http/Controllers/ThemeController.php" <<'TC_PHP'
 <?php
+namespace Pterodactyl\Http\Controllers;
 
-namespace Pterodactyl\Http\Controllers\Admin;
-
-use Illuminate\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Http\RedirectResponse;
-use Prologue\Alerts\AlertsMessageBag;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Symfony\Component\Process\Process;
-use Pterodactyl\Http\Controllers\Controller;
-use Symfony\Component\Process\ExecutableFinder;
-use Illuminate\Validation\ValidationException;
 
-class ClayThemeController extends Controller
+class ThemeController extends Controller
 {
-    public const COLORS = [
-        'lavender' => ['Lavender', '#a78bfa'],
-        'samudra' => ['Samudra', '#60a5fa'],
-        'mint' => ['Mint', '#34d399'],
-        'peach' => ['Peach', '#fb923c'],
-        'sakura' => ['Sakura', '#f472b6'],
-        'madu' => ['Madu', '#fbbf24'],
-    ];
+    const PALETTES = ['violet', 'rose', 'ocean', 'mint', 'sunset', 'graphite'];
 
-    /* Format yang boleh dibaca ffmpeg (playlist/concat sengaja ditolak). */
-    private const FORMATS = ['mp3', 'wav', 'ogg', 'flac', 'aac', 'mov,mp4,m4a,3gp,3g2,mj2', 'matroska,webm', 'avi', 'asf', 'amr'];
+    private function cfgPath(): string { return storage_path('app/theme/config.json'); }
+    private function mediaDir(): string { return public_path('theme-media'); }
 
-    public function __construct(private AlertsMessageBag $alert)
+    private function read(): array
     {
+        $d = ['lock' => true, 'palette' => 'violet', 'dim' => 35, 'volume' => 40,
+              'music_on' => true, 'bg' => null, 'music' => null, 'v' => 1];
+        $f = $this->cfgPath();
+        if (is_file($f)) {
+            $j = json_decode((string) @file_get_contents($f), true);
+            if (is_array($j)) $d = array_merge($d, $j);
+        }
+        return $d;
     }
 
-    public static function settings(): array
+    private function write(array $c): array
     {
-        $defaults = ['color' => 'lavender', 'bg' => null, 'bg_type' => null, 'music' => null, 'dim' => 55, 'owner_only' => true];
-        $file = storage_path('app/clay-theme.json');
-        $saved = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
-
-        return array_merge($defaults, is_array($saved) ? $saved : []);
+        $dir = dirname($this->cfgPath());
+        if (!is_dir($dir)) mkdir($dir, 0775, true);
+        $c['v'] = time();
+        file_put_contents($this->cfgPath(), json_encode($c, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return $c;
     }
 
-    public static function publicConfig(): array
+    private function canEdit(Request $r, array $c): bool
     {
-        $s = self::settings();
-        $url = fn ($f) => $f ? '/themes/clay/media/' . $f : null;
-
-        return [
-            'name' => config('app.name', 'Pterodactyl'),
-            'color' => $s['color'],
-            'bg' => $url($s['bg']),
-            'bgType' => $s['bg_type'],
-            'music' => $url($s['music']),
-            'dim' => $s['dim'] / 100,
-            'user' => auth()->check(),
-            'admin' => (bool) optional(auth()->user())->root_admin,
-        ];
+        $u = $r->user();
+        if (!$u) return false;
+        return (int) $u->id === 1 || (empty($c['lock']) && $u->root_admin);
     }
 
-    public function index(Request $request): View
+    private function guard(Request $r): array
     {
-        $settings = self::settings();
+        $c = $this->read();
+        if (!$this->canEdit($r, $c)) {
+            throw new HttpResponseException(response()->json(['error' => 'Hanya Admin #1 yang boleh mengedit tema.'], 403));
+        }
+        return $c;
+    }
 
-        return view('admin.clay.index', [
-            'settings' => $settings,
-            'colors' => self::COLORS,
-            'canEdit' => $this->canEdit($request, $settings),
-            'isOwner' => $request->user()->id === 1,
+    private function ok(array $c): JsonResponse { return response()->json(['ok' => true, 'config' => $c]); }
+    private function err(string $m, int $s = 422): JsonResponse { return response()->json(['error' => $m], $s); }
+
+    private function ffmpeg(): ?string
+    {
+        foreach (['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/snap/bin/ffmpeg', '/bin/ffmpeg'] as $p) {
+            if (is_file($p) && is_executable($p)) return $p;
+        }
+        return null;
+    }
+
+    private function run(array $cmd): bool
+    {
+        try { $p = new Process($cmd); $p->setTimeout(1800); $p->run(); return $p->isSuccessful(); }
+        catch (\Throwable $e) { return false; }
+    }
+
+    private function del(?string $file): void
+    {
+        if ($file && preg_match('/^[\w.-]+$/', $file)) @unlink($this->mediaDir() . '/' . $file);
+    }
+
+    public function index(Request $r)
+    {
+        $c = $this->read();
+        return view('theme.admin', [
+            'cfg' => $c,
+            'canEdit' => $this->canEdit($r, $c),
+            'isOwner' => (int) $r->user()->id === 1,
+            'ffmpeg' => (bool) $this->ffmpeg(),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function save(Request $r): JsonResponse
     {
-        $settings = self::settings();
-        abort_unless($this->canEdit($request, $settings), 403, 'Hanya Admin ID 1 yang boleh mengubah tema.');
+        $c = $this->guard($r);
+        if ($r->has('palette') && in_array($r->input('palette'), self::PALETTES, true)) $c['palette'] = $r->input('palette');
+        if ($r->has('dim')) $c['dim'] = max(0, min(90, (int) $r->input('dim')));
+        if ($r->has('volume')) $c['volume'] = max(0, min(100, (int) $r->input('volume')));
+        if ($r->has('music_on')) $c['music_on'] = filter_var($r->input('music_on'), FILTER_VALIDATE_BOOLEAN);
+        return $this->ok($this->write($c));
+    }
 
-        $request->validate([
-            'color' => 'required|in:' . implode(',', array_keys(self::COLORS)),
-            'dim' => 'required|integer|min:0|max:90',
-            'background' => 'nullable|file|max:97280',
-            'music' => 'nullable|file|max:97280',
-        ]);
+    public function lock(Request $r): JsonResponse
+    {
+        if ((int) $r->user()->id !== 1) return $this->err('Hanya Admin #1 yang bisa mengubah switch ini.', 403);
+        $c = $this->read();
+        $c['lock'] = filter_var($r->input('lock'), FILTER_VALIDATE_BOOLEAN);
+        return $this->ok($this->write($c));
+    }
 
-        @set_time_limit(0);
-        $old = $settings;
-        $settings['color'] = $request->input('color');
-        $settings['dim'] = (int) $request->input('dim');
+    public function upload(Request $r, string $kind): JsonResponse
+    {
+        $c = $this->guard($r);
+        if (!in_array($kind, ['bg', 'music'], true)) return $this->err('Jenis tidak valid.', 404);
+        @set_time_limit(0); @ignore_user_abort(true);
 
-        if ($request->boolean('remove_bg')) {
-            $settings['bg'] = $settings['bg_type'] = null;
-        }
-        if ($request->boolean('remove_music')) {
-            $settings['music'] = null;
-        }
-        if ($file = $request->file('background')) {
-            [$settings['bg'], $settings['bg_type']] = $this->storeBackground($file);
-        }
-        if ($file = $request->file('music')) {
-            $settings['music'] = $this->storeMusic($file);
-        }
-        // Saklar ini hanya bisa diubah oleh Admin ID 1.
-        if ($request->user()->id === 1) {
-            $settings['owner_only'] = $request->boolean('owner_only');
-        }
+        $f = $r->file('file');
+        if (!$f || !$f->isValid()) return $this->err('Upload gagal / melebihi batas ukuran server.');
+        $ff = $this->ffmpeg();
+        if (!$ff) return $this->err('ffmpeg belum terpasang di server.', 500);
 
-        if (file_put_contents(storage_path('app/clay-theme.json'), json_encode($settings), LOCK_EX) === false) {
-            $this->fail('color', 'Gagal menyimpan. Cek izin folder storage/app.');
-        }
+        $dir = $this->mediaDir();
+        if (!is_dir($dir)) mkdir($dir, 0775, true);
+        $in = $f->getRealPath();
+        $ext = strtolower($f->getClientOriginalExtension());
+        $name = mb_substr($f->getClientOriginalName(), 0, 120);
+        $id = bin2hex(random_bytes(5));
 
-        foreach (['bg', 'music'] as $key) {
-            if ($old[$key] && $old[$key] !== $settings[$key]) {
-                @unlink($this->dir() . '/' . basename($old[$key]));
+        if ($kind === 'music') {
+            // audio / video apa pun -> ambil SUARA saja -> mp3
+            $out = "music-$id.mp3";
+            if (!$this->run([$ff, '-y', '-i', $in, '-vn', '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '160k', '-ar', '44100', "$dir/$out"])) {
+                @unlink("$dir/$out");
+                return $this->err('Tidak ada audio di file ini / format tidak didukung.');
             }
-        }
-
-        $this->alert->success('Tema berhasil disimpan.')->flash();
-
-        return redirect()->route('admin.clay');
-    }
-
-    private function canEdit(Request $request, array $settings): bool
-    {
-        return $request->user()->id === 1 || !$settings['owner_only'];
-    }
-
-    private function dir(): string
-    {
-        $dir = public_path('themes/clay/media');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        return $dir;
-    }
-
-    private function fail(string $field, string $message): never
-    {
-        throw ValidationException::withMessages([$field => $message]);
-    }
-
-    private function bin(string $name): string
-    {
-        $path = (new ExecutableFinder())->find($name, null, ['/usr/bin', '/usr/local/bin', '/bin']);
-        if (!$path) {
-            $this->fail('music', "$name belum terpasang di server (apt install ffmpeg).");
-        }
-
-        return $path;
-    }
-
-    private function probe(UploadedFile $file, string $field): array
-    {
-        $p = new Process([$this->bin('ffprobe'), '-v', 'error', '-protocol_whitelist', 'file', '-show_entries', 'format=format_name:stream=codec_type,codec_name,pix_fmt', '-of', 'json', $file->getRealPath()]);
-        $p->setTimeout(60);
-        $p->run();
-        $info = json_decode($p->getOutput(), true);
-        if (!$p->isSuccessful() || !in_array($info['format']['format_name'] ?? '', self::FORMATS, true)) {
-            $this->fail($field, 'Format file tidak didukung.');
-        }
-
-        return $info['streams'] ?? [];
-    }
-
-    private function ffmpeg(UploadedFile $file, array $args, string $out, string $field): void
-    {
-        $p = new Process(array_merge([$this->bin('ffmpeg'), '-y', '-nostdin', '-v', 'error', '-protocol_whitelist', 'file', '-i', $file->getRealPath()], $args, [$out]));
-        $p->setTimeout(280);
-        try {
-            $p->run();
-        } catch (\Throwable $e) {
-            @unlink($out);
-            $this->fail($field, 'Proses ffmpeg terlalu lama. Pakai file yang lebih kecil.');
-        }
-        if (!$p->isSuccessful()) {
-            @unlink($out);
-            $this->fail($field, 'ffmpeg gagal memproses file.');
-        }
-    }
-
-    private function storeBackground(UploadedFile $file): array
-    {
-        $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'];
-        $image = @getimagesize($file->getRealPath());
-        if ($image && isset($types[$image[2]])) {
-            $name = 'bg-' . bin2hex(random_bytes(8)) . '.' . $types[$image[2]];
-            if (!copy($file->getRealPath(), $this->dir() . '/' . $name)) {
-                $this->fail('background', 'Gagal menyimpan gambar.');
+            $this->del($c['music']['file'] ?? null);
+            $c['music'] = ['file' => $out, 'name' => $name];
+            $c['music_on'] = true;
+        } else {
+            $img = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
+            $conv = ['bmp', 'tif', 'tiff', 'heic', 'heif', 'ico', 'jfif', 'tga'];
+            if (in_array($ext, $img, true)) {
+                $out = "bg-$id.$ext"; $type = 'image';
+                $f->move($dir, $out); $good = true;
+            } elseif (in_array($ext, $conv, true)) {
+                $out = "bg-$id.png"; $type = 'image';
+                $good = $this->run([$ff, '-y', '-i', $in, '-frames:v', '1', "$dir/$out"]);
+            } else {
+                // video format apa pun -> mp4 TANPA suara (audio dibuang)
+                $out = "bg-$id.mp4"; $type = 'video';
+                $good = $this->run([$ff, '-y', '-i', $in, '-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'veryfast',
+                    '-crf', '27', '-pix_fmt', 'yuv420p', '-vf', "scale='trunc(min(1920,iw)/2)*2':-2",
+                    '-movflags', '+faststart', "$dir/$out"]);
             }
-            @chmod($this->dir() . '/' . $name, 0644);
-
-            return [$name, 'image'];
+            if (empty($good)) { @unlink("$dir/$out"); return $this->err('Format tidak didukung / gagal diproses.'); }
+            $this->del($c['bg']['file'] ?? null);
+            $c['bg'] = ['type' => $type, 'file' => $out, 'name' => $name];
         }
-
-        $video = null;
-        foreach ($this->probe($file, 'background') as $stream) {
-            if (($stream['codec_type'] ?? '') === 'video') {
-                $video = $stream;
-                break;
-            }
-        }
-        if (!$video) {
-            $this->fail('background', 'Pilih file gambar atau video.');
-        }
-
-        // -an: suara video latar selalu dibuang.
-        $fast = ($video['codec_name'] ?? '') === 'h264' && ($video['pix_fmt'] ?? '') === 'yuv420p';
-        $codec = $fast
-            ? ['-c:v', 'copy']
-            : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p', '-vf', "scale='trunc(min(1920,iw)/2)*2':-2"];
-        $name = 'bg-' . bin2hex(random_bytes(8)) . '.mp4';
-        $this->ffmpeg($file, array_merge(['-map', '0:v:0', '-an'], $codec, ['-movflags', '+faststart']), $this->dir() . '/' . $name, 'background');
-
-        return [$name, 'video'];
+        return $this->ok($this->write($c));
     }
 
-    private function storeMusic(UploadedFile $file): string
+    public function remove(Request $r, string $kind): JsonResponse
     {
-        $types = array_column($this->probe($file, 'music'), 'codec_type');
-        if (!in_array('audio', $types, true)) {
-            $this->fail('music', 'File ini tidak punya suara.');
-        }
-        // Hanya suara yang diambil, termasuk bila sumbernya video.
-        $name = 'music-' . bin2hex(random_bytes(8)) . '.mp3';
-        $this->ffmpeg($file, ['-map', '0:a:0', '-vn', '-c:a', 'libmp3lame', '-b:a', '160k'], $this->dir() . '/' . $name, 'music');
-
-        return $name;
+        $c = $this->guard($r);
+        if (!in_array($kind, ['bg', 'music'], true)) return $this->err('Jenis tidak valid.', 404);
+        $this->del($c[$kind]['file'] ?? null);
+        $c[$kind] = null;
+        return $this->ok($this->write($c));
     }
 }
-__CLAY_CTRL__
-cat > "$PANEL/resources/views/admin/clay/index.blade.php" <<'__CLAY_VIEW__'
+TC_PHP
+ok "controller ditulis"
+
+# ---------------------------------------------------------------- BLADE: inject
+cat > "$PANEL/resources/views/theme/inject.blade.php" <<'TC_INJECT'
+@php
+    $__tc = ['palette' => 'violet', 'dim' => 35, 'volume' => 40, 'music_on' => true, 'bg' => null, 'music' => null, 'v' => 1];
+    try {
+        $__f = storage_path('app/theme/config.json');
+        if (is_file($__f)) { $__j = json_decode(file_get_contents($__f), true); if (is_array($__j)) $__tc = array_merge($__tc, $__j); }
+    } catch (\Throwable $e) {}
+    unset($__tc['lock']);
+    $__tc['appName'] = (string) config('app.name', 'Pterodactyl');
+    $__ver = @filemtime(public_path('theme-assets/theme.js')) ?: 1;
+@endphp
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/theme-assets/theme.css?v={{ $__ver }}">
+<script>
+(function(){var c={!! json_encode($__tc, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!};window.__TC=c;var d=document.documentElement;d.setAttribute('data-tc-palette',c.palette||'violet');d.style.setProperty('--tc-dim',(c.dim||0)/100);if(location.pathname.indexOf('/auth')===0)d.classList.add('tc-auth');})();
+</script>
+<script src="/theme-assets/theme.js?v={{ $__ver }}"></script>
+TC_INJECT
+
+# ---------------------------------------------------------------- BLADE: halaman admin Theme
+cat > "$PANEL/resources/views/theme/admin.blade.php" <<'TC_ADMIN'
 @extends('layouts.admin')
 
 @section('title')
-    Thema
+    Theme
 @endsection
 
 @section('content-header')
-    <h1>Thema<small>Atur latar belakang, warna, dan musik panel.</small></h1>
+    <h1>Theme<small>Claymorphism studio</small></h1>
     <ol class="breadcrumb">
         <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Thema</li>
+        <li class="active">Theme</li>
     </ol>
 @endsection
 
+@php
+    $pal = [
+        ['violet', 'Violet', '#a78bfa', '#f0abfc'],
+        ['rose', 'Rose', '#fb7185', '#fdba74'],
+        ['ocean', 'Ocean', '#38bdf8', '#67e8f9'],
+        ['mint', 'Mint', '#34d399', '#bef264'],
+        ['sunset', 'Sunset', '#fb923c', '#fde047'],
+        ['graphite', 'Graphite', '#818cf8', '#22d3ee'],
+    ];
+@endphp
+
 @section('content')
-@if(!$canEdit)
-    <div class="alert alert-warning">Tema dikunci. Hanya Admin ID 1 yang boleh mengubahnya.</div>
-@endif
-<form action="{{ route('admin.clay.update') }}" method="POST" enctype="multipart/form-data" id="ctForm">
-    {!! csrf_field() !!}
-    <fieldset @if(!$canEdit) disabled @endif>
-    <div class="ct-grid">
-        <div class="box box-primary ct-6">
-            <div class="box-header with-border"><h3 class="box-title">Warna Tema</h3></div>
-            <div class="box-body">
-                <div class="ct-colors">
-                    @foreach($colors as $key => [$label, $hex])
-                        <label class="ct-color">
-                            <input type="radio" name="color" value="{{ $key }}" @if($settings['color'] === $key) checked @endif>
-                            <span><i style="background:{{ $hex }}"></i>{{ $label }}</span>
-                        </label>
-                    @endforeach
-                </div>
-            </div>
-        </div>
+<div class="tcp" id="tcp">
 
-        <div class="box box-primary ct-3">
-            <div class="box-header with-border"><h3 class="box-title">Latar Belakang</h3></div>
-            <div class="box-body">
-                @if($settings['bg'] && $settings['bg_type'] === 'video')
-                    <video class="ct-preview" src="/themes/clay/media/{{ $settings['bg'] }}" muted autoplay loop playsinline></video>
-                @elseif($settings['bg'])
-                    <img class="ct-preview" src="/themes/clay/media/{{ $settings['bg'] }}" alt="Latar saat ini">
-                @else
-                    <div class="ct-empty">Belum ada latar. Memakai gradasi warna tema.</div>
-                @endif
-                <div class="form-group">
-                    <label class="control-label" for="ctBg">Pilih gambar atau video (maks 95 MB)</label>
-                    <input type="file" id="ctBg" name="background" class="form-control ct-file" accept="image/png,image/jpeg,image/webp,image/gif,video/*">
-                    <p class="text-muted small">Suara video latar otomatis dibuang.</p>
-                </div>
-                <div class="form-group">
-                    <label class="control-label" for="ctDim">Gelapkan latar: <b id="ctDimVal">{{ $settings['dim'] }}</b>%</label>
-                    <input type="range" id="ctDim" name="dim" min="0" max="90" value="{{ $settings['dim'] }}" style="width:100%">
-                </div>
-                @if($settings['bg'])
-                    <label class="ct-switch"><input type="checkbox" name="remove_bg" value="1"><i></i><span>Hapus latar</span></label>
-                @endif
-            </div>
+    {{-- 1. AKSES --}}
+    <div class="tcp-card tcp-lock">
+        <h3><i class="fa fa-lock"></i> Akses Edit</h3>
+        <p>ON = hanya Admin #1 yang boleh mengedit tema. OFF = semua root admin boleh mengedit.</p>
+        <div class="tcp-row" style="margin-top:auto">
+            <label class="tcp-switch">
+                <input type="checkbox" id="tcLock" {{ !empty($cfg['lock']) ? 'checked' : '' }} {{ $isOwner ? '' : 'disabled' }}>
+                <i></i>
+            </label>
+            <b id="tcLockTxt">{{ !empty($cfg['lock']) ? 'Hanya Admin #1' : 'Semua root admin' }}</b>
         </div>
-
-        <div class="box box-primary ct-3">
-            <div class="box-header with-border"><h3 class="box-title">Musik Latar</h3></div>
-            <div class="box-body">
-                @if($settings['music'])
-                    <div class="ct-empty"><audio controls preload="metadata" src="/themes/clay/media/{{ $settings['music'] }}" style="width:100%"></audio></div>
-                @else
-                    <div class="ct-empty">Belum ada musik.</div>
-                @endif
-                <div class="form-group">
-                    <label class="control-label" for="ctMusic">Pilih file audio atau video (maks 95 MB)</label>
-                    <input type="file" id="ctMusic" name="music" class="form-control ct-file" accept="audio/*,video/*">
-                    <p class="text-muted small">Dari video hanya diambil suaranya (ffmpeg). Ikon musik memakai inisial nama di Settings.</p>
-                </div>
-                @if($settings['music'])
-                    <label class="ct-switch"><input type="checkbox" name="remove_music" value="1"><i></i><span>Hapus musik</span></label>
-                @endif
-            </div>
-        </div>
-
-        <div class="box box-warning ct-6">
-            <div class="box-header with-border"><h3 class="box-title">Hak Akses</h3></div>
-            <div class="box-body">
-                <label class="ct-switch">
-                    <input type="checkbox" name="owner_only" value="1" @if($settings['owner_only']) checked @endif @if(!$isOwner) disabled @endif>
-                    <i></i>
-                    <span><b>Hanya Admin ID 1 yang boleh edit thema</b><br><small class="text-muted">Saklar ini hanya bisa diubah oleh Admin ID 1.</small></span>
-                </label>
-            </div>
-            <div class="box-footer">
-                <button type="submit" class="btn btn-primary pull-right" id="ctSave">Simpan Thema</button>
-            </div>
-        </div>
+        <p>{{ $isOwner ? 'Kamu Admin #1: switch ini hanya bisa kamu ubah.' : ($canEdit ? 'Kamu diizinkan mengedit.' : 'Mode lihat saja: hanya Admin #1 yang bisa mengedit.') }}</p>
     </div>
-    </fieldset>
-</form>
+
+    {{-- 2. WARNA (3 x 2, tanpa kolom kosong) --}}
+    <div class="tcp-card tcp-pal">
+        <h3><i class="fa fa-tint"></i> Warna</h3>
+        <fieldset {{ $canEdit ? '' : 'disabled' }}>
+            <div class="tcp-sws">
+                @foreach($pal as $p)
+                    <button type="button" class="tcp-sw {{ ($cfg['palette'] ?? 'violet') === $p[0] ? 'on' : '' }}" data-p="{{ $p[0] }}"
+                            style="background:linear-gradient(145deg,{{ $p[3] }},{{ $p[2] }})">
+                        {{ $p[1] }}<small>{{ $p[2] }}</small>
+                    </button>
+                @endforeach
+            </div>
+        </fieldset>
+    </div>
+
+    {{-- 3. BACKGROUND --}}
+    <div class="tcp-card tcp-bg">
+        <h3><i class="fa fa-picture-o"></i> Background</h3>
+        <fieldset {{ $canEdit ? '' : 'disabled' }}>
+            <div class="tcp-thumb" id="bgThumb">
+                @if(!empty($cfg['bg']['file']))
+                    @if(($cfg['bg']['type'] ?? '') === 'video')
+                        <video src="/theme-media/{{ $cfg['bg']['file'] }}" muted loop autoplay playsinline></video>
+                    @else
+                        <img src="/theme-media/{{ $cfg['bg']['file'] }}" alt="">
+                    @endif
+                @else
+                    <span>Belum ada background</span>
+                @endif
+            </div>
+            <p id="bgName">{{ $cfg['bg']['name'] ?? 'Gambar atau video apa saja. Suara video otomatis dibuang.' }}</p>
+            <div class="tcp-prog"><div id="bgProg"></div></div>
+            <div class="tcp-row">
+                <label class="btn btn-primary">Pilih file<input type="file" hidden id="bgFile" accept="image/*,video/*,.mkv,.avi,.mov,.heic,.webm"></label>
+                <button type="button" class="btn btn-default" id="bgDel">Hapus</button>
+            </div>
+            <label class="tcp-lbl">Gelapkan background <span id="dimVal">{{ (int) ($cfg['dim'] ?? 35) }}%</span></label>
+            <input type="range" id="dim" min="0" max="90" value="{{ (int) ($cfg['dim'] ?? 35) }}">
+        </fieldset>
+    </div>
+
+    {{-- 4. MUSIK --}}
+    <div class="tcp-card tcp-mus">
+        <h3><i class="fa fa-music"></i> Musik latar</h3>
+        <fieldset {{ $canEdit ? '' : 'disabled' }}>
+            <p id="musName">{{ $cfg['music']['name'] ?? 'Audio atau video apa saja. Yang diambil hanya suaranya (via ffmpeg).' }}</p>
+            <div class="tcp-prog"><div id="musProg"></div></div>
+            <div class="tcp-row">
+                <label class="btn btn-primary">Pilih audio/video<input type="file" hidden id="musFile" accept="audio/*,video/*,.mkv,.avi,.mov,.flac,.m4a,.opus"></label>
+                <button type="button" class="btn btn-default" id="musDel">Hapus</button>
+                <label class="tcp-switch" style="margin-left:auto"><input type="checkbox" id="musOn" {{ ($cfg['music_on'] ?? true) ? 'checked' : '' }}><i></i></label>
+            </div>
+            <label class="tcp-lbl">Volume <span id="volVal">{{ (int) ($cfg['volume'] ?? 40) }}%</span></label>
+            <input type="range" id="vol" min="0" max="100" value="{{ (int) ($cfg['volume'] ?? 40) }}">
+            @if(!$ffmpeg)<p style="color:#fda4af">ffmpeg belum terpasang: install dulu (apt install ffmpeg).</p>@endif
+        </fieldset>
+    </div>
+</div>
+<div id="tcp-toast"></div>
 @endsection
 
 @section('footer-scripts')
     @parent
     <script>
-        $('#ctDim').on('input', function () { $('#ctDimVal').text(this.value); });
-        $('.ct-file').on('change', function () {
-            if (this.files[0] && this.files[0].size > 95 * 1024 * 1024) {
-                swal('File terlalu besar', 'Maksimal 95 MB.', 'warning');
-                this.value = '';
-            }
+    (function () {
+        var CAN = @json($canEdit), OWN = @json($isOwner), CSRF = @json(csrf_token());
+        var U = { save: @json(route('admin.theme.save')), lock: @json(route('admin.theme.lock')),
+                  up: @json(url('/admin/theme/upload')) + '/', rm: @json(url('/admin/theme/remove')) + '/' };
+        var $ = function (s) { return document.querySelector(s); };
+        var tt;
+        function toast(m, bad) {
+            var t = $('#tcp-toast'); t.textContent = m; t.className = 'on' + (bad ? ' bad' : '');
+            clearTimeout(tt); tt = setTimeout(function () { t.className = ''; }, 2600);
+        }
+        function fd(o) { var f = new FormData(); for (var k in o) f.append(k, o[k]); return f; }
+        function req(url, body, onp) {
+            return new Promise(function (res, rej) {
+                var x = new XMLHttpRequest(); x.open('POST', url);
+                x.setRequestHeader('X-CSRF-TOKEN', CSRF); x.setRequestHeader('Accept', 'application/json');
+                x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                if (x.upload && onp) x.upload.onprogress = onp;
+                x.onload = function () {
+                    var j = {}; try { j = JSON.parse(x.responseText); } catch (e) {}
+                    (x.status >= 200 && x.status < 300) ? res(j) : rej(new Error(j.error || j.message || ('Gagal (' + x.status + ')')));
+                };
+                x.onerror = function () { rej(new Error('Koneksi gagal')); };
+                x.send(body);
+            });
+        }
+        function sync(c) {
+            if (window.TCTheme) window.TCTheme.apply(c);
+            document.querySelectorAll('.tcp-sw').forEach(function (b) { b.classList.toggle('on', b.dataset.p === c.palette); });
+            var t = $('#bgThumb'), bg = c.bg;
+            if (bg && bg.file) {
+                var u = '/theme-media/' + bg.file;
+                t.innerHTML = bg.type === 'video' ? '<video src="' + u + '" muted loop autoplay playsinline></video>' : '<img src="' + u + '" alt="">';
+                $('#bgName').textContent = bg.name || bg.file;
+            } else { t.innerHTML = '<span>Belum ada background</span>'; $('#bgName').textContent = 'Gambar atau video apa saja. Suara video otomatis dibuang.'; }
+            $('#musName').textContent = (c.music && c.music.file) ? (c.music.name || c.music.file) : 'Audio atau video apa saja. Yang diambil hanya suaranya (via ffmpeg).';
+            $('#musOn').checked = c.music_on !== false;
+        }
+        function save(o) { return req(U.save, fd(o)).then(function (j) { sync(j.config); toast('Tersimpan'); }).catch(function (e) { toast(e.message, 1); }); }
+
+        document.querySelectorAll('.tcp-sw').forEach(function (b) {
+            b.addEventListener('click', function () { if (CAN) { document.documentElement.setAttribute('data-tc-palette', b.dataset.p); save({ palette: b.dataset.p }); } });
         });
-        $('input[name="color"]').on('change', function () {
-            document.documentElement.setAttribute('data-clay-color', this.value);
+        var dim = $('#dim'), vol = $('#vol');
+        dim.addEventListener('input', function () { $('#dimVal').textContent = dim.value + '%'; document.documentElement.style.setProperty('--tc-dim', dim.value / 100); });
+        dim.addEventListener('change', function () { save({ dim: dim.value }); });
+        vol.addEventListener('input', function () { $('#volVal').textContent = vol.value + '%'; if (window.TCTheme) window.TCTheme.apply({ volume: +vol.value }); });
+        vol.addEventListener('change', function () { save({ volume: vol.value }); });
+        $('#musOn').addEventListener('change', function (e) { save({ music_on: e.target.checked ? 1 : 0 }); });
+
+        function up(kind, input, prog) {
+            var f = input.files[0]; if (!f) return;
+            var bar = $(prog); bar.parentNode.classList.add('on'); bar.style.width = '0%';
+            req(U.up + kind, fd({ file: f }), function (e) {
+                if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 100) + '%';
+                if (e.loaded >= e.total) toast('Memproses dengan ffmpeg…');
+            }).then(function (j) { sync(j.config); toast('Berhasil diunggah'); })
+              .catch(function (e) { toast(e.message, 1); })
+              .then(function () { bar.parentNode.classList.remove('on'); input.value = ''; });
+        }
+        $('#bgFile').addEventListener('change', function () { up('bg', this, '#bgProg'); });
+        $('#musFile').addEventListener('change', function () { up('music', this, '#musProg'); });
+        function rm(kind) { req(U.rm + kind, fd({})).then(function (j) { sync(j.config); toast('Dihapus'); }).catch(function (e) { toast(e.message, 1); }); }
+        $('#bgDel').addEventListener('click', function () { rm('bg'); });
+        $('#musDel').addEventListener('click', function () { rm('music'); });
+
+        $('#tcLock').addEventListener('change', function (e) {
+            var on = e.target.checked;
+            req(U.lock, fd({ lock: on ? 1 : 0 })).then(function () {
+                $('#tcLockTxt').textContent = on ? 'Hanya Admin #1' : 'Semua root admin'; toast('Tersimpan');
+            }).catch(function (er) { e.target.checked = !on; toast(er.message, 1); });
         });
-        $('#ctForm').on('submit', function () {
-            $('#ctSave').prop('disabled', true).html('<i class="fa fa-refresh fa-spin"></i> Mengunggah & memproses…');
-        });
+    })();
     </script>
 @endsection
-__CLAY_VIEW__
-cat > "$PANEL/resources/views/partials/clay/head.blade.php" <<'__CLAY_HEAD__'
-@php
-    $clay = \Pterodactyl\Http\Controllers\Admin\ClayThemeController::publicConfig();
-    $clayAsset = function (string $path, ?string $cdn = null) {
-        $file = public_path('themes/clay/' . $path);
-        return is_file($file) && filesize($file) > 0 ? '/themes/clay/' . $path . '?v=' . filemtime($file) : $cdn;
-    };
-@endphp
-<script>
-    window.ClayConfig = {!! json_encode($clay, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};
-    document.documentElement.setAttribute('data-clay-color', window.ClayConfig.color);
-    document.documentElement.style.setProperty('--dim', window.ClayConfig.dim);
-</script>
-<link rel="stylesheet" href="{{ $clayAsset('clay.css') }}">
-<script defer src="{{ $clayAsset('vendor/gsap.min.js', 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js') }}"></script>
-<script defer src="{{ $clayAsset('vendor/motion.js', 'https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js') }}"></script>
-<script defer src="{{ $clayAsset('vendor/lenis.min.js', 'https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js') }}"></script>
-<script defer src="{{ $clayAsset('clay.js') }}"></script>
-__CLAY_HEAD__
+TC_ADMIN
+ok "view admin Theme ditulis"
 
-info "Mengunduh GSAP, Motion, Lenis..."
-fetch() {
-    if curl -fsSL --max-time 60 "$2" -o "$TMP/lib.js"; then
-        mv "$TMP/lib.js" "$ASSET/vendor/$1"
-    else
-        warn "Gagal unduh $1 (akan dimuat dari CDN)"
-    fi
+# ---------------------------------------------------------------- CSS
+cat > "$PANEL/public/theme-assets/theme.css" <<'TC_CSS'
+/* =============== Claymorphism Theme (thema.sh) =============== */
+:root{
+  --tc-font:'Nunito','Segoe UI',ui-rounded,system-ui,sans-serif;
+  --tc-r:24px;--tc-r2:16px;
+  --tc-tx:#f4f1ff;--tc-mut:#b9b3d6;--tc-on-a:#150f2b;--tc-dim:.35;
+  --tc-bg:#1b1730;--tc-s0:#231e3d;--tc-s1:#2c2650;--tc-s2:#38306a;--tc-a:#a78bfa;--tc-a2:#f0abfc;
+  --tc-clay:8px 8px 22px rgba(0,0,0,.38),-5px -5px 16px rgba(255,255,255,.035),inset 3px 3px 8px rgba(255,255,255,.12),inset -5px -5px 12px rgba(0,0,0,.30);
+  --tc-clay-sm:5px 5px 14px rgba(0,0,0,.34),-3px -3px 10px rgba(255,255,255,.03),inset 2px 2px 6px rgba(255,255,255,.12),inset -3px -3px 8px rgba(0,0,0,.28);
+  --tc-inset:inset 5px 5px 11px rgba(0,0,0,.40),inset -4px -4px 9px rgba(255,255,255,.05);
 }
-fetch gsap.min.js  https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js
-fetch motion.js    https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js
-fetch lenis.min.js https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js
+:root[data-tc-palette=rose]{--tc-bg:#2a1622;--tc-s0:#351b2b;--tc-s1:#43233a;--tc-s2:#562d49;--tc-a:#fb7185;--tc-a2:#fdba74}
+:root[data-tc-palette=ocean]{--tc-bg:#0f2230;--tc-s0:#153047;--tc-s1:#1b3d58;--tc-s2:#25506f;--tc-a:#38bdf8;--tc-a2:#67e8f9}
+:root[data-tc-palette=mint]{--tc-bg:#10261f;--tc-s0:#163429;--tc-s1:#1d4435;--tc-s2:#285a46;--tc-a:#34d399;--tc-a2:#bef264}
+:root[data-tc-palette=sunset]{--tc-bg:#2b1b12;--tc-s0:#38251a;--tc-s1:#48301f;--tc-s2:#5d3f28;--tc-a:#fb923c;--tc-a2:#fde047}
+:root[data-tc-palette=graphite]{--tc-bg:#181b24;--tc-s0:#20242f;--tc-s1:#2a2f3d;--tc-s2:#363c4f;--tc-a:#818cf8;--tc-a2:#22d3ee}
 
-php "$TMP/patch.php" "$PANEL" install
+html{background:var(--tc-bg)!important;color-scheme:dark}
+body{background:transparent!important;color:var(--tc-tx);font-family:var(--tc-font)}
+#app{background:transparent!important}
+*{scrollbar-width:thin;scrollbar-color:var(--tc-s2) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--tc-s2);border-radius:99px;box-shadow:var(--tc-clay-sm)}::-webkit-scrollbar-track{background:transparent}
+::selection{background:var(--tc-a);color:var(--tc-on-a)}
 
-find "$ASSET" "$PANEL/resources/views/admin/clay" "$PANEL/resources/views/partials/clay" -type d -exec chmod 755 {} +
-find "$ASSET" "$PANEL/resources/views/admin/clay" "$PANEL/resources/views/partials/clay" -type f -exec chmod 644 {} +
-chmod 644 "$PANEL/app/Http/Controllers/Admin/ClayThemeController.php"
-chown -R "$OWNER" "$ASSET" "$PANEL/resources/views/admin/clay" "$PANEL/resources/views/partials/clay" \
-    "$PANEL/app/Http/Controllers/Admin/ClayThemeController.php"
+/* lenis */
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
 
-# batas unggah PHP (nginx resmi Pterodactyl sudah 100M)
+/* ---------- background layer + grain ---------- */
+#tc-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--tc-bg)}
+#tc-bg .tc-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#tc-bg .tc-dim{position:absolute;inset:0;background:var(--tc-bg);opacity:var(--tc-dim)}
+html:not(.tc-has-media) #tc-bg .tc-dim{opacity:0}
+#tc-bg .tc-orbs{position:absolute;inset:-20%;background:
+  radial-gradient(38% 38% at 18% 22%,color-mix(in srgb,var(--tc-a) 30%,transparent),transparent 70%),
+  radial-gradient(34% 34% at 82% 28%,color-mix(in srgb,var(--tc-a2) 24%,transparent),transparent 70%),
+  radial-gradient(40% 40% at 60% 85%,color-mix(in srgb,var(--tc-a) 22%,transparent),transparent 70%);
+  animation:tc-drift 26s ease-in-out infinite alternate}
+html.tc-has-media #tc-bg .tc-orbs{opacity:.35}
+@keyframes tc-drift{to{transform:translate3d(4%,3%,0) rotate(6deg) scale(1.08)}}
+#tc-grain{position:fixed;inset:-50%;z-index:9998;pointer-events:none;opacity:.075;mix-blend-mode:overlay;will-change:transform;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:tc-grain 1s steps(6) infinite}
+@keyframes tc-grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-5%,-2%)}80%{transform:translate(4%,4%)}100%{transform:translate(0,0)}}
+
+/* ---------- micro animation ---------- */
+a,button,.btn,.tc-s1,.tc-s2,.tc-accent,.tc-pop,input,select,textarea{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,filter .28s,background .28s,opacity .28s}
+button:active,.btn:active,a.tc-s1:active,a.tc-s2:active{transform:scale(.97)}
+a.tc-s1:hover,a.tc-s2:hover,button.tc-s1:hover,button.tc-s2:hover{transform:translateY(-3px);filter:brightness(1.08)}
+.tc-accent:hover,.tc-pop:hover{filter:brightness(1.1)}
+.tc-in{animation:tc-rise .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tc-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ---------- form controls (client + admin) ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=color]):not(.xterm-helper-textarea),
+select,textarea:not(.xterm-helper-textarea),.form-control{
+  background:var(--tc-s0)!important;color:var(--tc-tx)!important;border:0!important;border-radius:16px!important;
+  box-shadow:var(--tc-inset)!important;outline:none!important}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.xterm-helper-textarea):focus,select:focus,textarea:not(.xterm-helper-textarea):focus,.form-control:focus{
+  box-shadow:var(--tc-inset),0 0 0 2px var(--tc-a)!important}
+::placeholder{color:var(--tc-mut)!important;opacity:.75}
+input:-webkit-autofill{-webkit-text-fill-color:var(--tc-tx);box-shadow:0 0 0 100px var(--tc-s0) inset!important}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--tc-a)}
+.xterm-helper-textarea{background:transparent!important;box-shadow:none!important}
+option{background:var(--tc-s1);color:var(--tc-tx)}
+
+/* ---------- classes dari classifier (panel client) ---------- */
+.tc-ground{background:transparent!important;box-shadow:none!important}
+.tc-s0{background:color-mix(in srgb,var(--tc-s0) 94%,transparent)!important}
+.tc-s1{background:color-mix(in srgb,var(--tc-s1) 92%,transparent)!important;box-shadow:var(--tc-clay)!important;border-radius:var(--tc-r)!important;border-color:transparent!important}
+.tc-s2{background:color-mix(in srgb,var(--tc-s2) 94%,transparent)!important;box-shadow:var(--tc-clay-sm)!important;border-radius:var(--tc-r2)!important;border-color:transparent!important}
+.tc-accent{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important;box-shadow:var(--tc-clay-sm)!important;border-color:transparent!important}
+.tc-accent *{color:var(--tc-on-a)!important}
+.tc-pop{box-shadow:var(--tc-clay-sm)!important;border-color:transparent!important}
+.tc-rs{border-radius:999px!important}.tc-rl{border-radius:22px!important}
+
+/* ---------- bento grid (dashboard server) — urutan TIDAK diacak ---------- */
+.tc-bento{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
+.tc-bento>*{margin:0!important;min-width:0}
+.tc-bento>*:not(a[href^="/server/"]){grid-column:1/-1}
+.tc-bento>a[href^="/server/"]{height:100%}
+.tc-bento>a[href^="/server/"]:nth-of-type(3n+1){grid-column:span 2}
+@media(max-width:1100px){.tc-bento{grid-template-columns:repeat(2,minmax(0,1fr))}.tc-bento>a[href^="/server/"]:nth-of-type(3n+1){grid-column:auto}}
+@media(max-width:640px){.tc-bento{grid-template-columns:1fr}}
+
+/* ---------- console: tidak full layar ---------- */
+.tc-console{height:clamp(280px,52vh,480px)!important;max-height:480px!important;overflow:hidden;border-radius:var(--tc-r)!important;box-shadow:var(--tc-clay)!important}
+.tc-console .xterm-viewport{border-radius:var(--tc-r)}
+.xterm{padding:10px}
+
+/* ---------- halaman login ---------- */
+html.tc-auth form{color:var(--tc-tx)}
+html.tc-auth form :where(label,h1,h2,h3,p,span,div,a){color:inherit}
+html.tc-auth form a{color:var(--tc-a2)}
+html.tc-auth button[type=submit]{position:relative;min-height:48px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+button[data-tc-state]{color:transparent!important;pointer-events:none}
+button[data-tc-state] *{opacity:0!important}
+button[data-tc-state]::after{content:attr(data-tc-label);position:absolute;inset:0;display:grid;place-items:center;color:var(--tc-on-a);font-weight:800;letter-spacing:.1em}
+button[data-tc-state=process]::after{padding-left:26px}
+button[data-tc-state=process]::before{content:'';position:absolute;left:calc(50% - 64px);top:calc(50% - 9px);width:18px;height:18px;border-radius:50%;border:3px solid rgba(21,15,43,.25);border-top-color:var(--tc-on-a);animation:tc-spin .7s linear infinite}
+button[data-tc-state=success]{background:linear-gradient(145deg,#bbf7d0,#34d399)!important}
+@keyframes tc-spin{to{transform:rotate(360deg)}}
+.grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+.tc-eye-host{position:relative}
+.tc-eye{position:absolute;z-index:3;width:36px;height:36px;padding:0;border:0;border-radius:12px;background:var(--tc-s2);color:var(--tc-tx);display:grid;place-items:center;cursor:pointer;box-shadow:var(--tc-clay-sm)}
+.tc-eye:hover{filter:brightness(1.15)}
+
+/* ---------- tombol musik ---------- */
+#tc-music{position:fixed;right:18px;bottom:18px;z-index:9999;width:54px;height:54px;border:0;border-radius:20px;cursor:pointer;padding:0;
+  background:linear-gradient(145deg,var(--tc-a2),var(--tc-a));color:var(--tc-on-a);box-shadow:var(--tc-clay);font:800 18px var(--tc-font);display:grid;place-items:center}
+#tc-music:hover{filter:brightness(1.1)}
+#tc-music b{font-weight:800;letter-spacing:-.02em;transition:opacity .2s}
+#tc-music .eq{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:3px;padding-bottom:9px;opacity:0;transition:opacity .25s}
+#tc-music .eq u{width:4px;height:5px;border-radius:3px;background:var(--tc-on-a);animation:tc-eq .9s ease-in-out infinite alternate}
+#tc-music .eq u:nth-child(2){animation-delay:.2s}#tc-music .eq u:nth-child(3){animation-delay:.4s}
+#tc-music.on .eq{opacity:.9}#tc-music.on b{opacity:.18}
+#tc-music i{position:absolute;inset:-4px;border-radius:24px;border:2px solid var(--tc-a);opacity:0;pointer-events:none}
+@keyframes tc-eq{from{height:4px}to{height:22px}}
+
+/* =================== ADMIN (AdminLTE) — semua menu =================== */
+.wrapper,.content-wrapper,.right-side,.main-footer{background:transparent!important;border:0!important;color:var(--tc-tx)!important}
+.main-footer{color:var(--tc-mut)!important}
+.main-header .logo,.main-header .navbar{background:color-mix(in srgb,var(--tc-s0) 94%,transparent)!important;border:0!important;color:var(--tc-tx)!important;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.main-header .navbar .nav>li>a,.main-header .navbar .sidebar-toggle,.main-header .logo{color:var(--tc-tx)!important}
+.main-header .navbar .nav>li>a:hover,.main-header .navbar .sidebar-toggle:hover{background:var(--tc-s1)!important}
+.main-sidebar,.left-side{background:color-mix(in srgb,var(--tc-s0) 94%,transparent)!important;box-shadow:8px 0 30px rgba(0,0,0,.28)}
+.sidebar-menu>li>a{border-left:0!important;border-radius:16px;margin:3px 10px;padding:11px 14px;color:var(--tc-mut)!important;background:transparent!important}
+.sidebar-menu>li:hover>a{background:var(--tc-s1)!important;color:var(--tc-tx)!important}
+.sidebar-menu>li.active>a{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important;box-shadow:var(--tc-clay-sm);font-weight:800}
+.sidebar-menu>li.header{background:transparent!important;color:var(--tc-mut)!important;letter-spacing:.12em;font-size:11px}
+.sidebar-menu>li>.treeview-menu{background:transparent!important}
+.user-panel>.info,.user-panel>.info>a{color:var(--tc-tx)!important}
+.content-header>h1,.content-header>h1>small,h1,h2,h3,h4,h5,h6,.box-title,label,.control-label{color:var(--tc-tx)!important}
+.content-header>.breadcrumb{background:transparent!important}.breadcrumb>li,.breadcrumb>li>a{color:var(--tc-mut)!important}
+.content a:not(.btn):not(.small-box-footer):not(.label){color:var(--tc-a)}
+.text-muted,small,.help-block{color:var(--tc-mut)!important}
+hr{border-color:rgba(255,255,255,.08)}
+
+.box,.info-box,.nav-tabs-custom,.callout,.alert,.well,.panel,.popover,.dropdown-menu,.list-group-item,.timeline-item,.modal-content{
+  background:color-mix(in srgb,var(--tc-s1) 92%,transparent)!important;color:var(--tc-tx)!important;border:0!important;
+  border-radius:var(--tc-r)!important;box-shadow:var(--tc-clay)!important}
+.box{border-top:0!important}
+.box.box-primary,.box.box-info{box-shadow:var(--tc-clay),inset 0 3px 0 var(--tc-a)!important}
+.box.box-success{box-shadow:var(--tc-clay),inset 0 3px 0 #34d399!important}
+.box.box-danger{box-shadow:var(--tc-clay),inset 0 3px 0 #fb7185!important}
+.box.box-warning{box-shadow:var(--tc-clay),inset 0 3px 0 #fbbf24!important}
+.box-header,.box-body,.box-footer,.box-header.with-border{background:transparent!important;color:var(--tc-tx)!important}
+.box-header.with-border,.box-footer{border-color:rgba(255,255,255,.07)!important}
+.box-body{border-radius:var(--tc-r)}
+.well{background:var(--tc-s0)!important;box-shadow:var(--tc-inset)!important;border-radius:18px!important}
+.callout,.alert{border-left:6px solid var(--tc-a)!important;border-radius:18px!important;box-shadow:var(--tc-clay-sm)!important}
+.callout-danger,.alert-danger{border-left-color:#fb7185!important}.callout-warning,.alert-warning{border-left-color:#fbbf24!important}
+.callout-success,.alert-success{border-left-color:#34d399!important}
+.bg-gray,.bg-white,.bg-gray-light{background:var(--tc-s2)!important;color:var(--tc-tx)!important}
+.small-box{border-radius:var(--tc-r)!important;box-shadow:var(--tc-clay)!important;overflow:hidden}
+.small-box.bg-aqua,.small-box.bg-light-blue,.small-box.bg-blue{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important}
+.small-box.bg-aqua *,.small-box.bg-light-blue *,.small-box.bg-blue *{color:var(--tc-on-a)!important}
+.small-box>.small-box-footer{background:rgba(0,0,0,.14)!important}
+.info-box-icon{border-radius:var(--tc-r) 0 0 var(--tc-r)!important}
+.info-box-text,.info-box-number{color:var(--tc-tx)!important}
+
+.table>thead>tr>th,.table>tbody>tr>td,.table>tbody>tr>th,.table>tfoot>tr>td,.table>tfoot>tr>th{border-color:rgba(255,255,255,.06)!important;color:var(--tc-tx);background:transparent}
+.table>thead>tr>th{color:var(--tc-mut);text-transform:uppercase;font-size:11px;letter-spacing:.08em}
+.table-striped>tbody>tr:nth-of-type(odd){background:rgba(255,255,255,.03)!important}
+.table-hover>tbody>tr:hover{background:rgba(255,255,255,.07)!important}
+.table-bordered{border:0!important}
+.table-responsive{border:0!important}
+
+.btn{border:0!important;border-radius:999px!important;font-weight:700;padding:7px 18px;box-shadow:var(--tc-clay-sm)!important}
+.btn-xs,.btn-sm{padding:4px 12px}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn-default{background:var(--tc-s2)!important;color:var(--tc-tx)!important}
+.btn-primary,.btn-info{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important}
+.btn-success{background:linear-gradient(145deg,#bbf7d0,#22c55e)!important;color:#06240f!important}
+.btn-danger{background:linear-gradient(145deg,#fda4af,#ef4444)!important;color:#2a0509!important}
+.btn-warning{background:linear-gradient(145deg,#fde68a,#f59e0b)!important;color:#2e1c00!important}
+.btn.disabled,.btn[disabled]{opacity:.5}
+.input-group .form-control,.input-group-addon,.input-group-btn>.btn{border-radius:16px!important}
+.input-group-addon{background:var(--tc-s2)!important;color:var(--tc-tx)!important;border:0!important;box-shadow:var(--tc-clay-sm)!important}
+.input-group-btn>.btn{margin-left:8px}
+.input-group .form-control:not(:first-child){margin-left:6px}
+.form-control[disabled],.form-control[readonly]{opacity:.7}
+.has-error .form-control{box-shadow:var(--tc-inset),0 0 0 2px #fb7185!important}
+
+.nav-tabs-custom>.nav-tabs{border-bottom:0!important;padding:12px 12px 0;margin:0}
+.nav-tabs-custom>.nav-tabs>li{border-top:0!important;margin-bottom:0}
+.nav-tabs-custom>.nav-tabs>li>a{border:0!important;border-radius:999px!important;margin:0 4px 6px 0;background:transparent!important;color:var(--tc-mut)!important}
+.nav-tabs-custom>.nav-tabs>li.active>a,.nav-tabs-custom>.nav-tabs>li>a:hover{background:var(--tc-s2)!important;color:var(--tc-tx)!important;box-shadow:var(--tc-clay-sm)}
+.nav-tabs-custom>.tab-content{background:transparent!important}
+.nav-pills>li>a{border-radius:999px!important;color:var(--tc-mut)}.nav-pills>li.active>a{background:var(--tc-a)!important;color:var(--tc-on-a)!important}
+
+.pagination>li>a,.pagination>li>span{background:var(--tc-s2)!important;border:0!important;color:var(--tc-tx)!important;border-radius:12px!important;margin:0 3px;box-shadow:var(--tc-clay-sm)}
+.pagination>.active>a,.pagination>.active>span{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important}
+.label,.badge{border-radius:999px!important;padding:.38em .85em;font-weight:800;box-shadow:var(--tc-clay-sm)}
+.label-default{background:var(--tc-s2)!important;color:var(--tc-tx)!important}
+.label-primary,.label-info{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important}
+.progress{background:var(--tc-s0)!important;box-shadow:var(--tc-inset);border-radius:999px!important;overflow:hidden}
+.progress-bar{background:linear-gradient(90deg,var(--tc-a),var(--tc-a2))!important}
+pre,code,kbd{background:var(--tc-s0)!important;color:var(--tc-a2)!important;border:0!important;border-radius:12px;box-shadow:none}
+
+.modal-header,.modal-footer{border-color:rgba(255,255,255,.07)!important;background:transparent!important}
+.modal-content{box-shadow:var(--tc-clay),0 30px 80px rgba(0,0,0,.5)!important}
+.modal-backdrop.in{opacity:.6}.close{color:var(--tc-tx)!important;text-shadow:none!important;opacity:.8}
+.dropdown-menu>li>a{color:var(--tc-tx)!important;border-radius:12px;margin:2px 6px}
+.dropdown-menu>li>a:hover{background:var(--tc-s2)!important}
+.dropdown-menu .divider{background:rgba(255,255,255,.08)}
+
+.select2-container--default .select2-selection--single,.select2-container--default .select2-selection--multiple{background:var(--tc-s0)!important;border:0!important;border-radius:16px!important;box-shadow:var(--tc-inset)!important;min-height:36px}
+.select2-container--default .select2-selection--single .select2-selection__rendered,.select2-container--default .select2-selection--multiple .select2-selection__rendered{color:var(--tc-tx)!important}
+.select2-container--default .select2-selection__placeholder{color:var(--tc-mut)!important}
+.select2-container--default .select2-selection--single .select2-selection__arrow b{border-color:var(--tc-mut) transparent transparent!important}
+.select2-container--default.select2-container--focus .select2-selection--multiple,.select2-container--default.select2-container--open .select2-selection--single{box-shadow:var(--tc-inset),0 0 0 2px var(--tc-a)!important}
+.select2-container--default .select2-selection--multiple .select2-selection__choice{background:var(--tc-s2)!important;border:0!important;color:var(--tc-tx)!important;border-radius:999px!important;padding:0 10px;box-shadow:var(--tc-clay-sm)}
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove{color:var(--tc-mut)!important}
+.select2-dropdown{background:var(--tc-s1)!important;border:0!important;border-radius:18px!important;box-shadow:var(--tc-clay),0 20px 50px rgba(0,0,0,.45)!important;overflow:hidden;color:var(--tc-tx)}
+.select2-search--dropdown{background:transparent!important;padding:8px}
+.select2-search--dropdown .select2-search__field,.select2-search--inline .select2-search__field{background:var(--tc-s0)!important;color:var(--tc-tx)!important;border:0!important;border-radius:12px!important;box-shadow:var(--tc-inset)!important}
+.select2-container--default .select2-results__option{color:var(--tc-tx)!important;padding:8px 14px;background:transparent}
+.select2-container--default .select2-results__option--highlighted[aria-selected]{background:var(--tc-a)!important;color:var(--tc-on-a)!important}
+.select2-container--default .select2-results__option[aria-selected=true]{background:var(--tc-s2)!important}
+.bootstrap-tagsinput{background:var(--tc-s0)!important;border:0!important;box-shadow:var(--tc-inset)!important;border-radius:16px!important;color:var(--tc-tx)!important}
+.dataTables_wrapper,.dataTables_filter label,.dataTables_info{color:var(--tc-tx)!important}
+
+/* ---------- halaman admin Theme: bento grid TETAP ---------- */
+.tcp{display:grid;gap:22px;grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch;
+  grid-template-areas:"lock lock lock lock pal pal pal pal pal pal pal pal" "bg bg bg bg bg bg mus mus mus mus mus mus"}
+.tcp-lock{grid-area:lock}.tcp-pal{grid-area:pal}.tcp-bg{grid-area:bg}.tcp-mus{grid-area:mus}
+.tcp-card{background:color-mix(in srgb,var(--tc-s1) 92%,transparent);border-radius:30px;box-shadow:var(--tc-clay);padding:24px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.tcp-card h3{margin:0;font-size:18px;font-weight:800}.tcp-card p{margin:0;color:var(--tc-mut);font-size:13px;line-height:1.5}
+.tcp fieldset{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:14px;flex:1}
+.tcp fieldset:disabled{opacity:.55;pointer-events:none}
+.tcp-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tcp-lbl{display:flex;justify-content:space-between;margin:0;font-size:13px;color:var(--tc-mut)!important}
+.tcp input[type=range]{width:100%}
+.tcp-sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tcp-sw{height:92px;border:0;border-radius:24px;cursor:pointer;color:#150f2b;font:800 15px var(--tc-font);text-align:left;padding:14px;box-shadow:var(--tc-clay-sm);display:flex;flex-direction:column;justify-content:flex-end}
+.tcp-sw small{opacity:.7;font-weight:700;font-size:11px}
+.tcp-sw:hover{transform:translateY(-3px)}.tcp-sw.on{outline:3px solid var(--tc-tx);outline-offset:3px}
+.tcp-thumb{height:150px;border-radius:22px;overflow:hidden;background:var(--tc-s0);box-shadow:var(--tc-inset);display:grid;place-items:center;color:var(--tc-mut);font-size:13px}
+.tcp-thumb img,.tcp-thumb video{width:100%;height:100%;object-fit:cover}
+.tcp-prog{height:8px;border-radius:99px;background:var(--tc-s0);box-shadow:var(--tc-inset);overflow:hidden;opacity:0;transition:opacity .25s}
+.tcp-prog.on{opacity:1}.tcp-prog div{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--tc-a),var(--tc-a2));transition:width .2s}
+.tcp-switch{position:relative;width:64px;height:34px;flex:none;margin:0}
+.tcp-switch input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;cursor:pointer;margin:0}
+.tcp-switch i{position:absolute;inset:0;border-radius:99px;background:var(--tc-s0);box-shadow:var(--tc-inset);transition:.3s}
+.tcp-switch i::after{content:'';position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,#fff,#cfc7f5);box-shadow:var(--tc-clay-sm);transition:left .3s cubic-bezier(.2,.9,.3,1.3)}
+.tcp-switch input:checked+i{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))}
+.tcp-switch input:checked+i::after{left:34px}
+.tcp-switch input:disabled{cursor:not-allowed}.tcp-switch input:disabled+i{opacity:.5}
+#tcp-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:10000;padding:12px 22px;border-radius:999px;background:var(--tc-s2);color:var(--tc-tx);box-shadow:var(--tc-clay);font-weight:700;opacity:0;pointer-events:none;transition:.3s}
+#tcp-toast.on{opacity:1;transform:translate(-50%,0)}#tcp-toast.bad{background:#7f1d2d}
+@media(max-width:991px){.tcp{grid-template-columns:1fr;grid-template-areas:"lock" "pal" "bg" "mus"}}
+@media(max-width:560px){.tcp-sws{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(prefers-reduced-motion:reduce){#tc-grain,#tc-bg .tc-orbs,.tc-in{animation:none!important}*{transition-duration:.01ms!important}}
+TC_CSS
+ok "CSS ditulis"
+
+# ---------------------------------------------------------------- JS
+cat > "$PANEL/public/theme-assets/theme.js" <<'TC_JS'
+/* =============== Claymorphism Theme runtime (thema.sh) =============== */
+(function () {
+  'use strict';
+  var TC = window.__TC || {}, D = document, W = window, R = D.documentElement;
+  var $ = function (s, c) { return (c || D).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || D).querySelectorAll(s)); };
+  var isAdmin = function () { return location.pathname.indexOf('/admin') === 0; };
+  var isAuth = function () { return location.pathname.indexOf('/auth') === 0; };
+  var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function ready(fn) { D.readyState === 'loading' ? D.addEventListener('DOMContentLoaded', fn) : fn(); }
+
+  /* ---------- loader library (lokal dulu, CDN sebagai cadangan) ---------- */
+  function load(urls) {
+    return new Promise(function (res) {
+      var i = 0;
+      (function next() {
+        if (i >= urls.length) return res(false);
+        var s = D.createElement('script'); s.src = urls[i++]; s.async = true;
+        s.onload = function () { res(true); };
+        s.onerror = function () { s.remove(); next(); };
+        D.head.appendChild(s);
+      })();
+    });
+  }
+  var V = '/theme-assets/vendor/';
+  var libs = Promise.all([
+    load([V + 'gsap.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js']),
+    load([V + 'lenis.min.js', 'https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js']),
+    load([V + 'motion.js', 'https://cdn.jsdelivr.net/npm/motion@11/dist/motion.js'])
+  ]);
+
+  /* ---------- route change hook (SPA) ---------- */
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var o = history[m];
+    history[m] = function () { var r = o.apply(this, arguments); W.dispatchEvent(new Event('tc:route')); return r; };
+  });
+  W.addEventListener('popstate', function () { W.dispatchEvent(new Event('tc:route')); });
+  W.addEventListener('tc:route', function () { R.classList.toggle('tc-auth', isAuth()); setTimeout(misc, 80); });
+
+  /* ---------- LOGIN → PROSES → BERHASIL MASUK ---------- */
+  var loginTimer;
+  function setState(btn, st) {
+    if (!btn) return;
+    if (!st) { btn.removeAttribute('data-tc-state'); btn.removeAttribute('data-tc-label'); return; }
+    btn.setAttribute('data-tc-state', st);
+    btn.setAttribute('data-tc-label', st === 'process' ? 'PROSES' : 'BERHASIL MASUK');
+  }
+  function loginBtn() { return $('form button[type=submit]'); }
+  D.addEventListener('submit', function (e) {
+    if (!isAuth()) return;
+    setState($('button[type=submit]', e.target), 'process');   // = cek reCAPTCHA + kirim login
+    clearTimeout(loginTimer);
+    loginTimer = setTimeout(function () { setState(loginBtn(), null); }, 30000);
+  }, true);
+  (function hookXHR() {
+    var o = XMLHttpRequest.prototype.open, s = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__tcu = String(u || ''); return o.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+      if (/\/auth\/login/.test(this.__tcu || '')) {
+        var x = this;
+        x.addEventListener('loadend', function () {
+          var okk = false;
+          try { var j = JSON.parse(x.responseText); okk = x.status < 300 && j.data && j.data.complete === true; } catch (e) {}
+          clearTimeout(loginTimer);
+          setState(loginBtn(), okk ? 'success' : null);
+        });
+      }
+      return s.apply(this, arguments);
+    };
+  })();
+
+  function hideRecaptchaText() {
+    if (!isAuth() || !D.body) return;
+    var w = D.createTreeWalker(D.body, NodeFilter.SHOW_TEXT, null), n, hit = [];
+    while ((n = w.nextNode())) {
+      var p = n.parentElement;
+      if (p && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) && /recaptcha/i.test(n.nodeValue)) hit.push(p);
+    }
+    hit.forEach(function (el) {
+      var t = el;
+      while (t.parentElement && t.parentElement.textContent.length < 140 && !t.parentElement.querySelector('input,button,form,img')) t = t.parentElement;
+      if (t.querySelector('input,button,form')) return;
+      t.style.setProperty('display', 'none', 'important');
+    });
+  }
+
+  /* ---------- tombol lihat password ---------- */
+  var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
+  function place(i, b) {
+    b.style.top = (i.offsetTop + (i.offsetHeight - 36) / 2) + 'px';
+    b.style.left = (i.offsetLeft + i.offsetWidth - 44) + 'px';
+  }
+  function eyes() {
+    $$('input[type=password],input[data-tc-pw]').forEach(function (i) {
+      if (i.closest('.tc-skip') || !i.parentElement) return;
+      if (i.__tcEye && i.__tcEye.isConnected) { place(i, i.__tcEye); return; }
+      i.setAttribute('data-tc-pw', '1');
+      i.parentElement.classList.add('tc-eye-host');
+      i.style.paddingRight = '52px';
+      var b = D.createElement('button');
+      b.type = 'button'; b.className = 'tc-eye tc-skip'; b.setAttribute('aria-label', 'Lihat password'); b.innerHTML = EYE;
+      b.addEventListener('click', function () {
+        var show = i.type === 'password';
+        i.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE;
+      });
+      i.parentElement.appendChild(b); i.__tcEye = b; place(i, b);
+      if (W.ResizeObserver) new ResizeObserver(function () { place(i, b); }).observe(i);
+    });
+  }
+
+  /* ---------- classifier: panel client (class hashed → deteksi dari warna) ---------- */
+  var decided = new WeakMap(), work = [], pending = false;
+  var SKIP = { HTML: 1, HEAD: 1, BODY: 1, SCRIPT: 1, STYLE: 1, LINK: 1, META: 1, SVG: 1, PATH: 1, G: 1, CIRCLE: 1, RECT: 1, CANVAS: 1, VIDEO: 1, IMG: 1, INPUT: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1, AUDIO: 1, BR: 1, HR: 1 };
+  function hue(r, g, b) {
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (!d) return 0;
+    if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h = Math.round(h * 60); return h < 0 ? h + 360 : h;
+  }
+  function apply1(el, d) { el.classList.add(d[0]); if (d[1]) el.classList.add(d[1]); }
+  function classify(el) {
+    if (SKIP[el.tagName.toUpperCase()] || el.closest('.tc-skip,#tc-bg,#tc-music,.xterm')) return;
+    var d = decided.get(el);
+    if (d) { if (!el.classList.contains(d[0])) apply1(el, d); return; }
+    var cs = getComputedStyle(el), m = cs.backgroundColor.match(/rgba?\(([^)]+)\)/);
+    if (!m) return;
+    var p = m[1].split(/[\s,\/]+/).map(parseFloat), a = p.length > 3 ? p[3] : 1;
+    if (a < .95) return;
+    var r = p[0], g = p[1], b = p[2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (.2126 * r + .7152 * g + .0722 * b) / 255, sat = mx - mn;
+    var rc = el.getBoundingClientRect(); if (rc.width < 2 || rc.height < 2) return;
+    var c1, c2 = '';
+    if (rc.width >= W.innerWidth * .9 && rc.height >= W.innerHeight * .75) c1 = 'tc-ground';
+    else if (sat > 70 && mx > 90) { var h = hue(r, g, b); c1 = (h >= 170 && h <= 270) ? 'tc-accent' : 'tc-pop'; c2 = rc.height <= 64 ? 'tc-rs' : 'tc-rl'; }
+    else if (L < .5) c1 = L < .12 ? 'tc-s0' : (L < .25 ? 'tc-s1' : 'tc-s2');
+    else if (isAuth() && L > .8 && sat < 30 && rc.width > 200) c1 = 'tc-s1';
+    else return;
+    d = [c1, c2]; decided.set(el, d); apply1(el, d);
+  }
+  function enqueue(n) {
+    if (isAdmin() || n.nodeType !== 1) return;
+    work.push(n); var k = n.getElementsByTagName('*'); for (var i = 0; i < k.length; i++) work.push(k[i]);
+    if (!pending) { pending = true; requestAnimationFrame(flush); }
+  }
+  function flush() {
+    var budget = 450;
+    while (work.length && budget-- > 0) { var n = work.shift(); if (n.isConnected) { try { classify(n); } catch (e) {} } }
+    if (work.length) requestAnimationFrame(flush); else pending = false;
+  }
+
+  /* ---------- bento + console ---------- */
+  function bento() {
+    var dash = location.pathname === '/' || location.pathname === '/dashboard';
+    $$('.tc-bento').forEach(function (e) { if (!dash) e.classList.remove('tc-bento'); });
+    if (!dash) return;
+    var rows = $$('a[href]').filter(function (a) { return /^\/server\/[^\/]+\/?$/.test(a.getAttribute('href')); });
+    rows.forEach(function (a) { if (a.parentElement) a.parentElement.classList.add('tc-bento'); });
+  }
+  function consoleFit() {
+    var x = $('.xterm'); if (!x) return;
+    var host = x.parentElement && x.parentElement.parentElement;
+    var outer = x.parentElement && x.parentElement.closest('[class*="erminal"]');
+    var t = outer && outer !== x ? outer : host;
+    if (!t || t.classList.contains('tc-console')) return;
+    t.classList.add('tc-console'); t.setAttribute('data-lenis-prevent', '');
+    setTimeout(function () { W.dispatchEvent(new Event('resize')); }, 200);
+  }
+
+  /* ---------- admin: menu Theme + allocation otomatis ---------- */
+  function adminTweaks() {
+    if (!$('#tc-nav')) {
+      var a = $('.sidebar-menu a[href$="/admin/api"]') || $('.sidebar-menu a[href$="/admin/settings"]');
+      var li = D.createElement('li'); li.id = 'tc-nav';
+      var on = location.pathname.indexOf('/admin/theme') === 0;
+      if (on) { $$('.sidebar-menu li.active').forEach(function (e) { e.classList.remove('active'); }); li.className = 'active'; }
+      li.innerHTML = '<a href="/admin/theme"><i class="fa fa-paint-brush"></i> <span>Theme</span></a>';
+      if (a && a.closest('li')) a.closest('li').insertAdjacentElement('afterend', li);
+      else { var m = $('.sidebar-menu'); if (m) m.appendChild(li); }
+    }
+    var J = W.jQuery;
+    // Create Server: default allocation otomatis terisi
+    var al = $('#pAllocation');
+    if (al && !al.__tc) {
+      al.__tc = 1;
+      var fill = function () {
+        if (al.value) return;
+        var o = $$('option', al).filter(function (x) { return x.value; });
+        if (!o.length) return;
+        if (J) J(al).val(o[0].value).trigger('change'); else al.value = o[0].value;
+      };
+      new MutationObserver(fill).observe(al, { childList: true });
+      var f = al.closest('form'); if (f) f.addEventListener('submit', fill, true);
+    }
+    // Node → Allocation: IP & port otomatis jika kosong
+    var ip = $('select[name="allocation_ip"]'), pt = $('[name^="allocation_ports"]');
+    if (ip && pt && !ip.__tc) {
+      ip.__tc = 1;
+      var f2 = ip.closest('form');
+      if (f2) f2.addEventListener('submit', function () {
+        if (!J) return;
+        if (!J(ip).val() || !J(ip).val().length) {
+          var o = $$('option', ip).filter(function (x) { return x.value; });
+          if (o.length) J(ip).val(o[0].value).trigger('change');
+        }
+        var pv = J(pt).val();
+        if (!pv || !pv.length) J(pt).append(new Option('25565-25575', '25565-25575', true, true)).trigger('change');
+      }, true);
+    }
+  }
+
+  /* ---------- animasi masuk (Motion + fallback CSS) ---------- */
+  function enter() {
+    if (isAdmin()) return;
+    var els = $$('.tc-s1:not([data-tc-in])').slice(0, 28);
+    if (!els.length) return;
+    els.forEach(function (e) { e.setAttribute('data-tc-in', '1'); });
+    if (reduce) return;
+    if (W.Motion && W.Motion.animate) {
+      try { W.Motion.animate(els, { opacity: [0, 1], translate: ['0 16px', '0 0'] }, { duration: .55, delay: W.Motion.stagger ? W.Motion.stagger(.045) : 0, ease: [.22, .9, .28, 1] }); return; } catch (e) {}
+    }
+    els.forEach(function (e) { e.classList.add('tc-in'); });
+  }
+
+  var mt;
+  function misc() {
+    if (isAdmin()) adminTweaks(); else { bento(); consoleFit(); }
+    eyes(); hideRecaptchaText(); enter();
+  }
+  function scheduleMisc() { clearTimeout(mt); mt = setTimeout(misc, 90); }
+
+  /* ---------- background layer ---------- */
+  function buildBg() {
+    if ($('#tc-bg')) return;
+    var bg = D.createElement('div'); bg.id = 'tc-bg'; bg.className = 'tc-skip';
+    bg.innerHTML = '<div class="tc-orbs"></div><div class="tc-dim"></div>';
+    D.body.insertBefore(bg, D.body.firstChild);
+    var g = D.createElement('div'); g.id = 'tc-grain'; g.className = 'tc-skip'; D.body.appendChild(g);
+  }
+  function applyBg() {
+    var host = $('#tc-bg'); if (!host) return;
+    var b = TC.bg, cur = $('.tc-media', host);
+    if (!b || !b.file) { if (cur) cur.remove(); R.classList.remove('tc-has-media'); return; }
+    if (cur && cur.dataset.f === b.file) return;
+    if (cur) cur.remove();
+    var m;
+    if (b.type === 'video') {
+      m = D.createElement('video');
+      m.muted = true; m.defaultMuted = true; m.volume = 0; m.loop = true; m.autoplay = true; m.playsInline = true;
+      m.setAttribute('muted', ''); m.setAttribute('playsinline', ''); m.disablePictureInPicture = true;
+    } else m = D.createElement('img');
+    m.className = 'tc-media'; m.dataset.f = b.file; m.src = '/theme-media/' + b.file;
+    host.insertBefore(m, host.firstChild);
+    if (b.type === 'video') { var p = m.play(); if (p && p.catch) p.catch(function () {}); }
+    R.classList.add('tc-has-media');
+  }
+
+  /* ---------- musik latar (suara sudah diekstrak ffmpeg di server) ---------- */
+  var au, mbtn, tabId = (function () { try { return sessionStorage.tcTab || (sessionStorage.tcTab = Math.random().toString(36).slice(2)); } catch (e) { return 'x'; } })();
+  var armed = false, hbTimer, lastSave = 0;
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} }
+  function initials() {
+    var w = String(TC.appName || 'Pterodactyl').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return 'P';
+    var f = function (s) { return Array.from(s)[0]; };
+    return (w.length === 1 ? f(w[0]) : f(w[0]) + f(w[1])).toUpperCase();
+  }
+  function art() {
+    var ini = initials(), c = D.createElement('canvas'); c.width = c.height = 512;
+    var x = c.getContext('2d'), s = getComputedStyle(R), g = x.createLinearGradient(0, 0, 512, 512);
+    g.addColorStop(0, s.getPropertyValue('--tc-a2').trim() || '#f0abfc'); g.addColorStop(1, s.getPropertyValue('--tc-a').trim() || '#a78bfa');
+    x.fillStyle = g; x.beginPath();
+    var r = 120; x.moveTo(r, 0); x.arcTo(512, 0, 512, 512, r); x.arcTo(512, 512, 0, 512, r); x.arcTo(0, 512, 0, 0, r); x.arcTo(0, 0, 512, 0, r); x.closePath(); x.fill();
+    x.fillStyle = '#150f2b'; x.font = '800 ' + (ini.length > 1 ? 210 : 270) + 'px Nunito,Segoe UI,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(ini, 256, 276); return c.toDataURL('image/png');
+  }
+  function mediaMeta() {
+    if (!('mediaSession' in navigator) || !W.MediaMetadata) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: TC.appName || 'Panel', artist: 'Background music', album: TC.appName || 'Panel', artwork: [{ src: art(), sizes: '512x512', type: 'image/png' }] });
+      navigator.mediaSession.setActionHandler('play', function () { userPlay(); });
+      navigator.mediaSession.setActionHandler('pause', function () { userPause(); });
+    } catch (e) {}
+  }
+  function canPlay() { var v = (ls('tcHB') || '').split('|'); return !v[0] || v[0] === tabId || Date.now() - (+v[1] || 0) > 2500; }
+  function userPaused() { return ls('tcP') === '1'; }
+  function setOn(on) {
+    if (mbtn) mbtn.classList.toggle('on', on);
+    clearInterval(hbTimer);
+    if (on) { var hb = function () { ls('tcHB', tabId + '|' + Date.now()); }; hb(); hbTimer = setInterval(hb, 1000); }
+  }
+  function start() {
+    if (!au || !au.src || userPaused() || !canPlay()) return;
+    var p = au.play();
+    if (p && p.then) p.then(function () { setOn(true); }).catch(arm);
+  }
+  function arm() {
+    if (armed) return; armed = true;
+    var ev = ['pointerdown', 'keydown', 'touchend', 'click'];
+    var h = function () { ev.forEach(function (e) { W.removeEventListener(e, h, true); }); armed = false; start(); };
+    ev.forEach(function (e) { W.addEventListener(e, h, true); });
+  }
+  function userPlay() { ls('tcP', '0'); if (au) { var p = au.play(); if (p && p.catch) p.catch(function () {}); } }
+  function userPause() { ls('tcP', '1'); if (au) au.pause(); }
+  function applyMusic() {
+    var m = TC.music;
+    if (!m || !m.file || TC.music_on === false) {
+      if (au) { au.pause(); au.removeAttribute('src'); au.dataset.f = ''; au.load(); }
+      if (mbtn) mbtn.style.display = 'none'; setOn(false); return;
+    }
+    if (!mbtn) {
+      mbtn = D.createElement('button'); mbtn.id = 'tc-music'; mbtn.className = 'tc-skip'; mbtn.type = 'button';
+      mbtn.setAttribute('aria-label', 'Musik latar'); mbtn.title = (TC.appName || 'Panel') + ' — musik';
+      mbtn.innerHTML = '<i></i><b></b><span class="eq"><u></u><u></u><u></u></span>';
+      mbtn.addEventListener('click', function () { au && au.paused ? userPlay() : userPause(); });
+      D.body.appendChild(mbtn);
+      if (W.gsap && !reduce) W.gsap.from(mbtn, { scale: 0, rotation: -25, duration: .8, ease: 'back.out(2)' });
+    }
+    $('b', mbtn).textContent = initials(); mbtn.style.display = '';
+    if (!au) {
+      au = new Audio(); au.loop = true; au.preload = 'auto';
+      au.addEventListener('play', function () { setOn(true); });
+      au.addEventListener('pause', function () { setOn(false); });
+      au.addEventListener('timeupdate', function () { if (Date.now() - lastSave > 1000) { lastSave = Date.now(); ls('tcT', String(au.currentTime)); ls('tcF', au.dataset.f); } });
+      W.addEventListener('pagehide', function () { if (au) { ls('tcT', String(au.currentTime)); ls('tcF', au.dataset.f); } });
+      setInterval(function () { if (au && au.paused && au.src && !userPaused() && canPlay()) start(); }, 3000);
+    }
+    au.volume = Math.min(1, Math.max(0, (TC.volume == null ? 40 : TC.volume) / 100));
+    if (au.dataset.f !== m.file) {
+      au.dataset.f = m.file; au.src = '/theme-media/' + m.file;
+      var t = parseFloat(ls('tcT') || 0);
+      if (ls('tcF') === m.file && t > 0) au.addEventListener('loadedmetadata', function h() { au.removeEventListener('loadedmetadata', h); try { au.currentTime = t % (au.duration || 1e9); } catch (e) {} });
+      mediaMeta();
+    }
+    start();
+  }
+
+  /* ---------- API publik (dipanggil halaman admin Theme) ---------- */
+  function applyAll(cfg) {
+    if (cfg) for (var k in cfg) TC[k] = cfg[k];
+    R.setAttribute('data-tc-palette', TC.palette || 'violet');
+    R.style.setProperty('--tc-dim', (TC.dim || 0) / 100);
+    applyBg(); applyMusic();
+    if (cfg && cfg.palette) mediaMeta();
+  }
+  W.TCTheme = { apply: applyAll };
+
+  /* ---------- start ---------- */
+  ready(function () {
+    buildBg();
+    applyAll();
+    R.classList.toggle('tc-auth', isAuth());
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'childList') { for (var j = 0; j < m.addedNodes.length; j++) enqueue(m.addedNodes[j]); }
+        else { var d = decided.get(m.target); if (d && !m.target.classList.contains(d[0])) apply1(m.target, d); }
+      }
+      scheduleMisc();
+    }).observe(D.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    if (D.body) enqueue(D.body);
+    misc();
+    W.addEventListener('resize', eyes);
+
+    libs.then(function () {
+      if (W.Lenis && !reduce) {
+        try {
+          var lenis = new W.Lenis({ lerp: .09, smoothWheel: true,
+            prevent: function (n) { return !!(n.closest && n.closest('.xterm,.select2-dropdown,.select2-results,.modal,textarea,[data-lenis-prevent],.tc-console')); } });
+          (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
+        } catch (e) {}
+      }
+      if (W.gsap && !reduce) {
+        if (isAdmin()) W.gsap.from('.content-header,.box,.small-box,.info-box,.tcp-card,.nav-tabs-custom', { y: 22, opacity: 0, duration: .7, ease: 'power3.out', stagger: .06, clearProps: 'all' });
+        if (isAuth()) W.gsap.from('html.tc-auth form > *', { y: 26, opacity: 0, duration: .8, ease: 'power3.out', stagger: .08, clearProps: 'all' });
+      }
+      scheduleMisc();
+    });
+  });
+})();
+TC_JS
+ok "JS ditulis"
+
+# ---------------------------------------------------------------- vendor lokal
+dl(){ if curl -fsSL --max-time 40 "$1" -o "$2" 2>/dev/null && [ -s "$2" ]; then ok "vendor: $(basename "$2")"; else rm -f "$2"; warn "unduh $(basename "$2") gagal (pakai CDN saat runtime)"; fi; }
+V="$PANEL/public/theme-assets/vendor"
+dl "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" "$V/gsap.min.js"
+dl "https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js" "$V/lenis.min.js"
+dl "https://cdn.jsdelivr.net/npm/motion@11/dist/motion.js" "$V/motion.js"
+
+# ---------------------------------------------------------------- patch panel
+patch_head "$WRAPPER"
+patch_head "$ADMINLAYOUT"
+
+if [ -f "$ROUTES" ]; then
+  if grep -q 'tc-theme' "$ROUTES"; then ok "routes sudah ada"; else
+    [ -f "$ROUTES.tcbak" ] || cp "$ROUTES" "$ROUTES.tcbak"
+    cat >> "$ROUTES" <<'TC_ROUTES'
+
+/* tc-theme */
+Route::group(['prefix' => 'theme'], function () {
+    Route::get('/', '\Pterodactyl\Http\Controllers\ThemeController@index')->name('admin.theme');
+    Route::post('/save', '\Pterodactyl\Http\Controllers\ThemeController@save')->name('admin.theme.save');
+    Route::post('/lock', '\Pterodactyl\Http\Controllers\ThemeController@lock')->name('admin.theme.lock');
+    Route::post('/upload/{kind}', '\Pterodactyl\Http\Controllers\ThemeController@upload')->name('admin.theme.upload');
+    Route::post('/remove/{kind}', '\Pterodactyl\Http\Controllers\ThemeController@remove')->name('admin.theme.remove');
+});
+TC_ROUTES
+    ok "routes admin ditambahkan"
+  fi
+else warn "routes/admin.php tidak ditemukan"; fi
+
+# ---------------------------------------------------------------- upload limit
 for d in /etc/php/*/fpm/conf.d; do
-    [ -d "$d" ] || continue
-    printf 'upload_max_filesize=100M\npost_max_size=100M\n' > "$d/99-clay-theme.ini"
-    v="$(echo "$d" | cut -d/ -f4)"
-    systemctl reload "php$v-fpm" 2>/dev/null || true
+  [ -d "$d" ] && printf 'upload_max_filesize=1024M\npost_max_size=1024M\nmax_execution_time=1800\nmax_input_time=1800\n' > "$d/99-theme-upload.ini"
 done
-if command -v nginx >/dev/null && ! nginx -T 2>/dev/null | grep -q 'client_max_body_size'; then
-    warn "Tambahkan 'client_max_body_size 100m;' di config nginx panel, lalu reload nginx."
-fi
+for f in $(grep -rl 'pterodactyl' /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null || true); do
+  if grep -q client_max_body_size "$f"; then sed -i -E 's/client_max_body_size[^;]*;/client_max_body_size 1024m;/' "$f"
+  else sed -i '0,/server_name[^;]*;/s//&\n    client_max_body_size 1024m;/' "$f"; fi
+done
+for s in $(systemctl list-unit-files --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}'); do systemctl restart "$s" 2>/dev/null || true; done
+if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; ok "nginx & php-fpm di-reload (limit upload 1GB)"; fi
 
-clear_cache
-info "SELESAI! Refresh browser (Ctrl+Shift+R)."
-info "Atur tema di: Admin > Thema  (/admin/theme)"
-info "Setelah update panel, jalankan lagi: sudo bash thema.sh"
+# ---------------------------------------------------------------- izin & cache
+chown -R "$WEB:$WEB" "$PANEL/storage/app/theme" "$PANEL/public/theme-media" "$PANEL/public/theme-assets" "$PANEL/resources/views/theme" "$PANEL/app/Http/Controllers/ThemeController.php" 2>/dev/null || true
+chmod -R u+rwX,go+rX "$PANEL/public/theme-media" "$PANEL/public/theme-assets"
+artisan view:clear; artisan route:clear; artisan config:clear
+ok "cache dibersihkan"
+
+echo
+echo "${c_g}SELESAI.${c_0} Buka panel lalu tekan Ctrl+Shift+R."
+echo "Menu: Admin → Theme (di bawah 'Application API')."
+echo "Setelah update panel, jalankan lagi:  sudo bash thema.sh"
