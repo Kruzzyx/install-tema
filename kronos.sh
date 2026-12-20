@@ -239,80 +239,122 @@ cat > resources/views/admin/kronos.blade.php <<'KRONOS_VIEW'
     </ol>
 @endsection
 @section('content')
-@if(session('kz_ok'))<div class="alert alert-success">{{ session('kz_ok') }}</div>@endif
-@if(session('kz_err'))<div class="alert alert-danger">{{ session('kz_err') }}</div>@endif
-@if(!$canEdit)<div class="alert alert-warning">Mode kunci aktif: hanya admin ID 1 yang boleh mengubah tema.</div>@endif
+@php $cur = $pal[$s['color']] ?? $pal['cyan']; @endphp
+<div class="kz">
+@if(session('kz_ok'))<div class="kz-toast ok">{{ session('kz_ok') }}</div>@endif
+@if(session('kz_err'))<div class="kz-toast err">{{ session('kz_err') }}</div>@endif
+@if(!$canEdit)<div class="kz-toast warn">Mode kunci aktif: hanya admin ID 1 yang boleh mengubah tema.</div>@endif
 <form method="POST" action="{{ route('admin.kronos.update') }}" enctype="multipart/form-data">
 {!! csrf_field() !!}
-<fieldset @if(!$canEdit) disabled @endif style="border:0;padding:0;margin:0;min-width:0">
-<div class="kz-bento">
+<fieldset class="kz-fs" @if(!$canEdit) disabled @endif>
+<div class="kz-grid">
 
-  <div class="kz-card kz-span6">
-    <h3 class="kz-t">Warna Tema</h3>
-    <div class="kz-swatches">
+  <section class="kz-card kz-hero kz-s12">
+    <div class="kz-hero-tx">
+      <span class="kz-tag">KRONOS THEME</span>
+      <h2>Atur tampilan panel kamu</h2>
+      <p>Pilih warna, background, dan musik latar. Pratinjau di samping berubah langsung saat kamu memilih warna.</p>
+    </div>
+    <div class="kz-pv" style="--a:{{ $cur[0] }};--b:{{ $cur[1] }};@if($s['bg_type']==='image' && $s['bg_file']) background-image:url('/themes/kronos/uploads/{{ $s['bg_file'] }}');@endif">
+      <div class="kz-pv-in">
+        <div class="kz-pv-side"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="kz-pv-main">
+          <div class="kz-pv-top"></div>
+          <div class="kz-pv-stats"><i></i><i></i><i></i></div>
+          <div class="kz-pv-bento"><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kz-card kz-s12">
+    <div class="kz-head">
+      <span class="kz-hico"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a4 4 0 0 0 4-4C21 6 17 2 12 2z"/></svg></span>
+      <div><h3>Warna tema</h3><p>6 pilihan warna aksen</p></div>
+    </div>
+    <div class="kz-sws">
       @foreach($pal as $key => $p)
       <label class="kz-sw">
-        <input type="radio" name="color" value="{{ $key }}" @if($s['color']===$key) checked @endif>
-        <span style="--a:{{ $p[0] }};--b:{{ $p[1] }}"><i></i><b>{{ $p[2] }}</b></span>
+        <input type="radio" name="color" value="{{ $key }}" data-a="{{ $p[0] }}" data-b="{{ $p[1] }}" @if($s['color']===$key) checked @endif>
+        <span style="--a:{{ $p[0] }};--b:{{ $p[1] }}"><i></i><b>{{ $p[2] }}</b><em></em></span>
       </label>
       @endforeach
     </div>
-  </div>
+  </section>
 
-  <div class="kz-card kz-span3">
-    <h3 class="kz-t">Background</h3>
-    <p class="kz-d">Gambar atau video apa saja. Suara video otomatis dibuang.</p>
-    <label class="kz-file">
+  <section class="kz-card kz-s6">
+    <div class="kz-head">
+      <span class="kz-hico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
+      <div><h3>Background</h3><p>Gambar atau video apa saja. Suara video otomatis dibuang.</p></div>
+    </div>
+    <div class="kz-media">
+      @if($s['bg_file'] && $s['bg_type']==='image')<img src="/themes/kronos/uploads/{{ $s['bg_file'] }}" alt="">
+      @elseif($s['bg_file'] && $s['bg_type']==='video')<video src="/themes/kronos/uploads/{{ $s['bg_file'] }}" muted loop autoplay playsinline></video>
+      @else<span>Belum ada background</span>@endif
+    </div>
+    <label class="kz-drop">
       <input type="file" name="background" accept="image/*,video/*">
-      <span class="kz-ico">&#8682;</span><span class="kz-fname">Pilih file gambar / video</span>
+      <span class="kz-drop-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+      <span class="kz-drop-tx"><b>Pilih file</b><span class="kz-fname" data-def="JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, MKV">JPG, PNG, WEBP, GIF, MP4, WEBM, MOV, MKV</span></span>
     </label>
-    <div class="kz-now">
+    <div class="kz-chip">
       @if($s['bg_file'])
-        Aktif ({{ $s['bg_type'] }}): <code>{{ $s['bg_file'] }}</code>
-        <label class="kz-chk"><input type="checkbox" name="remove_bg" value="1"> hapus</label>
-      @else Belum ada background. @endif
+        <i class="kz-dot"></i><span>Aktif ({{ $s['bg_type'] }})</span><code>{{ $s['bg_file'] }}</code>
+        <label class="kz-rm"><input type="checkbox" name="remove_bg" value="1"> Hapus</label>
+      @else
+        <i class="kz-dot off"></i><span>Belum ada file</span>
+      @endif
     </div>
-  </div>
+  </section>
 
-  <div class="kz-card kz-span3">
-    <h3 class="kz-t">Musik Latar</h3>
-    <p class="kz-d">Audio atau video, yang diambil hanya suaranya.</p>
-    <label class="kz-file">
+  <section class="kz-card kz-s6">
+    <div class="kz-head">
+      <span class="kz-hico"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+      <div><h3>Musik latar</h3><p>Audio atau video, yang diambil hanya suaranya.</p></div>
+    </div>
+    <label class="kz-drop">
       <input type="file" name="music" accept="audio/*,video/*">
-      <span class="kz-ico">&#9835;</span><span class="kz-fname">Pilih file audio / video</span>
+      <span class="kz-drop-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+      <span class="kz-drop-tx"><b>Pilih file</b><span class="kz-fname" data-def="MP3, WAV, OGG, M4A, FLAC, atau video">MP3, WAV, OGG, M4A, FLAC, atau video</span></span>
     </label>
-    <div class="kz-now">
+    <div class="kz-chip">
       @if($s['music_file'])
-        Aktif: <code>{{ $s['music_file'] }}</code>
-        <label class="kz-chk"><input type="checkbox" name="remove_music" value="1"> hapus</label>
-      @else Belum ada musik. @endif
+        <i class="kz-dot"></i><span>Aktif</span><code>{{ $s['music_file'] }}</code>
+        <label class="kz-rm"><input type="checkbox" name="remove_music" value="1"> Hapus</label>
+      @else
+        <i class="kz-dot off"></i><span>Belum ada file</span>
+      @endif
     </div>
-    <div class="kz-row">
-      <span>Volume</span>
-      <input type="range" name="music_volume" min="0" max="1" step="0.05" value="{{ $s['music_volume'] }}">
-    </div>
-    <div class="kz-row">
-      <span>Putar musik</span>
+    <div class="kz-line">
+      <div><b>Putar musik</b><small>Autoplay setelah interaksi pertama</small></div>
       <label class="kz-sw2"><input type="hidden" name="music_on" value="0"><input type="checkbox" name="music_on" value="1" @if($s['music_on']) checked @endif><i></i></label>
     </div>
-  </div>
+    <div class="kz-line">
+      <div><b>Volume</b><small>0 sampai 100 persen</small></div>
+      <div class="kz-vol"><input type="range" name="music_volume" min="0" max="1" step="0.05" value="{{ $s['music_volume'] }}"><output>{{ (int)round($s['music_volume']*100) }}%</output></div>
+    </div>
+  </section>
 
-  <div class="kz-card kz-span4">
-    <h3 class="kz-t">Kunci Edit Tema</h3>
-    <p class="kz-d">Jika aktif, hanya admin ID 1 yang boleh mengubah pengaturan ini.</p>
-    <div class="kz-row">
-      <span>Hanya admin 1</span>
+  <section class="kz-card kz-s12">
+    <div class="kz-head">
+      <span class="kz-hico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+      <div><h3>Akses edit</h3><p>Siapa yang boleh mengubah tema</p></div>
+    </div>
+    <div class="kz-line">
+      <div><b>Hanya admin ID 1</b><small>Jika aktif, admin lain tidak bisa menyimpan perubahan tema</small></div>
       <label class="kz-sw2"><input type="hidden" name="only_admin1" value="0"><input type="checkbox" name="only_admin1" value="1" @if($s['only_admin1']) checked @endif><i></i></label>
     </div>
-  </div>
+  </section>
 
-  <div class="kz-card kz-span2 kz-savecard">
-    <button type="submit" class="kz-save">Simpan Tema</button>
+  <div class="kz-bar kz-s12">
+    <span>Perubahan baru berlaku setelah disimpan.</span>
+    <button type="submit" class="kz-save">Simpan tema</button>
   </div>
 
 </div>
 </fieldset>
 </form>
+</div>
 @endsection
 KRONOS_VIEW
 
@@ -495,40 +537,86 @@ hr{border-color:var(--k-line)}
 #k-gate .k-s{font:800 12px 'Inter',sans-serif;letter-spacing:.3em;color:var(--k-a)}
 #k-gate .k-m{margin-top:8px;color:var(--k-muted);font-size:14px}
 
-/* ===== ADMIN: halaman Tema Kronos (bento, posisi tetap) ===== */
-.kz-bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;grid-auto-flow:row}
-.kz-span6{grid-column:span 6}.kz-span4{grid-column:span 4}.kz-span3{grid-column:span 3}.kz-span2{grid-column:span 2}
-.kz-card{background:var(--k-panel);border:1px solid var(--k-line);border-radius:20px;padding:20px;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:12px;transition:border-color .3s,transform .3s}
-.kz-card:hover{border-color:color-mix(in srgb,var(--k-a) 45%,transparent)}
-.kz-t{margin:0;font-size:16px;font-weight:800;color:var(--k-text)}
-.kz-d{margin:0;color:var(--k-muted);font-size:13px}
-.kz-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.kz-sw{margin:0;cursor:pointer;display:block}
-.kz-sw input{position:absolute;opacity:0;pointer-events:none}
-.kz-sw span{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 8px;border-radius:16px;border:2px solid var(--k-line);background:rgba(255,255,255,.03);transition:all .25s}
-.kz-sw i{width:100%;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b))}
-.kz-sw b{font-size:12px;color:var(--k-text);text-align:center}
-.kz-sw:hover span{transform:translateY(-3px)}
-.kz-sw input:checked+span{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 25%,transparent),0 12px 30px -14px var(--a)}
-.kz-file{margin:0;display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;border:2px dashed var(--k-line);background:rgba(255,255,255,.03);cursor:pointer;transition:all .25s}
-.kz-file:hover{border-color:var(--k-a);background:color-mix(in srgb,var(--k-a) 8%,transparent)}
-.kz-file input{display:none}
-.kz-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-size:20px;font-weight:800;flex:none}
-.kz-fname{color:var(--k-text);font-size:13px;word-break:break-all}
-.kz-now{font-size:12px;color:var(--k-muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.kz-chk{margin:0;display:inline-flex;gap:6px;align-items:center;color:#fb7185;cursor:pointer}
-.kz-row{display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--k-text);font-weight:600;font-size:13px}
-.kz-row input[type=range]{flex:1;accent-color:var(--k-a);max-width:60%}
-.kz-sw2{margin:0;position:relative;width:52px;height:28px;flex:none;cursor:pointer}
-.kz-sw2 input[type=checkbox]{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;z-index:2}
+/* ===== ADMIN: halaman Tema Kronos ===== */
+.kz,.kz *{box-sizing:border-box}
+.kz label{margin:0;font-weight:inherit;max-width:none;display:block}
+.kz h2,.kz h3,.kz p{margin:0}
+.kz-fs{border:0;padding:0;margin:0;min-width:0}
+.kz-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;grid-auto-flow:row}
+.kz-s12{grid-column:span 12}.kz-s6{grid-column:span 6}
+.kz-card{position:relative;background:var(--k-panel);border:1px solid var(--k-line);border-radius:22px;padding:22px;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:16px;overflow:hidden;min-width:0}
+.kz-card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,var(--k-a),transparent);opacity:.5}
+.kz-head{display:flex;align-items:center;gap:12px}
+.kz-hico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--k-a) 16%,transparent);color:var(--k-a);flex:none}
+.kz-hico svg,.kz-drop-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kz-head h3{font-size:15px;font-weight:800;color:var(--k-text)}
+.kz-head p{font-size:12px;color:var(--k-muted);margin-top:2px}
+/* hero */
+.kz-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+.kz-tag{display:inline-block;padding:5px 12px;border-radius:999px;border:1px solid var(--k-line);background:rgba(255,255,255,.04);color:var(--k-a);font-size:11px;font-weight:800;letter-spacing:.2em}
+.kz-hero h2{font-size:28px;font-weight:900;line-height:1.15;color:var(--k-text);margin-top:14px}
+.kz-hero p{color:var(--k-muted);margin-top:10px;max-width:46ch;line-height:1.6;font-size:14px}
+.kz-pv{--a:#22d3ee;--b:#3b82f6;position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;border:1px solid var(--k-line);overflow:hidden;background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--a) 38%,transparent),transparent 60%),radial-gradient(100% 80% at 0 100%,color-mix(in srgb,var(--b) 38%,transparent),transparent 60%),#050c1b;background-size:cover;background-position:center}
+.kz-pv-in{position:absolute;inset:0;display:grid;grid-template-columns:22% minmax(0,1fr);gap:8px;padding:10px;background:rgba(4,10,22,.55)}
+.kz-pv-side{display:flex;flex-direction:column;gap:6px}
+.kz-pv-side i{display:block;height:14%;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.kz-pv-side i.on{border-color:var(--a);background:color-mix(in srgb,var(--a) 20%,transparent);box-shadow:0 0 12px -2px var(--a)}
+.kz-pv-main{display:grid;grid-template-rows:12% 28% minmax(0,1fr);gap:8px;min-height:0}
+.kz-pv-top,.kz-pv-stats i,.kz-pv-bento i{display:block;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05)}
+.kz-pv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kz-pv-stats i:first-child{border-color:var(--a);box-shadow:inset 0 -3px 0 var(--a)}
+.kz-pv-bento{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.kz-pv-bento i:first-child{background:linear-gradient(135deg,color-mix(in srgb,var(--a) 30%,transparent),color-mix(in srgb,var(--b) 20%,transparent))}
+/* swatches */
+.kz-sws{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kz-sw{position:relative;cursor:pointer}
+.kz-sw input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.kz-sw>span{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:16px;border:1.5px solid var(--k-line);background:rgba(255,255,255,.03);transition:transform .25s,border-color .25s,box-shadow .25s}
+.kz-sw i{display:block;height:54px;border-radius:10px;background:linear-gradient(135deg,var(--a),var(--b))}
+.kz-sw b{font-size:12px;font-weight:700;color:var(--k-text);text-align:center}
+.kz-sw em{position:absolute;top:16px;right:16px;width:20px;height:20px;border-radius:50%;background:#fff;opacity:0;transform:scale(.5);transition:all .25s;display:grid;place-items:center;font-style:normal}
+.kz-sw em::before{content:"\2713";color:#03101f;font-size:12px;font-weight:900}
+.kz-sw:hover>span{transform:translateY(-3px)}
+.kz-sw input:checked+span{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 22%,transparent),0 14px 30px -16px var(--a)}
+.kz-sw input:checked+span em{opacity:1;transform:scale(1)}
+/* media + dropzone */
+.kz-media{position:relative;aspect-ratio:16/7;border-radius:16px;border:1px solid var(--k-line);background:rgba(255,255,255,.03);display:grid;place-items:center;color:var(--k-muted);font-size:12px;overflow:hidden}
+.kz-media img,.kz-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kz-drop{display:flex!important;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--k-a) 42%,transparent);background:color-mix(in srgb,var(--k-a) 5%,transparent);cursor:pointer;transition:background .25s,border-color .25s,transform .25s}
+.kz-drop:hover{background:color-mix(in srgb,var(--k-a) 11%,transparent);border-color:var(--k-a);transform:translateY(-1px)}
+.kz-drop input{display:none}
+.kz-drop-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f}
+.kz-drop-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.kz-drop-tx b{font-size:14px;color:var(--k-text)}
+.kz-fname{font-size:12px;color:var(--k-muted);word-break:break-all}
+.kz-chip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--k-muted)}
+.kz-chip code{font-size:11px;padding:2px 8px;word-break:break-all}
+.kz-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+.kz-dot.off{background:#64748b;box-shadow:none}
+.kz-rm{display:inline-flex!important;align-items:center;gap:6px;margin-left:auto!important;padding:4px 12px;border-radius:999px;border:1px solid rgba(251,113,133,.4);color:#fb7185!important;cursor:pointer;font-size:11px;font-weight:700}
+.kz-rm input{margin:0;accent-color:#fb7185}
+/* baris pengaturan + switch */
+.kz-line{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--k-line)}
+.kz-line b{display:block;font-size:14px;color:var(--k-text)}
+.kz-line small{display:block;margin-top:2px;font-size:12px;color:var(--k-muted)}
+.kz-vol{display:flex;align-items:center;gap:10px;flex:1;max-width:240px}
+.kz-vol input{flex:1;accent-color:var(--k-a);min-width:0}
+.kz-vol output{width:42px;text-align:right;font-size:12px;font-weight:700;color:var(--k-a)}
+.kz-sw2{position:relative;width:52px;height:28px;flex:none;cursor:pointer;display:block!important}
+.kz-sw2 input[type=checkbox]{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
 .kz-sw2 i{position:absolute;inset:0;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--k-line);transition:background .25s}
 .kz-sw2 i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-.kz-sw2 input:checked~i{background:linear-gradient(135deg,var(--k-a),var(--k-a2))}
+.kz-sw2 input:checked~i{background:linear-gradient(135deg,var(--k-a),var(--k-a2));border-color:transparent}
 .kz-sw2 input:checked~i::after{transform:translateX(24px)}
-.kz-savecard{justify-content:center}
-.kz-save{width:100%;height:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 14px 34px -12px var(--k-a);transition:transform .2s,filter .2s}
+/* bar simpan + notifikasi */
+.kz-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px 12px 22px;border-radius:20px;border:1px solid var(--k-line);background:var(--k-panel2);backdrop-filter:blur(18px)}
+.kz-bar span{font-size:13px;color:var(--k-muted)}
+.kz-save{height:46px;padding:0 30px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 14px 34px -14px var(--k-a);transition:transform .2s,filter .2s}
 .kz-save:hover{transform:translateY(-2px);filter:brightness(1.1)}
-@media (max-width:900px){.kz-bento{grid-template-columns:1fr}.kz-span6,.kz-span4,.kz-span3,.kz-span2{grid-column:span 1}.kz-swatches{grid-template-columns:repeat(3,1fr)}}
+.kz-toast{padding:12px 16px;border-radius:14px;border:1px solid var(--k-line);border-left:4px solid var(--k-a);background:var(--k-panel2);margin-bottom:14px;font-size:13px;color:var(--k-text)}
+.kz-toast.ok{border-left-color:#34d399}.kz-toast.err{border-left-color:#fb7185}.kz-toast.warn{border-left-color:#fbbf24}
+@media (max-width:980px){.kz-hero{grid-template-columns:1fr}.kz-s6{grid-column:span 12}.kz-sws{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.kz-card{padding:16px;border-radius:18px}.kz-hero h2{font-size:22px}.kz-bar{flex-direction:column;align-items:stretch;padding:14px}.kz-save{width:100%}.kz-line:has(.kz-vol){flex-wrap:wrap}.kz-vol{max-width:none;width:100%}}
 /* ===== v2: toolbar admin (Search + Create New) rapi ===== */
 .box-header,.box-header.with-border{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px!important}
 .box-header::before,.box-header::after{display:none!important}
@@ -781,10 +869,20 @@ cat > public/themes/kronos/kronos.js <<'KRONOS_JS'
   function init() {
     buildBg(); buildMenu(); buildMusic(); loginFlow(); decorate(); allocation();
     document.addEventListener('change', function (e) {
-      if (e.target.matches && e.target.matches('.kz-file input')) {
-        var n = e.target.closest('.kz-file').querySelector('.kz-fname');
-        n.textContent = e.target.files[0] ? e.target.files[0].name : 'Belum ada file';
+      var t = e.target; if (!t.matches) return;
+      if (t.matches('.kz-drop input')) {
+        var n = t.closest('.kz-drop').querySelector('.kz-fname');
+        n.textContent = t.files[0] ? t.files[0].name : (n.getAttribute('data-def') || '');
+      } else if (t.matches('input[name=color][data-a]')) {
+        var r = document.documentElement.style;
+        r.setProperty('--k-a', t.getAttribute('data-a')); r.setProperty('--k-a2', t.getAttribute('data-b'));
+        var pv = document.querySelector('.kz-pv');
+        if (pv) { pv.style.setProperty('--a', t.getAttribute('data-a')); pv.style.setProperty('--b', t.getAttribute('data-b')); }
       }
+    });
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.matches && t.matches('.kz-vol input')) { var o = t.parentNode.querySelector('output'); if (o) o.textContent = Math.round(t.value * 100) + '%'; }
     });
     watch();
     var need = [];
