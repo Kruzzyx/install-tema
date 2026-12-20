@@ -477,7 +477,7 @@ h1,h2,h3,h4,.box-title{font-family:'Archivo Black',sans-serif!important;color:va
 .kx-surface .kx-surface{background-color:var(--card2)!important}
 .kx-text,.kx-text::placeholder{color:var(--ink)!important}
 .kx-clear{background:transparent!important;box-shadow:none!important}
-.kx-gone{display:none!important}
+.kx-gone{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
 
 /* ===== tombol ===== */
 .btn,#app button:not([role=switch]):not(.kx-plain),#app a[class*="Button"],.sweet-alert button,input[type=submit],::file-selector-button,.kx-btn{font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none!important;border:2px solid var(--line)!important;border-radius:12px!important;box-shadow:0 3px 0 var(--line)!important;background-image:none!important;transition:transform .12s,box-shadow .12s}
@@ -676,7 +676,7 @@ body.kx-auth #app button.kx-lbtn:not([data-kxs])::after{content:"\2192";margin-l
 /* ===== HP: tabel admin jadi kartu ===== */
 @media(max-width:767px){
  .table.kx-cards,.kx-cards>tbody,.kx-cards>thead{display:block;width:100%}
- .kx-cards>tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:12px}
+ .kx-cards>tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px}
  .kx-cards tr.kx-head,.kx-cards>thead{display:none}
  .kx-cards>tbody>tr{display:block;min-width:0;padding:12px;border:2.5px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);background:var(--card)!important}
  .kx-cards>tbody>tr>td{display:block;width:auto!important;border:0!important;padding:4px 0!important;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
@@ -1103,24 +1103,35 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
-  /* bar upload bawaan: elemen di antara tab/bar upload kustom dan baris tombol aksi */
+  /* bar upload bawaan: elemen kosong berisi spinner/ikon di atas tombol aksi */
   function killNative() {
     const app = $('#app'); if (!app) return;
     const btns = [...app.querySelectorAll('button')].filter((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
     if (!btns.length) return;
-    const rects = btns.map((x) => x.getBoundingClientRect());
-    const bottom = Math.min(...rects.map((q) => q.top)), rowEnd = Math.max(...rects.map((q) => q.bottom));
+    const bottom = Math.min(...btns.map((x) => x.getBoundingClientRect().top));
     const sub = $('[class*="SubNavigation"]', app), up = $('#kx-up');
     let top = sub ? sub.getBoundingClientRect().bottom : 0;
     if (up && up.offsetHeight) top = Math.max(top, up.getBoundingClientRect().bottom);
     app.querySelectorAll('div,section,span').forEach((el) => {
-      if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"]')) return;
-      if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea')) return;
-      if (el.offsetWidth < 200 || el.offsetHeight < 20 || el.offsetHeight > 160) return;
-      const r = el.getBoundingClientRect();
-      if (r.top < top - 4 || r.top > bottom + 4 || r.bottom > rowEnd + 4) return;
+      if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm')) return;
+      if (el.querySelector('button,a,input,table,select,textarea,img,video')) return;
       if ((el.innerText || '').trim()) return;
-      el.classList.add('kx-gone');
+      const r = el.getBoundingClientRect();
+      if (r.width < 180 || r.height < 18 || r.height > 150) return;
+      if (r.top < top - 8 || r.bottom > bottom + 8) return;
+      const hasIndicator = !!el.querySelector('svg,i,[class*="Spinner"],[class*="spinner"],[class*="Progress"],[class*="progress"]');
+      if (!hasIndicator && !el.classList.contains('kx-box') && !el.classList.contains('kx-surface')) return;
+      let t = el;
+      while (
+        t.parentElement &&
+        t.parentElement.id !== 'app' &&
+        t.parentElement.children.length === 1 &&
+        !(t.parentElement.innerText || '').trim() &&
+        t.parentElement.getBoundingClientRect().height <= 165
+      ) {
+        t = t.parentElement;
+      }
+      t.classList.add('kx-gone');
     });
   }
 
@@ -1183,24 +1194,10 @@ cat > "$P/public/kx/theme.js" <<'JS'
 
     /* Files: sembunyikan bar upload bawaan karena sudah ada bar persen sendiri */
     if (/^\/server\/[^/]+\/files/.test(path)) {
-      const actionBtn = [...d.querySelectorAll('#app button')].find((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
-      const btnTop = actionBtn ? actionBtn.getBoundingClientRect().top : Infinity;
-      const sub = $('#app [class*="SubNavigation"]'), up = $('#kx-up');
-      const topLimit = Math.max(
-        sub ? sub.getBoundingClientRect().bottom : 0,
-        up && up.offsetHeight ? up.getBoundingClientRect().bottom : 0
-      );
-      d.querySelectorAll('.kx-gone').forEach((g) => { if (g.textContent.trim() || g.querySelector('input,button,a,img,canvas,video,table,select,textarea')) g.classList.remove('kx-gone'); });
-      d.querySelectorAll('#app div').forEach((el) => {
-        if (el.classList.contains('kx-gone') || el.closest('#kx-up,.kx-gone,.kx-banner,.kx-foot,.kx-menu,.kx-player,.xterm')) return;
-        if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea') || el.textContent.trim()) return;
-        const r = el.getBoundingClientRect();
-        if (r.width < 200 || r.height < 20 || r.height > 150) return;
-        if (r.top < topLimit - 4 || r.bottom > btnTop + 4) return;
-        let t = el;
-        while (t.parentElement && t.parentElement.id !== 'app' && t.parentElement.children.length === 1 && !t.parentElement.textContent.trim() && t.parentElement.offsetHeight < 120) t = t.parentElement;
-        t.classList.add('kx-gone');
+      d.querySelectorAll('.kx-gone').forEach((g) => {
+        if ((g.innerText || '').trim() || g.querySelector('button,a,input,table,select,textarea,img,video')) g.classList.remove('kx-gone');
       });
+      killNative();
     }
 
     d.querySelectorAll('#app input[type=checkbox] + label:empty').forEach((l) => {
@@ -1290,7 +1287,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     })).observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     push(app);
     b.classList.add('kx-client');
-    setInterval(() => { if (/^\/server\/[^/]+\/files/.test(location.pathname)) killNative(); }, 400);
+    setInterval(() => { if (/^\/server\/[^/]+\/files/.test(location.pathname)) killNative(); }, 350);
     app.after(footer(true));
   }
 
