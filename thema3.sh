@@ -476,6 +476,7 @@ h1,h2,h3,h4,.box-title{font-family:'Archivo Black',sans-serif!important;color:va
 .kx-text,.kx-text::placeholder{color:var(--ink)!important}
 .kx-clear{background:transparent!important;box-shadow:none!important}
 .kx-gone,.kx-gone *{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+[data-kxnuke],[data-kxnuke] *{display:none!important;visibility:hidden!important;pointer-events:none!important}
 
 /* ===== tombol ===== */
 .btn,#app button:not([role=switch]):not(.kx-plain),#app a[class*="Button"],.sweet-alert button,input[type=submit],::file-selector-button,.kx-btn{font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none!important;border:2px solid var(--line)!important;border-radius:12px!important;box-shadow:0 3px 0 var(--line)!important;background-image:none!important;transition:transform .12s,box-shadow .12s}
@@ -1101,7 +1102,8 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
-  /* bar upload bawaan: elemen di antara tab/bar upload kustom dan baris tombol aksi */
+  /* bar upload bawaan Pterodactyl: dicari lewat ikon/spinner-nya (bukan lewat "tidak ada tombol"),
+     lalu disembunyikan permanen dengan atribut data-kxnuke. Bar buatan sendiri (#kx-up) tidak disentuh. */
   function killNative() {
     const app = $('#app');
     if (!app || !/^\/server\/[^/]+\/files/.test(location.pathname)) return;
@@ -1119,30 +1121,36 @@ cat > "$P/public/kx/theme.js" <<'JS'
       sub ? sub.getBoundingClientRect().bottom : 0,
       up && up.offsetHeight ? up.getBoundingClientRect().bottom : 0
     );
+    const SAFE = '#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm';
 
-    app.querySelectorAll('div').forEach((el) => {
-      if (
-        el === app ||
-        el === actionRow ||
-        el.contains(actionBtn) ||
-        el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm')
-      ) {
-        return;
+    /* tahap 1: cari lewat ikon awan / spinner milik bar bawaan, lalu naik ke pembungkus bar-nya */
+    app.querySelectorAll('svg[data-icon="cloud-upload-alt"],svg[data-icon="cloud-upload"],svg[data-icon="upload"],[class*="SpinnerComponent"],[class*="Spinner"]').forEach((icon) => {
+      if (icon.closest(SAFE) || icon.closest('[data-kxnuke]') || actionRow?.contains(icon)) return;
+      const r = icon.getBoundingClientRect();
+      if (!r.width || r.top < topBound - 12 || r.bottom > rowTop + 8) return;
+      let t = icon;
+      while (t.parentElement && t.parentElement !== app) {
+        const pe = t.parentElement;
+        if (pe.contains(actionBtn) || pe.matches(SAFE) || pe.querySelector('#kx-up,.kx-banner,input[name="selectedFiles"],table')) break;
+        const pr = pe.getBoundingClientRect();
+        if (pr.height > 160 || pr.top < topBound - 12) break;
+        t = pe;
       }
-      if (el.querySelector('button,a,input,select,textarea,table,img,video')) return;
+      t.setAttribute('data-kxnuke', '1');
+    });
 
+    /* tahap 2 (cadangan): elemen kosong tanpa tombol di antara tab/bar upload dan baris tombol aksi */
+    app.querySelectorAll('div').forEach((el) => {
+      if (el === app || el === actionRow || el.contains(actionBtn) || el.closest(SAFE + ',[data-kxnuke]')) return;
+      if (el.querySelector('button,a,input,select,textarea,table,img,video')) return;
       const r = el.getBoundingClientRect();
-      const inBand = r.width >= 180 && r.height >= 16 && r.height <= 140 && r.top >= topBound - 12 && r.bottom <= rowTop + 8;
-      if (inBand) {
+      if (r.width >= 180 && r.height >= 16 && r.height <= 140 && r.top >= topBound - 12 && r.bottom <= rowTop + 8) {
         let target = el;
         while (
-          target.parentElement &&
-          target.parentElement !== app &&
+          target.parentElement && target.parentElement !== app &&
           target.parentElement.children.length === 1 &&
           target.parentElement.getBoundingClientRect().height <= 160
-        ) {
-          target = target.parentElement;
-        }
+        ) target = target.parentElement;
         target.classList.add('kx-gone');
       }
     });
