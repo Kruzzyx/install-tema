@@ -220,8 +220,8 @@ html.kx-client .xterm-viewport{background:#17120d!important}
 #kx-footer{max-width:1200px;width:calc(100% - 32px);margin:26px auto 90px;text-align:center;color:var(--kx-ink);font-size:14px}
 #kx-footer .kx-copy{margin-bottom:18px}
 #kx-footer .kx-copy b{color:var(--kx-a1)}
-.kx-cred{background:var(--kx-a1);color:var(--kx-on1);border:var(--kx-b);border-radius:14px;box-shadow:var(--kx-sh);padding:14px}
-.kx-cred small{display:block;letter-spacing:.2em;font-size:12px;opacity:.9;font-family:ui-monospace,Menlo,monospace}
+.kx-cred{background:var(--kx-a1);color:var(--kx-on1);border:var(--kx-b);border-radius:14px;box-shadow:var(--kx-sh);padding:20px 16px;text-align:var(--kx-fa,center)}
+.kx-cred small{display:block;letter-spacing:.03em;font-size:var(--kx-fs,16px);line-height:1.25;overflow-wrap:anywhere;font-weight:700;font-family:var(--kx-font)}
 .kx-cred p{margin:6px 0 12px;font-size:14px;color:var(--kx-on1)}
 .kx-tgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .kx-tg{display:flex;align-items:center;gap:10px;text-align:left;background:var(--kx-card);color:var(--kx-ink)!important;border:var(--kx-b);border-radius:12px;padding:8px 12px;text-decoration:none!important;box-shadow:2px 2px 0 var(--kx-line);transition:transform .12s,box-shadow .12s}
@@ -466,6 +466,22 @@ html.kx-admin.kx-on .content-wrapper .box.box-default>.box-header .box-title{col
   .kx-nav,.kx-nav.kx-s{padding:10px 10px 2px!important}
   #kx-footer{margin-bottom:100px}
 }
+/* ---- v2: umum, konsol, bar upload, login ---- */
+.kx-hide{display:none!important}
+.grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html.kx-client .kx-conw{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html.kx-client .kx-conw>*{max-width:100%;box-sizing:border-box}
+html.kx-client #terminal{min-height:320px;max-height:62vh}
+html.kx-client input[placeholder^="Type a command"]{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html.kx-client .kx-upl{background:transparent!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:6px 0!important;display:flex!important;justify-content:center;align-items:center}
+html.kx-client .kx-upl svg{width:44px;height:44px;color:var(--kx-a1)!important}
+html.kx-client .kx-upl svg circle,html.kx-client .kx-upl svg path{stroke:var(--kx-a1)}
+body.kx-auth #kx-banner{max-width:none;width:100%;margin:0 0 18px;padding:24px 12px 20px}
+body.kx-auth #kx-banner .t2{font-size:clamp(24px,10vw,52px)}
+html.kx-client button.kx-lbtn[data-kxs]{position:relative;font-size:0!important}
+html.kx-client button.kx-lbtn[data-kxs] *{visibility:hidden!important}
+html.kx-client button.kx-lbtn[data-kxs]::after{content:attr(data-kxt);position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:inherit}
+html.kx-client button.kx-lbtn[data-kxs=s]{background:var(--kx-a3)!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){
   html.kx-on body::after{animation:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
@@ -632,7 +648,9 @@ function tgHtml(){
 }
 function mkFooter(){
   var br=esc(KX.brand||'KruzzyX'),t=KX.tg||{},f=el('div');f.id='kx-footer';
-  var h='<div class="kx-copy"><b>'+br+'</b>&reg; &copy; 2015 - '+new Date().getFullYear()+'</div><div class="kx-cred"><small>PANEL BY '+br.toUpperCase()+'</small>';
+  var fo=KX.footer||{},ftxt=fo.text?esc(fo.text):'Panel by '+br;
+  var fal=/^(left|center|right)$/.test(fo.align)?fo.align:'center',fsz=Math.max(10,Math.min(40,parseInt(fo.size,10)||16));
+  var h='<div class="kx-cred" style="--kx-fa:'+fal+';--kx-fs:'+fsz+'px"><small>'+ftxt+'</small>';
   if(t.install)h+='<p>Mau install panel, protect, atau tema? Langsung ke <b>@'+esc(t.install)+'</b></p>';
   var b=tgHtml();if(b)h+='<div class="kx-tgrow">'+b+'</div>';
   f.innerHTML=h+'</div>';return f;
@@ -641,6 +659,7 @@ function mkBanner(kind){
   var br=esc(KX.brand||'KruzzyX');
   var t1=kind==='admin'?'Welcome to admin':kind==='server'?'Welcome to panel':'Welcome to dashboard';
   var t2=kind==='admin'?br.toUpperCase():'PTERODACTYL';
+  var bo=KX.banner||{};if(bo.top)t1=esc(bo.top);if(bo.name)t2=esc(bo.name);
   var b=el('div','','<span class="t1">'+t1+'</span><span class="t2">'+t2+'</span><span class="pill">Dev by '+br+'</span>');
   b.id='kx-banner';b.dataset.k=kind;return b;
 }
@@ -656,8 +675,10 @@ function decorate(){
       x.classList.add(brand?'kx-brand':'kx-navlink');
     });
   }
+  var isAuth=/^\/auth(\/|$)/.test(path);
   var kind=(path==='/'||path==='')?'dash':/^\/server\//.test(path)?'server':'',bn=$('#kx-banner');
-  if(bn&&(!kind||!nav||bn.dataset.k!==kind)){bn.remove();bn=null}
+  if(bn&&bn.dataset.k==='auth'){if(!isAuth)bn.remove();bn=null}
+  else if(bn&&(!kind||!nav||bn.dataset.k!==kind)){bn.remove();bn=null}
   if(kind&&nav&&!bn){var nb=mkBanner(kind);nav.insertAdjacentElement('afterend',nb);if(!reduce&&W.Motion&&Motion.animate){try{Motion.animate(nb,{opacity:[0,1],transform:['translateY(-10px)','none']},{duration:.5})}catch(e){}}}
   var wantF=(path==='/'||path==='')||/^\/account/.test(path),ft=$('#kx-footer');
   if(wantF&&!ft)D.body.appendChild(mkFooter());
@@ -667,12 +688,65 @@ function decorate(){
     rows.forEach(function(a,i){a.classList.add('kx-srvrow');a.classList.toggle('kx-w2',rows.length>2&&i%5===0)});
     if(rows[0]&&rows[0].parentElement)rows[0].parentElement.classList.add('kx-bento');
   }
-  if(D.body.classList.contains('kx-auth')){
-    $$('img[src*="pterodactyl"]').forEach(function(img){
-      if(img.dataset.kx)return;img.dataset.kx='1';
-      var l=el('div','kx-logo',esc(KX.brand||'KruzzyX'));img.insertAdjacentElement('afterend',l);
-    });
+  if(isAuth){
+    var h2=$$('h2').filter(function(h){return!h.closest('#kx-splash,#kx-banner')})[0];
+    if(!$('#kx-banner')&&h2){
+      var tt=h2.textContent.trim()||'Login',ab=mkBanner('auth'),s1=$('.t1',ab);
+      if(s1)s1.textContent=(KX.banner&&KX.banner.top)?KX.banner.top:tt.toUpperCase();
+      h2.insertAdjacentElement('beforebegin',ab);
+    }
+    if(h2)h2.classList.add('kx-hide');
+    $$('img').forEach(function(i){if(!i.closest('#kx-bg,#kx-banner'))i.classList.add('kx-hide')});
+    var lb=$('form button[type="submit"]');if(lb&&!lb.classList.contains('kx-lbtn'))initLogin(lb);
   }
+  /* hapus copyright bawaan panel */
+  $$('a[href*="pterodactyl.io"]').forEach(function(a){var q=a.closest('p')||a.parentElement;if(q&&!q.closest('#kx-footer')&&q.textContent.length<140)q.classList.add('kx-hide')});
+  /* nama akun -> Account */
+  if(KX.user)$$('a[href^="/account"]').forEach(function(a){
+    var tw=D.createTreeWalker(a,NodeFilter.SHOW_TEXT),tn;
+    while((tn=tw.nextNode())){if(tn.nodeValue.trim()===KX.user)tn.nodeValue='Account'}
+  });
+  /* konsol: jangan melebar keluar layar */
+  var term=$('#terminal'),cmd=$('input[placeholder^="Type a command"]');
+  if(term&&cmd&&!term.dataset.kxc){
+    term.dataset.kxc='1';var n=term;
+    while(n&&n.id!=='app'&&n!==D.body){n.classList.add('kx-conw');if(n.contains(cmd))break;n=n.parentElement}
+    if(n&&n.parentElement&&n.parentElement.id!=='app')n.parentElement.classList.add('kx-conw');
+  }
+  /* bar upload file manager */
+  if(/\/files/.test(path))$$('.kx-s').forEach(function(n){
+    var empty=!n.textContent.trim()&&n.querySelector('svg')&&!n.querySelector('input,button,a,img,canvas,video,table'),r=n.getBoundingClientRect();
+    n.classList.toggle('kx-upl',!!(empty&&r.height>0&&r.height<110));
+  });
+}
+
+/* ---------- tombol login: Login -> Proses -> Berhasil login ---------- */
+function setBtn(b,st,t){if(st){b.dataset.kxs=st;b.dataset.kxt=t}else{delete b.dataset.kxs;delete b.dataset.kxt}}
+function patchXhr(){
+  if(W.__kxXhr)return;W.__kxXhr=1;
+  var xo=XMLHttpRequest.prototype.open,xs=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(m,u){this.__kxu=String(u);return xo.apply(this,arguments)};
+  XMLHttpRequest.prototype.send=function(){
+    var x=this;
+    x.addEventListener('loadend',function(){
+      var b=$('.kx-lbtn');if(!b||!/\/auth\/login(\/checkpoint)?(\?|$)/.test(x.__kxu||''))return;
+      var ok=false;
+      if(x.status===200){try{var j=JSON.parse(x.responseText);ok=!!(j&&j.data&&j.data.complete)}catch(e){}}
+      if(ok)setBtn(b,'s','Berhasil login');else setBtn(b);
+    });
+    return xs.apply(this,arguments);
+  };
+}
+function initLogin(b){
+  b.classList.add('kx-lbtn');patchXhr();
+  var form=b.closest('form');
+  if(form)form.addEventListener('submit',function(){
+    var ins=$$('input[name="username"],input[name="password"]',form);
+    if(ins.some(function(i){return!i.value}))return;
+    setBtn(b,'p','Proses');
+    setTimeout(function(){if(b.dataset.kxs==='p'&&!b.disabled)setBtn(b)},1800);
+  },true);
+  new MutationObserver(function(){if(!b.disabled&&b.dataset.kxs==='p'&&b.__was)setBtn(b);b.__was=b.disabled}).observe(b,{attributes:true,attributeFilter:['disabled']});
 }
 
 /* ---------- skeleton ---------- */
@@ -732,10 +806,14 @@ function initAdmin(){
   rtables();
   $$('.row').forEach(function(r){if(r.querySelector(':scope>[class*="col-"] .small-box,:scope>[class*="col-"] .info-box'))r.classList.add('kx-bento-row')});
   var f=$('.main-footer');
-  if(f&&!f.dataset.kx){f.dataset.kx='1';var t=KX.tg||{},x=' &bull; Tema oleh <b>'+esc(KX.brand||'KruzzyX')+'</b>';
+  if(f&&!f.dataset.kx){f.dataset.kx='1';
+    $$('a[href*="pterodactyl.io"]',f).forEach(function(a){a.remove()});
+    var tw=D.createTreeWalker(f,NodeFilter.SHOW_TEXT),tn,tl=[];while((tn=tw.nextNode()))tl.push(tn);
+    tl.forEach(function(n){if(/copyright|\u00a9|2015/i.test(n.nodeValue)&&!(n.parentElement&&n.parentElement.closest('.pull-right')))n.nodeValue=''});
+    var t=KX.tg||{},x='Tema oleh <b>'+esc(KX.brand||'KruzzyX')+'</b>';
     ['install','dev','channel'].forEach(function(k){if(t[k])x+=' &bull; <a href="https://t.me/'+esc(t[k])+'" target="_blank" rel="noopener">@'+esc(t[k])+'</a>'});
     f.insertAdjacentHTML('beforeend','<span class="kx-credit">'+x+'</span>')}
-  var cards=$$('.small-box,.info-box,.box,.nav-tabs-custom');
+  var cards=$$('.small-box,.info-box,.box,.nav-tabs-custom').filter(function(c){return!c.closest('.kx-pg')});
   if(reduce||!cards.length)return;
   cards.forEach(function(c){c.classList.add('kx-pre')});
   var done=false;function show(){if(done)return;done=true;cards.forEach(function(c){c.classList.remove('kx-pre')})}
@@ -821,6 +899,7 @@ function adminBar(){
   $$('.navbar-custom-menu .navbar-nav>li>a',hdr).forEach(function(a){
     var ti=(a.getAttribute('title')||a.getAttribute('data-original-title')||'').trim(),sp=$('span',a),im=$('img',a);
     var txt=(sp&&sp.textContent.trim())||ti||a.textContent.trim()||'Menu';
+    if(/user-menu/.test(a.parentElement.className)||/\/account/.test(a.getAttribute('href')||''))txt='Account';
     var it=el('a','kx-ai',(im?'<img src="'+esc(im.src)+'" alt="">':'')+'<span>'+esc(txt)+'</span>');
     it.href=a.getAttribute('href')||'#';
     if(/logout/i.test(it.href)||/logout/i.test(ti))it.classList.add('kx-danger');
@@ -897,9 +976,17 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
 
 @section('content')
 <style>
-    .kx-pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+    .kx-pg{display:flex;flex-direction:column;gap:32px;padding-bottom:8px}
+    @media(min-width:992px){.kx-pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+    .kx-pg>.box{margin:0!important;transform:none!important;opacity:1!important;height:auto!important;min-height:0!important;overflow:visible!important;flex:none}
+    .kx-prev audio{display:block;width:100%}
     .kx-pg .box{margin-bottom:0}
     .kx-pg .wide{grid-column:1/-1}
+    .kx-pg .box-body{padding:18px}
+    .kx-pg .form-group{margin-bottom:20px}
+    .kx-pg .form-group>label:first-child{display:block;margin-bottom:8px}
+    .kx-sub{margin:6px 0 14px;font-family:var(--kx-head,inherit);font-size:17px}
+    .kx-sub:not(:first-child){margin-top:26px;padding-top:18px;border-top:3px dashed var(--kx-line,#222)}
     .kx-sw{display:flex;align-items:center;gap:12px;margin:10px 0;cursor:pointer;font-weight:700}
     .kx-sw input{position:absolute;opacity:0;width:0;height:0}
     .kx-sw .tr{flex:none;width:58px;height:32px;border:3px solid var(--kx-line,#222);border-radius:999px;background:var(--kx-card2,#ddd);position:relative;box-shadow:2px 2px 0 var(--kx-line,#222);transition:background .15s}
@@ -989,7 +1076,7 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
             <div class="form-group">
                 <label>Pilih file gambar atau video</label>
                 <label class="kx-file"><input type="file" name="bg" id="kx-bgfile" accept="image/*,video/*"><span class="kx-file-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg> Pilih file</span><span class="kx-file-name">Belum ada file dipilih</span></label>
-                <div class="kx-note">Gambar: jpg, png, webp, gif, avif. Video: mp4, webm, mov, mkv. Suara video otomatis dimatikan.</div>
+                <div class="kx-note">Gambar: jpg, png, webp, gif, avif. Video apa saja (mp4, webm, mov, mkv, avi, 3gp, dll). Suara video otomatis dimatikan. Pratinjau muncul setelah file dipilih.</div>
             </div>
             <div class="form-group">
                 <label>Gelapkan/terangkan lapisan (<span id="kx-ovv">{{ $kx['overlay'] }}</span>%)</label>
@@ -1013,8 +1100,9 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
         <div class="box-body">
             <div class="form-group">
                 <label>Pilih file audio atau video</label>
-                <label class="kx-file"><input type="file" name="audio" accept="audio/*,video/*"><span class="kx-file-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg> Pilih file</span><span class="kx-file-name">Belum ada file dipilih</span></label>
-                <div class="kx-note">Audio: mp3, wav, ogg, m4a, aac, flac, opus. Video: mp4, webm, mov, mkv (yang diambil hanya suaranya). Dikonversi ffmpeg ke mp3. Musik mati saat browser ditutup.</div>
+                <label class="kx-file"><input type="file" name="audio" id="kx-aufile" accept="audio/*,video/*"><span class="kx-file-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg> Pilih file</span><span class="kx-file-name">Belum ada file dipilih</span></label>
+                <div class="kx-note">Audio: mp3, wav, ogg, m4a, aac, flac, opus. Video apa saja (mp4, webm, mov, mkv, avi, 3gp, dll), yang diambil hanya suaranya. Dikonversi ffmpeg ke mp3. Musik mati saat browser ditutup.</div>
+                <div class="kx-prev" id="kx-auprev" style="display:none"></div>
             </div>
             @if(!empty($kx['audio']['url']))
                 <audio controls src="{{ $kx['audio']['url'] }}" style="width:100%;margin-bottom:10px"></audio>
@@ -1027,6 +1115,37 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
             @if(!empty($kx['audio']['url']))
             <label class="kx-sw"><input type="checkbox" name="remove_audio" value="1"><span class="tr"></span><span>Hapus musik saat ini</span></label>
             @endif
+        </div>
+    </div>
+
+    <div class="box box-primary wide">
+        <div class="box-header with-border"><h3 class="box-title">Banner &amp; teks footer</h3></div>
+        <div class="box-body">
+            <div class="kx-sub">Banner</div>
+            <div class="row">
+                <div class="col-md-6 form-group"><label>Teks atas banner</label><input type="text" name="banner_top" maxlength="40" class="form-control" placeholder="Kosong = WELCOME TO DASHBOARD" value="{{ $kx['banner']['top'] }}"></div>
+                <div class="col-md-6 form-group"><label>Nama besar di banner</label><input type="text" name="banner_name" maxlength="24" class="form-control" placeholder="Kosong = PTERODACTYL" value="{{ $kx['banner']['name'] }}"></div>
+            </div>
+            <div class="kx-sub">Teks footer ("Panel by ...")</div>
+            <div class="form-group">
+                <label>Teks footer</label>
+                <input type="text" name="footer_text" maxlength="40" class="form-control" placeholder="Kosong = Panel by {{ $kx['brand'] }}" value="{{ $kx['footer']['text'] }}">
+            </div>
+            <div class="row">
+                <div class="col-md-6 form-group">
+                    <label>Ukuran teks (<span id="kx-fszv">{{ $kx['footer']['size'] }}</span>px)</label>
+                    <input type="range" name="footer_size" min="10" max="40" value="{{ $kx['footer']['size'] }}" id="kx-fsz" style="width:100%">
+                </div>
+                <div class="col-md-6 form-group">
+                    <label>Posisi teks</label>
+                    <select name="footer_align" class="form-control">
+                        <option value="left" {{ $kx['footer']['align'] === 'left' ? 'selected' : '' }}>Kiri</option>
+                        <option value="center" {{ $kx['footer']['align'] === 'center' ? 'selected' : '' }}>Tengah</option>
+                        <option value="right" {{ $kx['footer']['align'] === 'right' ? 'selected' : '' }}>Kanan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="kx-note" style="margin-top:0">Kosongkan kolom untuk memakai teks bawaan. Berlaku di footer halaman dashboard dan akun.</div>
         </div>
     </div>
 
@@ -1045,7 +1164,7 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
 </fieldset>
 
 @if($canEdit)
-<div style="margin-top:16px"><button type="submit" class="btn btn-primary btn-lg">Simpan tema</button></div>
+<div style="margin:32px 0 48px"><button type="submit" class="btn btn-primary btn-lg btn-block" style="display:block;width:100%">Simpan tema</button></div>
 @endif
 </form>
 
@@ -1072,7 +1191,14 @@ cat > "$VIEWDIR/admin.blade.php" <<'KX_ADMIN'
         ['dragleave','drop'].forEach(function(e){l.addEventListener(e,function(ev){ev.preventDefault();l.classList.remove('drag')})});
         l.addEventListener('drop',function(ev){if(ev.dataTransfer&&ev.dataTransfer.files.length){i.files=ev.dataTransfer.files;i.dispatchEvent(new Event('change'))}});
     });
-    bind('kx-ov','kx-ovv');bind('kx-vol','kx-vv');
+    var af=document.getElementById('kx-aufile'),ap=document.getElementById('kx-auprev');
+    if(af)af.addEventListener('change',function(){
+        var x=af.files&&af.files[0];
+        if(!x){ap.style.display='none';ap.innerHTML='';return}
+        var u=URL.createObjectURL(x);ap.style.display='block';
+        ap.innerHTML=x.type.indexOf('video')===0?'<video src="'+u+'" controls playsinline></video>':'<audio src="'+u+'" controls></audio>';
+    });
+    bind('kx-ov','kx-ovv');bind('kx-vol','kx-vv');bind('kx-fsz','kx-fszv');
 })();
 </script>
 @endsection
@@ -1125,6 +1251,8 @@ class KruzzyxController extends Controller
             'bg' => ['type' => '', 'url' => ''],
             'audio' => ['url' => '', 'volume' => 60, 'autoplay' => true],
             'tg' => ['install' => '', 'dev' => '', 'channel' => ''],
+            'banner' => ['top' => '', 'name' => ''],
+            'footer' => ['text' => '', 'size' => 16, 'align' => 'center'],
         ];
     }
 
@@ -1232,6 +1360,12 @@ class KruzzyxController extends Controller
         foreach (['install', 'dev', 'channel'] as $k) {
             $c['tg'][$k] = $this->handle($request->input('tg_' . $k, ''));
         }
+        $c['banner']['top'] = mb_substr(trim(strip_tags((string) $request->input('banner_top', ''))), 0, 40);
+        $c['banner']['name'] = mb_substr(trim(strip_tags((string) $request->input('banner_name', ''))), 0, 24);
+        $c['footer']['text'] = mb_substr(trim(strip_tags((string) $request->input('footer_text', ''))), 0, 40);
+        $c['footer']['size'] = max(10, min(40, (int) $request->input('footer_size', 16)));
+        $al = (string) $request->input('footer_align', 'center');
+        $c['footer']['align'] = in_array($al, ['left', 'center', 'right'], true) ? $al : 'center';
         $c['audio']['volume'] = max(0, min(100, (int) $request->input('volume', 60)));
         $c['audio']['autoplay'] = $request->has('autoplay');
         $oid = (int) $request->input('owner_id', $c['owner_id']);
@@ -1283,13 +1417,15 @@ class KruzzyxController extends Controller
             return 'Upload background gagal. Cek batas ukuran upload PHP/nginx.';
         }
         $ext = strtolower($f->getClientOriginalExtension());
-        $img = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
-        $vid = ['mp4', 'webm', 'mov', 'mkv', 'm4v'];
+        $mime = strtolower((string) $f->getMimeType());
+        $img = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp', 'tif', 'tiff', 'heic'];
+        $vid = ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', '3gp', '3g2', 'flv', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', 'ogv', 'f4v'];
+        $isImg = in_array($ext, $img, true) || strpos($mime, 'image/') === 0;
+        $isVid = !$isImg && (in_array($ext, $vid, true) || strpos($mime, 'video/') === 0);
         $name = bin2hex(random_bytes(8));
         $tmp = $f->getRealPath();
 
-        if (in_array($ext, $img, true)) {
-            $out = $name . '.' . $ext;
+        if ($isImg) {
             if ($ext !== 'gif' && $this->ffmpeg()) {
                 $try = $name . '.webp';
                 $ok = $this->run('ffmpeg -y -i ' . escapeshellarg($tmp) . ' -vf ' . escapeshellarg("scale='min(1920,iw)':-2") . ' -q:v 80 ' . escapeshellarg($dir . '/' . $try));
@@ -1297,12 +1433,16 @@ class KruzzyxController extends Controller
                     return ['type' => 'image', 'url' => '/kruzzyx/media/' . $try];
                 }
             }
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], true)) {
+                return 'Format gambar ini butuh ffmpeg. Pakai jpg/png/webp atau pasang ffmpeg.';
+            }
+            $out = $name . '.' . $ext;
             $f->move($dir, $out);
 
             return ['type' => 'image', 'url' => '/kruzzyx/media/' . $out];
         }
 
-        if (in_array($ext, $vid, true)) {
+        if ($isVid) {
             if ($this->ffmpeg()) {
                 $out = $name . '.mp4';
                 $ok = $this->run('ffmpeg -y -i ' . escapeshellarg($tmp) . ' -an -vf ' . escapeshellarg("scale='min(1280,iw)':-2") . ' -c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p -movflags +faststart ' . escapeshellarg($dir . '/' . $out));
@@ -1310,6 +1450,9 @@ class KruzzyxController extends Controller
                     return 'ffmpeg gagal memproses video.';
                 }
             } else {
+                if (!in_array($ext, ['mp4', 'webm', 'm4v', 'ogv'], true)) {
+                    return 'Video format ini butuh ffmpeg. Pakai mp4/webm atau pasang ffmpeg.';
+                }
                 $out = $name . '.' . $ext;
                 $f->move($dir, $out);
             }
@@ -1326,10 +1469,12 @@ class KruzzyxController extends Controller
             return 'Upload audio gagal. Cek batas ukuran upload PHP/nginx.';
         }
         $ext = strtolower($f->getClientOriginalExtension());
-        $aud = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba'];
-        $vid = ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', '3gp'];
-        $isVideo = in_array($ext, $vid, true);
-        if (!$isVideo && !in_array($ext, $aud, true)) {
+        $mime = strtolower((string) $f->getMimeType());
+        $aud = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba', 'wma', 'amr', 'mka'];
+        $vid = ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', '3gp', '3g2', 'flv', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', 'ogv', 'f4v'];
+        $isVideo = in_array($ext, $vid, true) || strpos($mime, 'video/') === 0;
+        $isAudio = in_array($ext, $aud, true) || strpos($mime, 'audio/') === 0;
+        if (!$isVideo && !$isAudio) {
             return 'Format audio/video tidak didukung.';
         }
         $name = bin2hex(random_bytes(8));
@@ -1340,8 +1485,8 @@ class KruzzyxController extends Controller
                 return $isVideo ? 'Gagal mengambil suara dari video (mungkin videonya tidak punya suara).' : 'ffmpeg gagal memproses audio.';
             }
         } else {
-            if ($isVideo) {
-                return 'Butuh ffmpeg untuk mengambil suara dari video.';
+            if ($isVideo || !in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'opus', 'weba'], true)) {
+                return 'Butuh ffmpeg untuk mengambil suara dari video / format ini.';
             }
             $out = $name . '.' . $ext;
             $f->move($dir, $out);
@@ -1361,7 +1506,8 @@ p=os.path.join(os.environ['PTERO'],'storage/app/kruzzyx/theme.json')
 os.makedirs(os.path.dirname(p),exist_ok=True)
 d={'enabled':True,'lock':True,'owner_id':1,'brand':'KruzzyX','palette':'krem','overlay':70,
    'bg':{'type':'','url':''},'audio':{'url':'','volume':60,'autoplay':True},
-   'tg':{'install':'','dev':'','channel':''}}
+   'tg':{'install':'','dev':'','channel':''},
+   'banner':{'top':'','name':''},'footer':{'text':'','size':16,'align':'center'}}
 if os.path.isfile(p):
     try:
         old=json.load(open(p))
