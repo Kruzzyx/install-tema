@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  KruzzyX Neobrutalism Theme v3.3 - Pterodactyl Panel 1.x
+#  KruzzyX Neobrutalism Theme v3.4 - Pterodactyl Panel 1.x
 #  Pasang  : sudo bash thema.sh
 #  Hapus   : sudo bash thema.sh uninstall
 #  Path    : PANEL_DIR=/path/panel sudo -E bash thema.sh
@@ -1103,6 +1103,25 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
+  /* bar upload bawaan: elemen kosong (tanpa teks/tombol) yang berada di antara tab dan baris tombol Create Directory */
+  function killNative() {
+    const app = $('#app'); if (!app) return;
+    const btns = [...app.querySelectorAll('button')].filter((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
+    if (!btns.length) return;
+    const bottom = Math.min(...btns.map((x) => x.getBoundingClientRect().top));
+    const sub = $('[class*="SubNavigation"]', app), up = $('#kx-up');
+    let top = sub ? sub.getBoundingClientRect().bottom : 0;
+    if (up && up.offsetHeight) top = Math.max(top, up.getBoundingClientRect().bottom);
+    app.querySelectorAll('div,section,span').forEach((el) => {
+      if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"]')) return;
+      if (el.offsetWidth < 200 || el.offsetHeight < 20 || el.offsetHeight > 160) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < top - 2 || r.bottom > bottom + 2) return;
+      if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea') || (el.innerText || '').trim()) return;
+      el.classList.add('kx-gone');
+    });
+  }
+
   const STAT = ['Address', 'Uptime', 'CPU Load', 'Memory', 'Disk', 'Network (Inbound)', 'Network (Outbound)'];
   const STICKS = [
     ['6%', '-22px', 70, '#d6291e', '50%', '0deg'], ['80%', 'auto', 46, '#43a56c', '14px', '16deg', '-14px'], ['66%', '-12px', 34, '#3f7bdc', '50%', '0deg'],
@@ -1261,6 +1280,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     })).observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     push(app);
     b.classList.add('kx-client');
+    setInterval(() => { if (/^\/server\/[^/]+\/files/.test(location.pathname)) killNative(); }, 400);
     app.after(footer(true));
   }
 
