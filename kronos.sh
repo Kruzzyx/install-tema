@@ -420,15 +420,11 @@ select option,select optgroup{background:#0a1630!important;color:#e6f4ff!importa
 .btn-warning{background:linear-gradient(135deg,#fbbf24,#f97316)!important;border:0!important;color:#1a1000!important}
 
 /* ===== CLIENT PANEL ===== */
-[class*="bg-neutral-"],[class*="bg-gray-"]{background-color:var(--k-panel)!important}
-[class*="NavigationBar"]{background:var(--k-panel)!important;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid var(--k-line);box-shadow:none!important;padding-right:68px}
-[class*="NavigationBar"] a,[class*="NavigationBar"] button{color:var(--k-muted)!important;transition:color .2s,background .2s}
-[class*="NavigationBar"] a:hover,[class*="NavigationBar"] a.active{color:var(--k-a)!important;background:rgba(255,255,255,.04)!important;box-shadow:none!important}
 [class*="SubNavigation"]{background:var(--k-panel)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--k-line)!important;box-shadow:none!important}
 [class*="SubNavigation"] a{color:var(--k-muted)!important;transition:color .2s}
 [class*="SubNavigation"] a:hover{color:var(--k-text)!important}
 [class*="SubNavigation"] a.active,[class*="SubNavigation"] a[aria-current]{color:var(--k-a)!important;border-color:var(--k-a)!important;box-shadow:inset 0 -2px 0 var(--k-a)!important}
-[class*="GreyRowBox"],[class*="TitledGreyBox"],[class*="ContentBox"],[class*="ServerContentBlock"] [class*="Box"]{background:var(--k-panel)!important;border:1px solid var(--k-line)!important;border-radius:var(--k-r)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 40px -22px #000!important;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+[class*="GreyRowBox"],[class*="TitledGreyBox"],[class*="ContentBox"]{background:var(--k-panel)!important;border:1px solid var(--k-line)!important;border-radius:var(--k-r)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 40px -22px #000!important;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
 [class*="GreyRowBox"]:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--k-a) 55%,transparent)!important;box-shadow:0 20px 50px -20px var(--k-a)!important}
 [class*="TitledGreyBox"] > div:first-child{background:rgba(255,255,255,.03)!important;border-bottom:1px solid var(--k-line)}
 /* bento server list (urutan tetap, tanpa dense/masonry) */
@@ -452,11 +448,11 @@ div:has(> [class*="GreyRowBox"]) > [class*="GreyRowBox"]{margin:0!important}
 .k-eye svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ===== ADMIN (AdminLTE) ===== */
-.wrapper,.content-wrapper,.right-side,.main-footer,.content{background:transparent!important;color:var(--k-text)}
+.wrapper,.skin-blue .wrapper,.content-wrapper,.right-side,.main-footer,.content{background:transparent!important;color:var(--k-text)}
 .skin-blue .main-header .navbar,.skin-blue .main-header .logo,.main-header .navbar,.main-header .logo{background:var(--k-panel)!important;backdrop-filter:blur(18px);border-bottom:1px solid var(--k-line);box-shadow:none!important;color:var(--k-text)!important}
 .skin-blue .main-header .navbar .nav>li>a,.skin-blue .main-header .navbar .sidebar-toggle{color:var(--k-muted)!important}
 .skin-blue .main-header .navbar .nav>li>a:hover,.skin-blue .main-header .navbar .sidebar-toggle:hover{background:rgba(255,255,255,.06)!important;color:var(--k-a)!important}
-.main-sidebar,.left-side,.skin-blue .wrapper,.skin-blue .main-sidebar,.skin-blue .left-side{background:var(--k-panel)!important;backdrop-filter:blur(20px);border-right:1px solid var(--k-line)}
+.main-sidebar,.left-side,.skin-blue .main-sidebar,.skin-blue .left-side{background:var(--k-panel)!important;backdrop-filter:blur(20px);border-right:1px solid var(--k-line)}
 .skin-blue .sidebar-menu>li.header{background:transparent!important;color:var(--k-muted)!important;letter-spacing:.14em;font-size:11px}
 .skin-blue .sidebar-menu>li>a{color:var(--k-muted)!important;border-left:3px solid transparent;border-radius:0 12px 12px 0;margin:2px 8px 2px 0;transition:all .25s}
 .skin-blue .sidebar-menu>li:hover>a,.skin-blue .sidebar-menu>li.active>a{background:linear-gradient(90deg,color-mix(in srgb,var(--k-a) 22%,transparent),transparent)!important;color:#fff!important;border-left-color:var(--k-a)!important;padding-left:18px}
@@ -647,12 +643,23 @@ hr{border-color:var(--k-line)}
 .info-box-icon{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;border-radius:14px 0 0 14px!important}
 .info-box-content{color:var(--k-text)}
 @media (min-width:1024px){
-  [class*="SubNavigation"]{position:fixed!important;left:0;top:56px;bottom:0;width:240px;z-index:50;overflow-y:auto;padding:14px 12px!important;border-right:1px solid var(--k-line)!important;border-bottom:0!important;height:auto!important}
+  [class*="SubNavigation"]:not(a){position:fixed!important;left:0;top:56px;bottom:0;width:240px;z-index:50;overflow-y:auto;padding:14px 12px!important;border-right:1px solid var(--k-line)!important;border-bottom:0!important;height:auto!important}
   [class*="SubNavigation"]>div{display:flex!important;flex-direction:column!important;align-items:stretch!important;max-width:none!important;height:auto!important;gap:8px;margin:0!important;padding:0!important}
   [class*="SubNavigation"] a{display:flex!important;align-items:center;height:auto!important;padding:11px 14px!important;border:1px solid var(--k-line)!important;border-radius:12px!important;background:rgba(255,255,255,.02)}
   [class*="SubNavigation"] a:hover,[class*="SubNavigation"] a.active,[class*="SubNavigation"] a[aria-current]{border-color:var(--k-a)!important;background:color-mix(in srgb,var(--k-a) 14%,transparent)!important;box-shadow:0 0 22px -6px var(--k-a)!important;color:#fff!important}
-  [class*="SubNavigation"] ~ div{margin-left:240px}
+  [class*="SubNavigation"]:not(a) ~ div{margin-left:240px}
 }
+
+/* ===== v3: anti-dobel (struktur asli NavigationBar.tsx: #logo + RightNavigation) ===== */
+html.k-nb #logo + div>a,html.k-nb #logo + div>button{display:none!important}
+html.k-nb .main-header .navbar-custom-menu{display:none!important}
+.main-header .navbar{padding-right:68px}
+div:has(> div > #logo){background:var(--k-panel)!important;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid var(--k-line);box-shadow:none!important}
+div:has(> #logo){padding-right:68px;background:transparent!important}
+#logo + div .navigation-link{color:var(--k-muted)!important}
+#logo + div .navigation-link:hover{background:rgba(255,255,255,.05)!important;color:var(--k-a)!important}
+#logo>a{font-weight:900;letter-spacing:.2em;text-transform:uppercase;font-size:18px!important;background:linear-gradient(90deg,var(--k-a),var(--k-a2));-webkit-background-clip:text;background-clip:text;color:transparent!important}
+[class*="GreyRowBox"] [class*="GreyRowBox"],[class*="TitledGreyBox"] [class*="TitledGreyBox"],[class*="ContentBox"] [class*="TitledGreyBox"]{background:rgba(255,255,255,.03)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
 
 KRONOS_CSS
 
@@ -757,7 +764,7 @@ cat > public/themes/kronos/kronos.js <<'KRONOS_JS'
       document.body.appendChild(f); f.submit();
     };
     m.appendChild(o);
-    document.body.appendChild(b); document.body.appendChild(m);
+    document.body.appendChild(b); document.body.appendChild(m); document.documentElement.classList.add('k-nb');
     function toggle(force) {
       var open = typeof force === 'boolean' ? force : !m.classList.contains('open');
       b.classList.toggle('open', open); m.classList.toggle('open', open);
