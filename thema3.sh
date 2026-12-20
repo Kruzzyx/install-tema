@@ -1102,57 +1102,17 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
-  /* bar upload bawaan Pterodactyl: dicari lewat ikon/spinner-nya (bukan lewat "tidak ada tombol"),
-     lalu disembunyikan permanen dengan atribut data-kxnuke. Bar buatan sendiri (#kx-up) tidak disentuh. */
+  /* bar upload bawaan Pterodactyl (FileManagerStatus.tsx) = SATU <button> tanpa teks berisi 2 <svg>:
+     svg pertama spinner (2 <circle>), svg kedua ikon awan. Dicari lewat struktur itu lalu disembunyikan
+     permanen (data-kxnuke). Bar buatan sendiri (#kx-up) dan tombol lain tidak disentuh. */
   function killNative() {
     const app = $('#app');
     if (!app || !/^\/server\/[^/]+\/files/.test(location.pathname)) return;
-
-    const actionBtn = [...app.querySelectorAll('button')].find((x) =>
-      /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim())
-    );
-    if (!actionBtn) return;
-
-    const actionRow = actionBtn.closest('div');
-    const rowTop = (actionRow || actionBtn).getBoundingClientRect().top;
-    const sub = $('[class*="SubNavigation"]', app);
-    const up = $('#kx-up');
-    const topBound = Math.max(
-      sub ? sub.getBoundingClientRect().bottom : 0,
-      up && up.offsetHeight ? up.getBoundingClientRect().bottom : 0
-    );
-    const SAFE = '#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm';
-
-    /* tahap 1: cari lewat ikon awan / spinner milik bar bawaan, lalu naik ke pembungkus bar-nya */
-    app.querySelectorAll('svg[data-icon="cloud-upload-alt"],svg[data-icon="cloud-upload"],svg[data-icon="upload"],[class*="SpinnerComponent"],[class*="Spinner"]').forEach((icon) => {
-      if (icon.closest(SAFE) || icon.closest('[data-kxnuke]') || actionRow?.contains(icon)) return;
-      const r = icon.getBoundingClientRect();
-      if (!r.width || r.top < topBound - 12 || r.bottom > rowTop + 8) return;
-      let t = icon;
-      while (t.parentElement && t.parentElement !== app) {
-        const pe = t.parentElement;
-        if (pe.contains(actionBtn) || pe.matches(SAFE) || pe.querySelector('#kx-up,.kx-banner,input[name="selectedFiles"],table')) break;
-        const pr = pe.getBoundingClientRect();
-        if (pr.height > 160 || pr.top < topBound - 12) break;
-        t = pe;
-      }
-      t.setAttribute('data-kxnuke', '1');
-    });
-
-    /* tahap 2 (cadangan): elemen kosong tanpa tombol di antara tab/bar upload dan baris tombol aksi */
-    app.querySelectorAll('div').forEach((el) => {
-      if (el === app || el === actionRow || el.contains(actionBtn) || el.closest(SAFE + ',[data-kxnuke]')) return;
-      if (el.querySelector('button,a,input,select,textarea,table,img,video')) return;
-      const r = el.getBoundingClientRect();
-      if (r.width >= 180 && r.height >= 16 && r.height <= 140 && r.top >= topBound - 12 && r.bottom <= rowTop + 8) {
-        let target = el;
-        while (
-          target.parentElement && target.parentElement !== app &&
-          target.parentElement.children.length === 1 &&
-          target.parentElement.getBoundingClientRect().height <= 160
-        ) target = target.parentElement;
-        target.classList.add('kx-gone');
-      }
+    app.querySelectorAll('button').forEach((btn) => {
+      if (btn.hasAttribute('data-kxnuke') || btn.closest('#kx-up,.kx-menu,.kx-player,[role="dialog"]')) return;
+      if (btn.textContent.trim()) return;
+      const icons = btn.querySelectorAll(':scope > svg');
+      if (icons.length >= 2 && icons[0].querySelectorAll('circle').length === 2) btn.setAttribute('data-kxnuke', '1');
     });
   }
 
