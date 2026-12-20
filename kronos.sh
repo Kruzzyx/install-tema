@@ -336,10 +336,10 @@ cat > resources/views/kronos/head.blade.php <<'KRONOS_HEAD'
     ];
 @endphp
 <meta name="theme-color" content="#040a16">
-<link rel="stylesheet" href="/themes/kronos/kronos.css?v={{ $kz['v'] }}">
+<link rel="stylesheet" href="/themes/kronos/kronos.css?v={{ @filemtime(public_path('themes/kronos/kronos.css')) }}">
 <style>:root{--k-a:{{ $kzPal[0] }};--k-a2:{{ $kzPal[1] }}}</style>
 <script>window.KRONOS=@json($kzCfg);</script>
-<script src="/themes/kronos/kronos.js?v={{ $kz['v'] }}" defer></script>
+<script src="/themes/kronos/kronos.js?v={{ @filemtime(public_path('themes/kronos/kronos.js')) }}" defer></script>
 KRONOS_HEAD
 
 # ------------------------------ CSS -----------------------------------
@@ -430,11 +430,6 @@ div:has(> [class*="GreyRowBox"]) > [class*="GreyRowBox"]{margin:0!important}
 .box-header,.box-footer,.modal-header,.modal-footer,.panel-heading,.nav-tabs-custom>.nav-tabs{background:rgba(255,255,255,.03)!important;border-color:var(--k-line)!important;color:var(--k-text)!important}
 .box-header .box-title,.modal-title,.box-title{color:var(--k-text)!important;font-weight:700}
 .box-body,.panel-body{color:var(--k-text)}
-.box-header .box-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;float:right}
-.box-header .box-tools .input-group{display:flex;width:auto!important;max-width:240px;float:none}
-.box-header .box-tools .input-group .form-control{border-radius:999px 0 0 999px!important;height:34px}
-.box-header .box-tools .input-group .input-group-btn .btn{border-radius:0 999px 999px 0!important;height:34px}
-.box-header .box-tools .btn,.box-header .box-tools .btn-sm{border-radius:999px!important;padding:6px 16px;white-space:nowrap}
 .input-group-addon{background:rgba(255,255,255,.06)!important;border:1px solid var(--k-line)!important;color:var(--k-muted)!important}
 .table,.table>thead>tr>th,.table>tbody>tr>td,.table>tbody>tr>th{color:var(--k-text)!important;border-color:var(--k-line)!important;background:transparent!important}
 .table>thead>tr>th{color:var(--k-muted)!important;text-transform:uppercase;font-size:11px;letter-spacing:.1em}
@@ -534,6 +529,43 @@ hr{border-color:var(--k-line)}
 .kz-save{width:100%;height:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 14px 34px -12px var(--k-a);transition:transform .2s,filter .2s}
 .kz-save:hover{transform:translateY(-2px);filter:brightness(1.1)}
 @media (max-width:900px){.kz-bento{grid-template-columns:1fr}.kz-span6,.kz-span4,.kz-span3,.kz-span2{grid-column:span 1}.kz-swatches{grid-template-columns:repeat(3,1fr)}}
+/* ===== v2: toolbar admin (Search + Create New) rapi ===== */
+.box-header,.box-header.with-border{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px!important}
+.box-header::before,.box-header::after{display:none!important}
+.box-header>.box-title{float:none!important;margin:0!important;display:block;flex:1 1 auto}
+.box-header>.box-tools,.box-header .box-tools{position:static!important;float:none!important;right:auto!important;top:auto!important;margin:0!important;display:flex!important;align-items:center;gap:10px;flex:0 1 auto;flex-wrap:wrap}
+.box-header .box-tools form{margin:0!important;display:flex!important}
+.box-header .box-tools .input-group,.box-header .box-tools .input-group.input-group-sm{display:flex!important;align-items:center;gap:8px;width:auto!important;max-width:none!important;float:none!important;table-layout:auto}
+.box-header .box-tools .input-group .form-control,.box-header .box-tools .form-control.pull-right{float:none!important;display:block!important;width:230px!important;height:38px!important;padding:0 18px!important;border-radius:999px!important;z-index:1}
+.box-header .box-tools .input-group-btn{display:flex!important;align-items:center;gap:8px;width:auto!important;font-size:13px!important;white-space:nowrap}
+.box-header .box-tools .input-group-btn a{display:inline-flex;text-decoration:none}
+.box-header .box-tools .btn{height:38px!important;padding:0 20px!important;margin:0!important;border-radius:999px!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;float:none!important}
+.box-header .box-tools .btn.btn-default{width:38px;padding:0!important;background:rgba(255,255,255,.07)!important;border:1px solid var(--k-line)!important;color:var(--k-a)!important}
+.box-header .box-tools .btn.btn-default:hover{background:var(--k-a)!important;color:#03101f!important}
+.box-header .box-tools .btn-primary,.box-header .box-tools .btn-success{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;color:#03101f!important;border:0!important;box-shadow:0 10px 26px -12px var(--k-a)}
+@media (max-width:640px){.box-header .box-tools,.box-header .box-tools form,.box-header .box-tools .input-group{width:100%!important}.box-header .box-tools .input-group .form-control{flex:1;width:auto!important;min-width:0}}
+
+/* ===== v2: tampilan mengikuti desain Kronos ===== */
+.skin-blue .sidebar-menu>li>a{border:1px solid var(--k-line)!important;border-radius:12px!important;margin:6px 14px!important;padding:11px 14px!important;background:rgba(255,255,255,.02)!important}
+.skin-blue .sidebar-menu>li:hover>a,.skin-blue .sidebar-menu>li.active>a{border-color:var(--k-a)!important;background:color-mix(in srgb,var(--k-a) 14%,transparent)!important;box-shadow:0 0 22px -6px var(--k-a);color:#fff!important;padding-left:14px!important}
+.sidebar-menu>li>a>.fa,.sidebar-menu>li>a>.fas{color:var(--k-a);width:22px}
+.main-header .logo .logo-lg,.main-header .logo .logo-mini{font-weight:900;letter-spacing:.22em;text-transform:uppercase;background:linear-gradient(90deg,var(--k-a),var(--k-a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.content-header>h1{text-transform:uppercase;letter-spacing:.06em;font-size:20px!important}
+.small-box,.small-box[class*="bg-"]{background:var(--k-panel)!important;color:var(--k-text)!important}
+.small-box h3{color:var(--k-a)!important;font-weight:800}
+.small-box p{color:var(--k-muted)!important}
+.small-box .icon{color:color-mix(in srgb,var(--k-a) 16%,transparent)!important}
+.small-box>.small-box-footer{background:rgba(255,255,255,.05)!important;color:var(--k-text)!important;border-radius:0 0 16px 16px}
+.info-box-icon{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;border-radius:14px 0 0 14px!important}
+.info-box-content{color:var(--k-text)}
+@media (min-width:1024px){
+  [class*="SubNavigation"]{position:fixed!important;left:0;top:56px;bottom:0;width:240px;z-index:50;overflow-y:auto;padding:14px 12px!important;border-right:1px solid var(--k-line)!important;border-bottom:0!important;height:auto!important}
+  [class*="SubNavigation"]>div{display:flex!important;flex-direction:column!important;align-items:stretch!important;max-width:none!important;height:auto!important;gap:8px;margin:0!important;padding:0!important}
+  [class*="SubNavigation"] a{display:flex!important;align-items:center;height:auto!important;padding:11px 14px!important;border:1px solid var(--k-line)!important;border-radius:12px!important;background:rgba(255,255,255,.02)}
+  [class*="SubNavigation"] a:hover,[class*="SubNavigation"] a.active,[class*="SubNavigation"] a[aria-current]{border-color:var(--k-a)!important;background:color-mix(in srgb,var(--k-a) 14%,transparent)!important;box-shadow:0 0 22px -6px var(--k-a)!important;color:#fff!important}
+  [class*="SubNavigation"] ~ div{margin-left:240px}
+}
+
 KRONOS_CSS
 
 # ------------------------------ JS ------------------------------------
