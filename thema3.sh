@@ -1021,7 +1021,12 @@ cat > "$P/public/kx/theme.js" <<'JS'
     if (!u) {
       u = h('div'); u.id = 'kx-up';
       const c = h('div', 'kx-card'), title = h('p', '', 'Mengunggah file...'), bar = h('div', 'kx-lb'), fi = h('i'), tx = h('b', '', '0%');
-      bar.append(fi, tx); c.append(title, bar); u.append(c); b.append(u);
+      const hint = h('small', '', 'Ketuk untuk lihat daftar / batalkan');
+      hint.style.cssText = 'display:block;margin-top:8px;font-size:11px;opacity:.65';
+      bar.append(fi, tx); c.append(title, bar, hint); u.append(c); b.append(u);
+      /* ketuk bar buatan sendiri -> buka dialog "File Uploads" bawaan (tombolnya disembunyikan, tapi tetap bisa diklik lewat kode) */
+      c.style.cursor = 'pointer';
+      c.addEventListener('click', () => { const nb = $('button[data-kxnuke]'); if (nb) nb.click(); });
       u.__set = (p) => { fi.style.width = p + '%'; tx.textContent = Math.round(p) + '%'; };
       u.__title = title;
     }
