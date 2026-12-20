@@ -351,7 +351,10 @@ cat > "$PANEL/resources/views/theme/admin.blade.php" <<'TC_ADMIN'
             <div class="tcp-row">
                 <label class="btn btn-primary">Pilih audio/video<input type="file" hidden id="musFile" accept="audio/*,video/*,.mkv,.avi,.mov,.flac,.m4a,.opus"></label>
                 <button type="button" class="btn btn-default" id="musDel">Hapus</button>
-                <label class="tcp-switch" style="margin-left:auto"><input type="checkbox" id="musOn" {{ ($cfg['music_on'] ?? true) ? 'checked' : '' }}><i></i></label>
+                </div>
+            <div class="tcp-row">
+                <label class="tcp-switch"><input type="checkbox" id="musOn" {{ ($cfg['music_on'] ?? true) ? 'checked' : '' }}><i></i></label>
+                <b>Putar musik latar</b>
             </div>
             <label class="tcp-lbl">Volume <span id="volVal">{{ (int) ($cfg['volume'] ?? 40) }}%</span></label>
             <input type="range" id="vol" min="0" max="100" value="{{ (int) ($cfg['volume'] ?? 40) }}">
@@ -565,10 +568,10 @@ button[data-tc-state=success]{background:linear-gradient(145deg,#bbf7d0,#34d399)
 /* =================== ADMIN (AdminLTE) — semua menu =================== */
 .wrapper,.content-wrapper,.right-side,.main-footer{background:transparent!important;border:0!important;color:var(--tc-tx)!important}
 .main-footer{color:var(--tc-mut)!important}
-.main-header .logo,.main-header .navbar{background:color-mix(in srgb,var(--tc-s0) 94%,transparent)!important;border:0!important;color:var(--tc-tx)!important;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.main-header .logo,.main-header .navbar{background:var(--tc-s0)!important;border:0!important;color:var(--tc-tx)!important;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .main-header .navbar .nav>li>a,.main-header .navbar .sidebar-toggle,.main-header .logo{color:var(--tc-tx)!important}
 .main-header .navbar .nav>li>a:hover,.main-header .navbar .sidebar-toggle:hover{background:var(--tc-s1)!important}
-.main-sidebar,.left-side{background:color-mix(in srgb,var(--tc-s0) 94%,transparent)!important;box-shadow:8px 0 30px rgba(0,0,0,.28)}
+.main-sidebar,.left-side{background:var(--tc-s0)!important;box-shadow:8px 0 30px rgba(0,0,0,.28)}
 .sidebar-menu>li>a{border-left:0!important;border-radius:16px;margin:3px 10px;padding:11px 14px;color:var(--tc-mut)!important;background:transparent!important}
 .sidebar-menu>li:hover>a{background:var(--tc-s1)!important;color:var(--tc-tx)!important}
 .sidebar-menu>li.active>a{background:linear-gradient(145deg,var(--tc-a2),var(--tc-a))!important;color:var(--tc-on-a)!important;box-shadow:var(--tc-clay-sm);font-weight:800}
@@ -622,8 +625,17 @@ hr{border-color:rgba(255,255,255,.08)}
 .btn.disabled,.btn[disabled]{opacity:.5}
 .input-group .form-control,.input-group-addon,.input-group-btn>.btn{border-radius:16px!important}
 .input-group-addon{background:var(--tc-s2)!important;color:var(--tc-tx)!important;border:0!important;box-shadow:var(--tc-clay-sm)!important}
-.input-group-btn>.btn{margin-left:8px}
-.input-group .form-control:not(:first-child){margin-left:6px}
+/* toolbar header: judul + search + tombol cari + Create New (semua menu admin) */
+.box-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.box-header::before,.box-header::after{display:none!important}
+.box-header .box-title{margin:0;flex:1 1 auto}
+.box-header .box-tools{position:static!important;float:none!important;margin:0!important;display:flex;align-items:center;flex:0 1 auto;max-width:100%}
+.box-header .box-tools form{margin:0;width:100%}
+.box-header .box-tools .input-group{display:flex!important;align-items:center;gap:8px;width:100%!important;float:none!important}
+.box-header .box-tools .input-group .form-control{flex:1 1 140px;min-width:0;width:auto!important;float:none!important;height:36px;margin:0!important}
+.box-header .box-tools .input-group-btn{display:flex!important;width:auto!important;gap:8px;align-items:center;white-space:nowrap}
+.box-header .box-tools .input-group-btn>.btn,.box-header .box-tools .input-group-btn a .btn,.box-header .box-tools>.btn{margin:0!important;float:none}
+@media(max-width:767px){.box-header .box-tools{width:100%}}
 .form-control[disabled],.form-control[readonly]{opacity:.7}
 .has-error .form-control{box-shadow:var(--tc-inset),0 0 0 2px #fb7185!important}
 
@@ -679,7 +691,10 @@ pre,code,kbd{background:var(--tc-s0)!important;color:var(--tc-a2)!important;bord
 .tcp input[type=range]{width:100%}
 .tcp-sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tcp-sw{height:92px;border:0;border-radius:24px;cursor:pointer;color:#150f2b;font:800 15px var(--tc-font);text-align:left;padding:14px;box-shadow:var(--tc-clay-sm);display:flex;flex-direction:column;justify-content:flex-end}
-.tcp-sw small{opacity:.7;font-weight:700;font-size:11px}
+.tcp-sw small{color:#150f2b!important;opacity:.8;font-weight:800;font-size:11px}
+.tcp input[type=file]{display:none!important}
+.tcp .btn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0}
+.tcp-row b{font-size:14px}
 .tcp-sw:hover{transform:translateY(-3px)}.tcp-sw.on{outline:3px solid var(--tc-tx);outline-offset:3px}
 .tcp-thumb{height:150px;border-radius:22px;overflow:hidden;background:var(--tc-s0);box-shadow:var(--tc-inset);display:grid;place-items:center;color:var(--tc-mut);font-size:13px}
 .tcp-thumb img,.tcp-thumb video{width:100%;height:100%;object-fit:cover}
