@@ -215,7 +215,6 @@ class KxThemeController extends Controller
         $s['welcome'] = $s['welcome'] ?: self::DEFAULTS['welcome'];
         $s['footer_size'] = (int) $s['footer_size'];
         $s['footer_text'] = trim(strip_tags((string) $s['footer_text']));
-        // terima "@nama", "t.me/nama", atau "nama"
         foreach (['tg_install', 'tg_dev', 'tg_channel'] as $k) {
             $v = preg_replace('~^\s*(https?://)?((t|telegram)\.me/)?@?~i', '', (string) $s[$k]);
             $s[$k] = substr(preg_replace('/[^A-Za-z0-9_]/', '', $v), 0, 32);
@@ -272,7 +271,6 @@ class KxThemeController extends Controller
         if (!str_starts_with($mime, 'video/') && !in_array($ext, self::VIDEO_EXT, true)) {
             $this->fail('bg_file', 'Format latar tidak didukung.');
         }
-        // -an membuang suara video
         $this->ffmpeg('bg_file', $file->getRealPath(), public_path("kx/uploads/$name.mp4"), [
             '-an', '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast',
             '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
@@ -477,7 +475,7 @@ h1,h2,h3,h4,.box-title{font-family:'Archivo Black',sans-serif!important;color:va
 .kx-surface .kx-surface{background-color:var(--card2)!important}
 .kx-text,.kx-text::placeholder{color:var(--ink)!important}
 .kx-clear{background:transparent!important;box-shadow:none!important}
-.kx-gone{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+.kx-gone,.kx-gone *{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
 
 /* ===== tombol ===== */
 .btn,#app button:not([role=switch]):not(.kx-plain),#app a[class*="Button"],.sweet-alert button,input[type=submit],::file-selector-button,.kx-btn{font-family:'Space Grotesk',sans-serif!important;font-weight:700!important;text-transform:none!important;border:2px solid var(--line)!important;border-radius:12px!important;box-shadow:0 3px 0 var(--line)!important;background-image:none!important;transition:transform .12s,box-shadow .12s}
@@ -1103,35 +1101,50 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
-  /* bar upload bawaan: elemen kosong berisi spinner/ikon di atas tombol aksi */
+  /* bar upload bawaan: elemen di antara tab/bar upload kustom dan baris tombol aksi */
   function killNative() {
-    const app = $('#app'); if (!app) return;
-    const btns = [...app.querySelectorAll('button')].filter((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
-    if (!btns.length) return;
-    const bottom = Math.min(...btns.map((x) => x.getBoundingClientRect().top));
-    const sub = $('[class*="SubNavigation"]', app), up = $('#kx-up');
-    let top = sub ? sub.getBoundingClientRect().bottom : 0;
-    if (up && up.offsetHeight) top = Math.max(top, up.getBoundingClientRect().bottom);
-    app.querySelectorAll('div,section,span').forEach((el) => {
-      if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm')) return;
-      if (el.querySelector('button,a,input,table,select,textarea,img,video')) return;
-      if ((el.innerText || '').trim()) return;
-      const r = el.getBoundingClientRect();
-      if (r.width < 180 || r.height < 18 || r.height > 150) return;
-      if (r.top < top - 8 || r.bottom > bottom + 8) return;
-      const hasIndicator = !!el.querySelector('svg,i,[class*="Spinner"],[class*="spinner"],[class*="Progress"],[class*="progress"]');
-      if (!hasIndicator && !el.classList.contains('kx-box') && !el.classList.contains('kx-surface')) return;
-      let t = el;
-      while (
-        t.parentElement &&
-        t.parentElement.id !== 'app' &&
-        t.parentElement.children.length === 1 &&
-        !(t.parentElement.innerText || '').trim() &&
-        t.parentElement.getBoundingClientRect().height <= 165
+    const app = $('#app');
+    if (!app || !/^\/server\/[^/]+\/files/.test(location.pathname)) return;
+
+    const actionBtn = [...app.querySelectorAll('button')].find((x) =>
+      /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim())
+    );
+    if (!actionBtn) return;
+
+    const actionRow = actionBtn.closest('div');
+    const rowTop = (actionRow || actionBtn).getBoundingClientRect().top;
+    const sub = $('[class*="SubNavigation"]', app);
+    const up = $('#kx-up');
+    const topBound = Math.max(
+      sub ? sub.getBoundingClientRect().bottom : 0,
+      up && up.offsetHeight ? up.getBoundingClientRect().bottom : 0
+    );
+
+    app.querySelectorAll('div').forEach((el) => {
+      if (
+        el === app ||
+        el === actionRow ||
+        el.contains(actionBtn) ||
+        el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"],[role="dialog"],.xterm')
       ) {
-        t = t.parentElement;
+        return;
       }
-      t.classList.add('kx-gone');
+      if (el.querySelector('button,a,input,select,textarea,table,img,video')) return;
+
+      const r = el.getBoundingClientRect();
+      const inBand = r.width >= 180 && r.height >= 16 && r.height <= 140 && r.top >= topBound - 12 && r.bottom <= rowTop + 8;
+      if (inBand) {
+        let target = el;
+        while (
+          target.parentElement &&
+          target.parentElement !== app &&
+          target.parentElement.children.length === 1 &&
+          target.parentElement.getBoundingClientRect().height <= 160
+        ) {
+          target = target.parentElement;
+        }
+        target.classList.add('kx-gone');
+      }
     });
   }
 
@@ -1296,7 +1309,6 @@ cat > "$P/public/kx/theme.js" <<'JS'
     let top = null;
     try { if (window !== window.top && typeof window.top.kxInit === 'function') top = window.top; } catch (e) { top = null; }
     if (top) {
-      /* dibuka lewat bingkai: musik diputar di halaman induk supaya tidak terpotong saat pindah halaman */
       try { top.kxInit(K); } catch (e) {}
       ['pointerdown', 'touchend', 'keydown', 'click'].forEach((n) => d.addEventListener(n, () => { try { top.kxGesture(); } catch (e) {} }, true));
       if (K.music) mountPlayer({
@@ -1395,7 +1407,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e6d0}
   function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
   var pref=store('kx-pref');
   var bgc=store('kx-bgc');if(bgc)document.documentElement.style.background=bgc;
-  /* tombol musik digambar oleh halaman panel (di header); di sini hanya audio dan kendalinya */
   function cb(){try{if(window.kxCb)window.kxCb(a.paused,a.muted)}catch(e){}}
   function want(){return pref?pref==='on':!!(K&&K.autoplay)}
   function play(){if(K&&K.music&&want()&&a.paused&&a.getAttribute('src'))a.play().then(cb).catch(function(){})}
@@ -1409,7 +1420,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e6d0}
   a.onplay=a.onpause=cb;
   a.addEventListener('timeupdate',function(){store('kx-time',a.currentTime)});
   ['pointerdown','touchend','keydown'].forEach(function(n){document.addEventListener(n,play,true)});
-  /* dipanggil oleh halaman panel di dalam bingkai setiap kali selesai dimuat */
   function art(n,p){try{var w=String(n||'P').trim().split(/\s+/).filter(Boolean),t=(w.length>1?w[0][0]+w[1][0]:(w[0]||'P')[0]).toUpperCase(),c=document.createElement('canvas'),x;c.width=c.height=512;x=c.getContext('2d');p=p||{};x.fillStyle=p.pri||'#d6291e';x.fillRect(0,0,512,512);x.lineWidth=24;x.strokeStyle=p.ink||'#1a1613';x.strokeRect(12,12,488,488);x.fillStyle=p.acc||'#efc048';x.font='bold '+(t.length>1?230:300)+'px Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,276);return c.toDataURL('image/png')}catch(e){return ''}}
   window.kxInit=function(k){
     K=k;var p=k.pal||{};
@@ -1425,7 +1435,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e6d0}
     cb();play();
     if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:k.brand||'Panel',artist:'KruzzyX',artwork:[{src:art(k.brand,k.pal),sizes:'512x512',type:'image/png'}]})}catch(e){}}
   };
-  /* alamat browser mengikuti halaman di dalam bingkai */
   function sync(){
     try{
       var l=f.contentWindow.location;if(l.href==='about:blank')return;
