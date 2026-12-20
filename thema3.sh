@@ -1103,7 +1103,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     s.__p();
   }
 
-  /* bar upload bawaan: elemen kosong (tanpa teks/tombol) yang berada di antara tab dan baris tombol Create Directory */
+  /* bar upload bawaan: elemen di antara tab/bar upload kustom dan baris tombol aksi */
   function killNative() {
     const app = $('#app'); if (!app) return;
     const btns = [...app.querySelectorAll('button')].filter((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
@@ -1115,10 +1115,11 @@ cat > "$P/public/kx/theme.js" <<'JS'
     if (up && up.offsetHeight) top = Math.max(top, up.getBoundingClientRect().bottom);
     app.querySelectorAll('div,section,span').forEach((el) => {
       if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"]')) return;
+      if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea')) return;
       if (el.offsetWidth < 200 || el.offsetHeight < 20 || el.offsetHeight > 160) return;
       const r = el.getBoundingClientRect();
-      if (r.top < top - 2 || r.top > bottom + 4 || r.bottom > rowEnd + 2) return;
-      if (el.querySelector('input,img,canvas,video,table,select,textarea') || (el.innerText || '').trim()) return;
+      if (r.top < top - 4 || r.top > bottom + 4 || r.bottom > rowEnd + 4) return;
+      if ((el.innerText || '').trim()) return;
       el.classList.add('kx-gone');
     });
   }
@@ -1180,16 +1181,24 @@ cat > "$P/public/kx/theme.js" <<'JS'
       });
     }
 
-    /* Files: sembunyikan bar upload bawaan (kosong, hanya ikon) karena sudah ada bar persen sendiri */
+    /* Files: sembunyikan bar upload bawaan karena sudah ada bar persen sendiri */
     if (/^\/server\/[^/]+\/files/.test(path)) {
-      d.querySelectorAll('.kx-gone').forEach((g) => { if (g.textContent.trim() || g.querySelector('input,img,canvas,video,table,select,textarea')) g.classList.remove('kx-gone'); });
+      const actionBtn = [...d.querySelectorAll('#app button')].find((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
+      const btnTop = actionBtn ? actionBtn.getBoundingClientRect().top : Infinity;
+      const sub = $('#app [class*="SubNavigation"]'), up = $('#kx-up');
+      const topLimit = Math.max(
+        sub ? sub.getBoundingClientRect().bottom : 0,
+        up && up.offsetHeight ? up.getBoundingClientRect().bottom : 0
+      );
+      d.querySelectorAll('.kx-gone').forEach((g) => { if (g.textContent.trim() || g.querySelector('input,button,a,img,canvas,video,table,select,textarea')) g.classList.remove('kx-gone'); });
       d.querySelectorAll('#app div').forEach((el) => {
         if (el.classList.contains('kx-gone') || el.closest('#kx-up,.kx-gone,.kx-banner,.kx-foot,.kx-menu,.kx-player,.xterm')) return;
-        const w = el.offsetWidth, ht = el.offsetHeight;
-        if (w < 220 || ht < 24 || ht > 140) return;
-        if (!el.querySelector('svg,[class*="Spinner"]') || el.querySelector('input,button,a,img,canvas,video,table') || el.textContent.trim()) return;
+        if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea') || el.textContent.trim()) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 200 || r.height < 20 || r.height > 150) return;
+        if (r.top < topLimit - 4 || r.bottom > btnTop + 4) return;
         let t = el;
-        while (t.parentElement && t.parentElement.id !== 'app' && t.parentElement.children.length === 1 && !t.parentElement.textContent.trim() && t.parentElement.offsetHeight < 110) t = t.parentElement;
+        while (t.parentElement && t.parentElement.id !== 'app' && t.parentElement.children.length === 1 && !t.parentElement.textContent.trim() && t.parentElement.offsetHeight < 120) t = t.parentElement;
         t.classList.add('kx-gone');
       });
     }
