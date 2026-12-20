@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  KruzzyX Neobrutalism Theme - Pterodactyl Panel 1.x
+#  KruzzyX Neobrutalism Theme v2 - Pterodactyl Panel 1.x
 #  Pasang  : sudo bash thema.sh
 #  Hapus   : sudo bash thema.sh uninstall
 #  Path    : PANEL_DIR=/path/panel sudo -E bash thema.sh
@@ -343,8 +343,12 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
         <div class="box">
             <div class="box-header with-border"><h3 class="box-title">Latar belakang</h3></div>
             <div class="box-body">
-                <label>Pilih file gambar atau video</label>
-                <input class="form-control" type="file" name="bg_file" accept="image/*,video/*">
+                <label>Pilih gambar atau video dari Galeri</label>
+                <input type="file" name="bg_file" id="kx-bgin" accept="image/*,video/*" class="kx-hide">
+                <div class="kx-pick">
+                    <button type="button" class="btn" data-kx-pick="kx-bgin" data-accept="image/*,video/*">Pilih dari Galeri</button>
+                    <span class="text-muted kx-fname" id="kx-name-bg_file">Belum ada file</span>
+                </div>
                 <p class="text-muted">Maks 100 MB. Gambar atau video format apa saja. Suara video otomatis dibuang.</p>
                 <div class="kx-prev" id="kx-bgprev" @unless($s['bg']) style="display:none" @endunless>
                     @if($s['bg'] && $s['bg_type'] === 'video')<video src="/kx/uploads/{{ $s['bg'] }}" muted loop autoplay playsinline></video>
@@ -358,9 +362,14 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
         <div class="box">
             <div class="box-header with-border"><h3 class="box-title">Musik</h3></div>
             <div class="box-body">
-                <label>Pilih file audio atau video (diambil suaranya saja)</label>
-                <input class="form-control" type="file" name="music_file" accept="audio/*,video/*">
-                <p class="text-muted">Maks 100 MB. Audio atau video format apa saja, disimpan sebagai mp3.</p>
+                <label>Pilih sumber musik</label>
+                <input type="file" name="music_file" id="kx-muin" accept="audio/*,video/*" class="kx-hide">
+                <div class="kx-pick">
+                    <button type="button" class="btn" data-kx-pick="kx-muin" data-accept="video/*">Dari Galeri</button>
+                    <button type="button" class="btn" data-kx-pick="kx-muin" data-accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.opus">Dari File</button>
+                    <span class="text-muted kx-fname" id="kx-name-music_file">Belum ada file</span>
+                </div>
+                <p class="text-muted">Maks 100 MB. "Dari Galeri" untuk video (diambil suaranya saja), "Dari File" untuk mp3 dan sejenisnya. Disimpan sebagai mp3.</p>
                 <div class="kx-prev" id="kx-auprev" @unless($s['music']) style="display:none" @endunless>
                     @if($s['music'])<audio controls src="/kx/uploads/{{ $s['music'] }}"></audio>@endif
                 </div>
@@ -512,20 +521,34 @@ code,pre,kbd,.code{background:color-mix(in srgb,var(--acc) 30%,var(--card))!impo
 .CodeMirror,.CodeMirror *,.cm-editor,.cm-editor *,.ace_editor,.ace_editor *{font-family:'Space Mono',ui-monospace,monospace!important;box-shadow:none}
 .CodeMirror,.ace_editor,.kx-term{border:3px solid var(--line)!important;border-radius:14px!important;overflow:hidden}
 .kx-term,.xterm-viewport{background:#1c1c1c!important}
-body.kx-dash #app [class*="SpinnerComponent"]{width:min(100%,640px)!important;height:150px!important;margin:12px auto!important;border:2.5px solid var(--line)!important;border-radius:18px!important;animation:kx-shim 1.2s linear infinite!important;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%!important}
 #app button [class*="SpinnerComponent"]{width:1rem!important;height:1rem!important;margin:0!important;border-width:2px!important;border-radius:50%!important}
-@keyframes kx-shim{to{background-position:-200% 0}}
-.kx-skel{height:110px;margin-bottom:16px;border:2.5px solid var(--line);border-radius:18px;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%;animation:kx-shim 1.2s linear infinite}
 .kx-servers{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
 .kx-servers>*{margin:0!important}
 
 /* ===== login ===== */
-body.kx-auth #app form>div{background:var(--card)!important;border:3px solid var(--line)!important;border-radius:24px!important;box-shadow:0 10px 0 var(--line)!important;padding:28px!important}
+body.kx-auth #app form>div{background:radial-gradient(color-mix(in srgb,var(--ink) 11%,transparent) 1.5px,transparent 1.5px) 0 0/16px 16px,var(--card)!important;border:3px solid var(--line)!important;border-radius:24px!important;box-shadow:0 10px 0 var(--line)!important;padding:44px 24px 28px!important}
 body.kx-auth #app form>div *{color:var(--ink)}
 body.kx-auth #app h2{font-size:clamp(20px,6vw,30px)!important}
 body.kx-auth #app button[type=submit]{width:100%;background:var(--pri)!important;color:#fff!important;padding:14px!important}
 body.kx-auth #app button[type=submit] *{color:#fff}
 body.kx-auth #app a{color:var(--ink)!important}
+body.kx-auth #app input[name=username],body.kx-auth #app input[name=password]{background-repeat:no-repeat!important;background-position:14px center!important;background-size:22px!important;padding-left:48px!important}
+body.kx-auth #app input[name=username]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23807a70' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0'/%3E%3C/svg%3E")!important}
+body.kx-auth #app input[name=password]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23807a70' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2'/%3E%3C/svg%3E")!important}
+.kx-lock{position:relative;z-index:2;width:68px;height:68px;margin:0 auto -34px;display:grid;place-items:center;border:3px solid var(--line);border-radius:50%;box-shadow:0 5px 0 var(--line);background:var(--acc);color:var(--on-acc);transform:rotate(-6deg)}
+.kx-lock svg{width:32px;height:32px}
+.kx-stickers{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.kx-stick{position:absolute;border:3px solid var(--line);box-shadow:0 6px 0 var(--line);transform:rotate(var(--r,0deg));animation:kx-float 5s ease-in-out infinite}
+@keyframes kx-float{50%{transform:translateY(-14px) rotate(var(--r,0deg))}}
+body.kx-auth #app button.kx-lbtn{display:flex!important;align-items:center;justify-content:center;overflow:hidden}
+body.kx-auth #app button.kx-lbtn:not([data-kxs])::after{content:"\2192";margin-left:12px;font-size:22px;line-height:1}
+body.kx-auth #app button.kx-lbtn[data-kxs=p]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--kxp,0%);background:rgba(255,255,255,.3);transition:width .15s}
+
+/* ===== bar loading dengan persen ===== */
+.kx-lb{display:block!important;position:relative;width:min(86%,420px)!important;height:28px!important;margin:16px auto!important;border:2.5px solid var(--line)!important;border-radius:99px!important;background:var(--card)!important;box-shadow:0 3px 0 var(--line);overflow:hidden;animation:none!important}
+.kx-lb>:not(i):not(b){display:none!important}
+.kx-lb i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);transition:width .15s}
+.kx-lb b{position:absolute;inset:0;display:grid;place-items:center;font:700 13px 'Space Mono',monospace!important;color:var(--ink);text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
 
 /* ===== banner, footer, menu ===== */
 .kx-banner{margin:10px 12px 16px;padding:20px 10px 16px;text-align:center;border:3px solid var(--line);border-radius:26px;box-shadow:0 7px 0 var(--line);background:linear-gradient(135deg,var(--pri),var(--acc));overflow:hidden}
@@ -565,6 +588,9 @@ body.kx-auth #app a{color:var(--ink)!important}
 .kx-switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:#fff;transition:left .2s}
 .kx-switch input:checked+span{background:#2f9a5f}
 .kx-switch input:checked+span::after{left:31px}
+.kx-pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.kx-pick .btn{flex:1 1 140px;padding:12px}
+.kx-pick .kx-fname{flex:1 1 100%;font-size:13px;overflow-wrap:anywhere}
 
 /* ===== tombol musik ===== */
 .kx-player{position:fixed;right:12px;bottom:18px;z-index:8000;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -609,11 +635,19 @@ body.kx-auth #app a{color:var(--ink)!important}
 #app .kx-file.kx-doc{background:color-mix(in srgb,#2f9a5f 20%,var(--card))!important}
 #app .kx-file>a,#app .kx-file>a *{background:transparent!important}
 #app .kx-file input[type=checkbox]{border:2px solid var(--line)!important}
-/* console diberi jarak */
+/* console: kotak sedang, ada jarak kiri-kanan */
 .xterm{padding:12px 14px!important}
 .kx-term{margin:0;box-sizing:border-box;max-width:100%}
+#app .kx-term,#app .kx-termwrap{height:55vh!important;height:55dvh!important;min-height:300px!important;max-height:none!important}
 #app .kx-cmd{margin:14px 0 16px;width:100%;max-width:100%;box-sizing:border-box}
 #app .kx-cmd input{padding-top:12px;padding-bottom:12px;border-radius:14px!important}
+.kx-conroot{width:calc(100% - 32px)!important;max-width:calc(100% - 32px)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;min-width:0!important}
+.kx-conroot>*{box-sizing:border-box;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+/* kartu statistik server: grid 2 kolom, ada jarak */
+#app .kx-statgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;width:calc(100% - 32px)!important;margin:16px auto!important;box-sizing:border-box}
+#app .kx-stat{background:var(--card)!important;border:2.5px solid var(--line)!important;border-radius:16px!important;box-shadow:0 4px 0 var(--line)!important;padding:12px 14px!important;margin:0!important;min-width:0;overflow:hidden}
+#app .kx-stat::before,#app .kx-stat::after{display:none!important}
+#app .kx-stat p{font:700 11px 'Space Mono',monospace!important;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
 #app [class*="SubNavigation"],#app [class*="SubNavigation"] *{scrollbar-width:none}
 #app [class*="SubNavigation"] ::-webkit-scrollbar,#app [class*="SubNavigation"]::-webkit-scrollbar{display:none}
 /* footer menempel di paling bawah */
@@ -658,11 +692,8 @@ body.kx-has-music .kx-foot{padding-left:72px;padding-right:72px}
 .kx-prev img,.kx-prev video{display:block;width:100%;max-height:220px;object-fit:cover}
 .kx-prev audio{display:block;width:100%}
 #kx-saving{position:fixed;inset:0;z-index:99995;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 75%,transparent)}
-#kx-saving .kx-card{padding:26px;text-align:center;max-width:380px}
-.kx-conroot{width:calc(100% - 44px)!important;max-width:calc(100% - 44px)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;min-width:0!important}
-.kx-conroot>*{box-sizing:border-box;max-width:100%!important;margin-left:0!important;margin-right:0!important}
-#app [class*="SpinnerComponent"]{color:var(--pri)}
-#app [class*="SpinnerComponent"] circle{stroke:var(--pri)}
+#kx-saving .kx-card{padding:26px;text-align:center;width:min(100%,380px)}
+#kx-saving .kx-lb{width:100%!important}
 .grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 body.kx-auth #app .kx-banner{margin:0 0 18px}
 body.kx-auth #app button.kx-lbtn[data-kxs]{position:relative;font-size:0!important}
@@ -684,6 +715,22 @@ cat > "$P/public/kx/theme.js" <<'JS'
   const tgUrl = (n) => 'https://t.me/' + encodeURIComponent(n);
   const open = (n) => window.open(tgUrl(n), '_blank', 'noopener');
 
+  /* bar loading + persen (pengganti ikon muter) */
+  const bars = new Set();
+  function makeBar(el, manual) {
+    if (el.dataset.kxlb) return null;
+    el.dataset.kxlb = '1'; el.classList.add('kx-lb');
+    const f = h('i'), t = h('b', '', '0%'); el.append(f, t);
+    const o = { p: 0, el, set(p) { o.p = p; f.style.width = p + '%'; t.textContent = Math.round(p) + '%'; } };
+    if (!manual) bars.add(o);
+    return o;
+  }
+  setInterval(() => bars.forEach((o) => {
+    if (!o.el.isConnected) { bars.delete(o); return; }
+    o.set(o.p + (92 - o.p) * .06);
+  }), 120);
+  const loaderEl = () => { const e = h('div'); makeBar(e); return e; };
+
   /* latar belakang */
   if (K.bg) {
     const wrap = h('div'); wrap.id = 'kx-bg';
@@ -700,6 +747,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     home: 'M3 11l9-8 9 8M5 10v10h14V10', admin: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', tema: 'M14 4l6 6-9 9H5v-6z',
     exit: 'M10 6l-6 6 6 6M4 12h16', logout: 'M10 4H4v16h6M14 8l4 4-4 4M9 12h9', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     vol: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6', note: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2',
   };
   const svg = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PATHS[n] + '"/></svg>';
   const menu = h('div', 'kx-menu kx-card'); b.append(menu);
@@ -805,12 +853,48 @@ cat > "$P/public/kx/theme.js" <<'JS'
     });
     tables();
     if (content) new MutationObserver(tables).observe(content, { childList: true, subtree: true });
+
+    /* simpan tema: upload dengan bar persen sungguhan */
     const form = $('#kx-form');
     if (form) form.addEventListener('submit', (e) => {
       const size = [...form.querySelectorAll('input[type=file]')].reduce((n, i) => n + (i.files[0]?.size || 0), 0);
       if (size > 100 * 1024 * 1024) { e.preventDefault(); alert('Total file maksimal 100 MB sekali simpan. Unggah latar dan musik bergantian.'); return; }
-      const o = h('div'), c = h('div', 'kx-card'); o.id = 'kx-saving';
-      c.append(h('h3', '', 'Menyimpan tema...'), h('p', '', 'Memproses file bisa beberapa menit. Jangan tutup halaman ini.')); o.append(c); b.append(o);
+      e.preventDefault();
+      const o = h('div'), c = h('div', 'kx-card'), barEl = h('div'), title = h('h3', '', 'Menyimpan tema...'), note = h('p', '', 'Memproses file bisa beberapa menit. Jangan tutup halaman ini.');
+      o.id = 'kx-saving'; const ctl = makeBar(barEl, true);
+      c.append(title, barEl, note); o.append(c); b.append(o);
+      let t2;
+      const fail = (msg) => { clearInterval(t2); o.remove(); alert(msg); };
+      const x = new XMLHttpRequest();
+      x.open('POST', form.action);
+      x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+      x.setRequestHeader('Accept', 'application/json');
+      x.upload.onprogress = (ev) => { if (ev.lengthComputable) ctl.set(ev.loaded / ev.total * 60); };
+      x.upload.onload = () => { ctl.set(Math.max(ctl.p, 60)); note.textContent = 'Memproses file di server...'; t2 = setInterval(() => ctl.set(ctl.p + (95 - ctl.p) * .04), 200); };
+      x.onerror = () => fail('Gagal terhubung ke server.');
+      x.onload = () => {
+        clearInterval(t2);
+        if (x.status === 422) {
+          let m = 'Data tidak valid.';
+          try { const er = JSON.parse(x.responseText).errors; m = Object.values(er)[0][0]; } catch (err) {}
+          return fail(m);
+        }
+        if (x.status === 413) return fail('File terlalu besar. Naikkan client_max_body_size di nginx.');
+        if (x.status >= 400) return fail('Gagal menyimpan (kode ' + x.status + ').');
+        ctl.set(100); title.textContent = 'Tema tersimpan!'; note.textContent = 'Memuat ulang...';
+        setTimeout(() => { location.href = form.action; }, 700);
+      };
+      x.send(new FormData(form));
+    });
+
+    /* tombol pilih file: Galeri atau File */
+    d.querySelectorAll('[data-kx-pick]').forEach((btn) => btn.addEventListener('click', () => {
+      const i = $('#' + btn.dataset.kxPick); if (!i) return;
+      i.accept = btn.dataset.accept; i.click();
+    }));
+    ['bg_file', 'music_file'].forEach((n) => {
+      const i = $('input[name=' + n + ']'), l = $('#kx-name-' + n);
+      if (i && l) i.addEventListener('change', () => { l.textContent = i.files[0] ? i.files[0].name : 'Belum ada file'; });
     });
     /* pratinjau file yang baru dipilih */
     const prev = (name, id, mk) => {
@@ -826,20 +910,20 @@ cat > "$P/public/kx/theme.js" <<'JS'
       const e = h(f.type.startsWith('video/') ? 'video' : 'audio'); e.src = u; e.controls = true; e.playsInline = true; return e;
     });
     const fs = $('#kx-fs'), fv = $('#kx-fsv'); if (fs && fv) fs.addEventListener('input', () => { fv.textContent = fs.value; });
-    /* skeleton saat pindah halaman */
+    /* bar loading saat pindah halaman */
     d.querySelectorAll('.sidebar-menu a[href^="/"], .sidebar-menu a[href^="' + location.origin + '"]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || !content) return;
-      content.textContent = ''; for (let i = 0; i < 3; i++) content.append(h('div', 'kx-skel'));
+      content.textContent = ''; content.append(loaderEl());
     }));
     window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   }
 
   /* ===== CLIENT (React) ===== */
-  const SKIP = '.xterm,.CodeMirror,.cm-editor,.ace_editor,.kx-banner,.kx-menu,.kx-top,.kx-player,.kx-foot,#kx-splash,#kx-bg,svg';
+  const SKIP = '.xterm,.CodeMirror,.cm-editor,.ace_editor,.kx-banner,.kx-menu,.kx-top,.kx-player,.kx-foot,.kx-lb,.kx-lock,.kx-stickers,#kx-splash,#kx-bg,svg';
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   /* cat ulang setiap elemen gelap/putih supaya tidak ada yang terlewat */
   function paint(el) {
-    if (el.nodeType !== 1 || el.closest(SKIP)) return;
+    if (el.nodeType !== 1 || el.dataset.kxlb || el.closest(SKIP)) return;
     el.classList.remove('kx-surface', 'kx-box', 'kx-text', 'kx-pri', 'kx-danger', 'kx-ok', 'kx-acc');
     const cs = getComputedStyle(el), [r, g, bl, a = 1] = rgb(cs.backgroundColor);
     const sat = Math.max(r, g, bl) - Math.min(r, g, bl), lum = .299 * r + .587 * g + .114 * bl;
@@ -849,8 +933,10 @@ cat > "$P/public/kx/theme.js" <<'JS'
       else if (isBtn && lum < 140) el.classList.add('kx-acc');
       else if (!isBtn && sat < 60 && (lum < 140 || lum > 236) && !el.matches('input,textarea,select,[role=switch] *')) {
         if (el.offsetWidth > innerWidth * .97 && el.offsetHeight > innerHeight * .7) el.classList.add('kx-clear');
-        else if (el.offsetWidth > 220 && el.offsetHeight < 110 && !el.textContent.trim() && el.querySelector('svg') && !el.querySelector('input,button,a,img,canvas,video,table')) el.classList.add('kx-clear');
-        else {
+        else if (el.offsetWidth > 220 && el.offsetHeight < 110 && !el.textContent.trim() && el.querySelector('svg') && !el.querySelector('input,button,a,img,canvas,video,table')) {
+          el.classList.add('kx-clear');
+          if (!el.closest('button')) makeBar(el);
+        } else {
           el.classList.add('kx-surface');
           if (el.offsetWidth > 220 && el.offsetHeight > 60 && parseFloat(cs.borderRadius) > 0) el.classList.add('kx-box');
         }
@@ -861,8 +947,11 @@ cat > "$P/public/kx/theme.js" <<'JS'
   }
   const paintTree = (n) => { if (n.nodeType !== 1) return; paint(n); n.querySelectorAll('*').forEach(paint); };
 
-  /* tombol login: Login -> Proses -> Berhasil login */
-  const setBtn = (btn, st, txt) => { if (st) { btn.dataset.kxs = st; btn.dataset.kxt = txt; } else { delete btn.dataset.kxs; delete btn.dataset.kxt; } };
+  /* tombol login: Login -> Proses xx% -> Berhasil login */
+  const setBtn = (btn, st, txt) => {
+    if (st) { btn.dataset.kxs = st; btn.dataset.kxt = txt; } else { delete btn.dataset.kxs; delete btn.dataset.kxt; }
+    if (btn.__kxo && st !== 'p') { bars.delete(btn.__kxo); btn.__kxo = null; btn.style.setProperty('--kxp', st === 's' ? '100%' : '0%'); }
+  };
   function patchXhr() {
     if (window.__kxXhr) return; window.__kxXhr = 1;
     const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
@@ -874,7 +963,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
         if (!btn || !/\/auth\/login(\/checkpoint)?(\?|$)/.test(x.__kxu || '')) return;
         let ok = false;
         if (x.status === 200) { try { ok = !!JSON.parse(x.responseText)?.data?.complete; } catch (e) { ok = false; } }
-        ok ? setBtn(btn, 's', 'Berhasil login') : setBtn(btn);
+        ok ? setBtn(btn, 's', 'Berhasil login 100%') : setBtn(btn);
       });
       return xs.apply(this, arguments);
     };
@@ -884,7 +973,9 @@ cat > "$P/public/kx/theme.js" <<'JS'
     const form = btn.closest('form');
     if (form) form.addEventListener('submit', () => {
       if ([...form.querySelectorAll('input[name=username],input[name=password]')].some((i) => !i.value)) return;
-      setBtn(btn, 'p', 'Proses');
+      setBtn(btn, 'p', 'Proses 0%');
+      const o = { p: 0, el: btn, set(p) { o.p = p; btn.style.setProperty('--kxp', p + '%'); if (btn.dataset.kxs === 'p') btn.dataset.kxt = 'Proses ' + Math.round(p) + '%'; } };
+      btn.__kxo = o; bars.add(o);
       setTimeout(() => { if (btn.dataset.kxs === 'p' && !btn.disabled) setBtn(btn); }, 1800);
     }, true);
     let was = false;
@@ -892,6 +983,11 @@ cat > "$P/public/kx/theme.js" <<'JS'
       .observe(btn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
+  const STAT = ['Address', 'Uptime', 'CPU Load', 'Memory', 'Disk', 'Network (Inbound)', 'Network (Outbound)'];
+  const STICKS = [
+    ['12%', '-46px', 120, '#d6291e', '50%', '0deg'], ['7%', 'auto', 76, '#3f7bdc', '20px', '18deg', '-20px'],
+    ['62%', '-30px', 84, '#efc048', '22px', '-14deg'], ['72%', 'auto', 110, '#43a56c', '50%', '0deg', '-44px'], ['88%', '30%', 56, '#cc2862', '14px', '24deg'],
+  ];
   let lastPath = '';
   function decorate() {
     const path = location.pathname;
@@ -921,10 +1017,33 @@ cat > "$P/public/kx/theme.js" <<'JS'
       const row = $('#app a[href^="/server/"]');
       if (row) row.parentElement.classList.add('kx-servers');
     } else $('#app .kx-servers')?.classList.remove('kx-servers');
-    $('#app .xterm')?.parentElement.classList.add('kx-term');
+
+    /* bar loading menggantikan spinner */
+    d.querySelectorAll('[data-kxlb]:not(.kx-lb)').forEach((e) => e.classList.add('kx-lb'));
+    d.querySelectorAll('#app [class*="SpinnerComponent"]').forEach((s) => { if (!s.closest('button') && !s.dataset.kxlb) makeBar(s); });
+
+    /* console: kotak sedang */
+    const kt = $('#app .xterm')?.parentElement;
+    if (kt) {
+      kt.classList.add('kx-term');
+      if (kt.parentElement) kt.parentElement.classList.add('kx-termwrap');
+      if (!kt.dataset.kxfit) { kt.dataset.kxfit = '1'; setTimeout(() => window.dispatchEvent(new Event('resize')), 80); }
+    }
     $('#app input[placeholder="Type a command..."]')?.parentElement.classList.add('kx-cmd');
-    const kt = $('#app .kx-term'), kc = $('#app .kx-cmd');
+    const kc = $('#app .kx-cmd');
     if (kt && kc) { let n = kt; while (n && !n.contains(kc)) n = n.parentElement; if (n && n.id !== 'app' && n !== b) n.classList.add('kx-conroot'); }
+
+    /* kartu statistik server */
+    if (/^\/server\/[^/]+\/?$/.test(path)) {
+      d.querySelectorAll('#app p').forEach((p) => {
+        if (!STAT.includes(p.textContent.trim())) return;
+        const card = p.parentElement?.parentElement; if (!card || card.id === 'app') return;
+        card.classList.add('kx-stat');
+        if (card.children.length > 1 && !card.firstElementChild.textContent.trim()) card.firstElementChild.classList.add('kx-hide');
+        card.parentElement?.classList.add('kx-statgrid');
+      });
+    }
+
     d.querySelectorAll('#app input[type=checkbox] + label:empty').forEach((l) => {
       l.parentElement.classList.add('kx-toggle');
       if (path === '/') l.closest('.justify-end')?.classList.add('kx-togglerow');
@@ -938,13 +1057,27 @@ cat > "$P/public/kx/theme.js" <<'JS'
     d.querySelectorAll('a[href*="pterodactyl.io"]').forEach((a) => {
       const q = a.parentElement; if (q && !a.closest('.kx-foot') && q.textContent.length < 140) q.classList.add('kx-hide');
     });
+
+    /* login */
     if (path.startsWith('/auth')) {
       const t = [...d.querySelectorAll('#app h2')].find((x) => !x.closest('.kx-banner'));
       if (t && !$('#app .kx-banner')) t.before(banner(t.textContent.trim() || 'Login'));
       if (t) t.classList.add('kx-hide');
       d.querySelectorAll('#app img').forEach((i) => { i.classList.add('kx-hide'); if (i.parentElement) i.parentElement.classList.add('kx-hide'); });
+      const form = $('#app form');
+      if (form && !$('#app .kx-lock')) { const lk = h('div', 'kx-lock'); lk.innerHTML = svg('lock'); form.prepend(lk); }
       const lb = $('#app form button[type=submit]'); if (lb && !lb.classList.contains('kx-lbtn')) initLogin(lb);
-    }
+      if (!$('.kx-stickers')) {
+        const w = h('div', 'kx-stickers');
+        STICKS.forEach(([top, left, size, color, radius, rot, right2], i) => {
+          const s = h('i', 'kx-stick');
+          Object.assign(s.style, { top, width: size + 'px', height: size + 'px', background: color, borderRadius: radius, animationDelay: (i * .6) + 's' });
+          if (right2) s.style.right = right2; else s.style.left = left;
+          s.style.setProperty('--r', rot); w.append(s);
+        });
+        b.append(w);
+      }
+    } else $('.kx-stickers')?.remove();
   }
 
   function client() {
