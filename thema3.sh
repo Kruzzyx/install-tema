@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  KruzzyX Neobrutalism Theme v3.4 - Pterodactyl Panel 1.x
+#  KruzzyX Neobrutalism Theme v3.5 - Pterodactyl Panel 1.x
 #  Pasang  : sudo bash thema.sh
 #  Hapus   : sudo bash thema.sh uninstall
 #  Path    : PANEL_DIR=/path/panel sudo -E bash thema.sh
@@ -1108,7 +1108,8 @@ cat > "$P/public/kx/theme.js" <<'JS'
     const app = $('#app'); if (!app) return;
     const btns = [...app.querySelectorAll('button')].filter((x) => /^(Create Directory|Upload|New File)$/i.test(x.textContent.trim()));
     if (!btns.length) return;
-    const bottom = Math.min(...btns.map((x) => x.getBoundingClientRect().top));
+    const rects = btns.map((x) => x.getBoundingClientRect());
+    const bottom = Math.min(...rects.map((q) => q.top)), rowEnd = Math.max(...rects.map((q) => q.bottom));
     const sub = $('[class*="SubNavigation"]', app), up = $('#kx-up');
     let top = sub ? sub.getBoundingClientRect().bottom : 0;
     if (up && up.offsetHeight) top = Math.max(top, up.getBoundingClientRect().bottom);
@@ -1116,8 +1117,8 @@ cat > "$P/public/kx/theme.js" <<'JS'
       if (el.closest('#kx-up,.kx-banner,.kx-foot,.kx-menu,.kx-player,.kx-nav,[class*="SubNavigation"]')) return;
       if (el.offsetWidth < 200 || el.offsetHeight < 20 || el.offsetHeight > 160) return;
       const r = el.getBoundingClientRect();
-      if (r.top < top - 2 || r.bottom > bottom + 2) return;
-      if (el.querySelector('input,button,a,img,canvas,video,table,select,textarea') || (el.innerText || '').trim()) return;
+      if (r.top < top - 2 || r.top > bottom + 4 || r.bottom > rowEnd + 2) return;
+      if (el.querySelector('input,img,canvas,video,table,select,textarea') || (el.innerText || '').trim()) return;
       el.classList.add('kx-gone');
     });
   }
@@ -1181,7 +1182,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
 
     /* Files: sembunyikan bar upload bawaan (kosong, hanya ikon) karena sudah ada bar persen sendiri */
     if (/^\/server\/[^/]+\/files/.test(path)) {
-      d.querySelectorAll('.kx-gone').forEach((g) => { if (g.textContent.trim() || g.querySelector('input,button,a,img,canvas,video,table')) g.classList.remove('kx-gone'); });
+      d.querySelectorAll('.kx-gone').forEach((g) => { if (g.textContent.trim() || g.querySelector('input,img,canvas,video,table,select,textarea')) g.classList.remove('kx-gone'); });
       d.querySelectorAll('#app div').forEach((el) => {
         if (el.classList.contains('kx-gone') || el.closest('#kx-up,.kx-gone,.kx-banner,.kx-foot,.kx-menu,.kx-player,.xterm')) return;
         const w = el.offsetWidth, ht = el.offsetHeight;
