@@ -128,6 +128,7 @@ class KxThemeController extends Controller
         'welcome' => 'WELCOME TO DASHBOARD', 'brand' => 'PTERODACTYL', 'palette' => 'klasik', 'bg' => null, 'bg_type' => null, 'overlay' => 70,
         'music' => null, 'volume' => 60, 'autoplay' => true, 'owner_only' => true,
         'tg_install' => '', 'tg_dev' => '', 'tg_channel' => '',
+        'footer_text' => '', 'footer_size' => 16, 'footer_align' => 'center',
     ];
 
     public static function settings(): array
@@ -168,14 +169,19 @@ class KxThemeController extends Controller
             'overlay' => 'required|integer|between:0,95',
             'volume' => 'required|integer|between:0,100',
             'tg_install' => $tg, 'tg_dev' => $tg, 'tg_channel' => $tg,
+            'footer_text' => 'nullable|string|max:40',
+            'footer_size' => 'required|integer|between:10,40',
+            'footer_align' => 'required|in:left,center,right',
             'bg_file' => 'nullable|file|max:102400',
             'music_file' => 'nullable|file|max:102400',
         ]);
 
-        foreach (['welcome', 'brand', 'palette', 'overlay', 'volume', 'tg_install', 'tg_dev', 'tg_channel'] as $k) {
+        foreach (['welcome', 'brand', 'palette', 'overlay', 'volume', 'tg_install', 'tg_dev', 'tg_channel', 'footer_text', 'footer_size', 'footer_align'] as $k) {
             $s[$k] = $data[$k] ?? '';
         }
         $s['welcome'] = $s['welcome'] ?: self::DEFAULTS['welcome'];
+        $s['footer_size'] = (int) $s['footer_size'];
+        $s['footer_text'] = trim(strip_tags((string) $s['footer_text']));
         // terima "@nama", "t.me/nama", atau "nama"
         foreach (['tg_install', 'tg_dev', 'tg_channel'] as $k) {
             $v = preg_replace('~^\s*(https?://)?((t|telegram)\.me/)?@?~i', '', (string) $s[$k]);
@@ -212,20 +218,25 @@ class KxThemeController extends Controller
         return redirect()->route('admin.kxtheme')->with('kx_ok', 'Tema tersimpan.');
     }
 
+    private const VIDEO_EXT = ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', '3gp', '3g2', 'flv', 'wmv', 'mpg', 'mpeg', 'ts', 'mts', 'm2ts', 'ogv', 'f4v'];
+
     private function storeBackground(UploadedFile $file): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
+        $mime = strtolower((string) $file->getMimeType());
         $name = 'bg-' . bin2hex(random_bytes(8));
 
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], true)) {
-            if (!str_starts_with((string) $file->getMimeType(), 'image/')) {
-                $this->fail('bg_file', 'File gambar tidak valid.');
-            }
-            $file->move(public_path('kx/uploads'), "$name.$ext");
+        if (str_starts_with($mime, 'image/')) {
+            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], true)) {
+                $file->move(public_path('kx/uploads'), "$name.$ext");
 
-            return ["$name.$ext", 'image'];
+                return ["$name.$ext", 'image'];
+            }
+            $this->ffmpeg('bg_file', $file->getRealPath(), public_path("kx/uploads/$name.webp"), ['-vf', "scale='min(1920,iw)':-2", '-q:v', '80']);
+
+            return ["$name.webp", 'image'];
         }
-        if (!in_array($ext, ['mp4', 'webm', 'mov', 'mkv'], true)) {
+        if (!str_starts_with($mime, 'video/') && !in_array($ext, self::VIDEO_EXT, true)) {
             $this->fail('bg_file', 'Format latar tidak didukung.');
         }
         // -an membuang suara video
@@ -240,7 +251,9 @@ class KxThemeController extends Controller
     private function storeMusic(UploadedFile $file): string
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'mp4', 'webm', 'mov', 'mkv'], true)) {
+        $mime = strtolower((string) $file->getMimeType());
+        $okExt = array_merge(['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus', 'weba', 'wma', 'amr', 'mka'], self::VIDEO_EXT);
+        if (!str_starts_with($mime, 'audio/') && !str_starts_with($mime, 'video/') && !in_array($ext, $okExt, true)) {
             $this->fail('music_file', 'Format audio/video tidak didukung.');
         }
         $name = 'music-' . bin2hex(random_bytes(8)) . '.mp3';
@@ -331,8 +344,12 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
             <div class="box-header with-border"><h3 class="box-title">Latar belakang</h3></div>
             <div class="box-body">
                 <label>Pilih file gambar atau video</label>
-                <input class="form-control" type="file" name="bg_file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm,.mov,.mkv">
-                <p class="text-muted">Maks 100 MB. Suara video otomatis dibuang.</p>
+                <input class="form-control" type="file" name="bg_file" accept="image/*,video/*">
+                <p class="text-muted">Maks 100 MB. Gambar atau video format apa saja. Suara video otomatis dibuang.</p>
+                <div class="kx-prev" id="kx-bgprev" @unless($s['bg']) style="display:none" @endunless>
+                    @if($s['bg'] && $s['bg_type'] === 'video')<video src="/kx/uploads/{{ $s['bg'] }}" muted loop autoplay playsinline></video>
+                    @elseif($s['bg'])<img src="/kx/uploads/{{ $s['bg'] }}" alt="">@endif
+                </div>
                 <label>Lapisan penutup</label>
                 <input type="range" name="overlay" min="0" max="95" value="{{ $s['overlay'] }}">
                 @if($s['bg'])<label><input type="checkbox" name="remove_bg" value="1"> Hapus latar sekarang</label>@endif
@@ -342,8 +359,11 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
             <div class="box-header with-border"><h3 class="box-title">Musik</h3></div>
             <div class="box-body">
                 <label>Pilih file audio atau video (diambil suaranya saja)</label>
-                <input class="form-control" type="file" name="music_file" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.opus,.mp4,.webm,.mov,.mkv">
-                <p class="text-muted">Maks 100 MB, disimpan sebagai mp3.</p>
+                <input class="form-control" type="file" name="music_file" accept="audio/*,video/*">
+                <p class="text-muted">Maks 100 MB. Audio atau video format apa saja, disimpan sebagai mp3.</p>
+                <div class="kx-prev" id="kx-auprev" @unless($s['music']) style="display:none" @endunless>
+                    @if($s['music'])<audio controls src="/kx/uploads/{{ $s['music'] }}"></audio>@endif
+                </div>
                 <label>Volume</label>
                 <input type="range" name="volume" min="0" max="100" value="{{ $s['volume'] }}">
                 <label class="kx-switch"><input type="checkbox" name="autoplay" value="1" @if($s['autoplay']) checked @endif><span></span>Putar otomatis</label>
@@ -364,6 +384,22 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
             </div>
         </div>
         <div class="box">
+            <div class="box-header with-border"><h3 class="box-title">Teks footer</h3></div>
+            <div class="box-body">
+                <label>Teks footer ("Panel by ...")</label>
+                <input class="form-control" name="footer_text" maxlength="40" placeholder="Panel by KruzzyX" value="{{ old('footer_text', $s['footer_text']) }}">
+                <label>Ukuran teks (<span id="kx-fsv">{{ $s['footer_size'] }}</span>px)</label>
+                <input type="range" name="footer_size" id="kx-fs" min="10" max="40" value="{{ $s['footer_size'] }}">
+                <label>Posisi teks</label>
+                <select class="form-control" name="footer_align">
+                    @foreach(['left' => 'Kiri', 'center' => 'Tengah', 'right' => 'Kanan'] as $v => $l)
+                        <option value="{{ $v }}" @if($s['footer_align'] === $v) selected @endif>{{ $l }}</option>
+                    @endforeach
+                </select>
+                <p class="text-muted">Kosongkan teks untuk memakai "Panel by KruzzyX".</p>
+            </div>
+        </div>
+        <div class="box">
             <div class="box-header with-border"><h3 class="box-title">Hak akses</h3></div>
             <div class="box-body">
                 <label class="kx-switch"><input type="checkbox" name="owner_only" value="1" @if($s['owner_only']) checked @endif @unless($isOwner) disabled @endunless><span></span>Hanya admin ID 1 yang boleh edit tema</label>
@@ -371,7 +407,7 @@ cat > "$P/resources/views/admin/kx/index.blade.php" <<'BLADE'
             </div>
         </div>
     </div>
-    <button type="submit" class="btn btn-primary">Simpan tema</button>
+    <button type="submit" class="btn btn-primary kx-save">Simpan tema</button>
     </fieldset>
 </form>
 @endsection
@@ -476,7 +512,7 @@ code,pre,kbd,.code{background:color-mix(in srgb,var(--acc) 30%,var(--card))!impo
 .CodeMirror,.CodeMirror *,.cm-editor,.cm-editor *,.ace_editor,.ace_editor *{font-family:'Space Mono',ui-monospace,monospace!important;box-shadow:none}
 .CodeMirror,.ace_editor,.kx-term{border:3px solid var(--line)!important;border-radius:14px!important;overflow:hidden}
 .kx-term,.xterm-viewport{background:#1c1c1c!important}
-#app [class*="SpinnerComponent"]{width:min(100%,640px)!important;height:150px!important;margin:12px auto!important;border:2.5px solid var(--line)!important;border-radius:18px!important;animation:kx-shim 1.2s linear infinite!important;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%!important}
+body.kx-dash #app [class*="SpinnerComponent"]{width:min(100%,640px)!important;height:150px!important;margin:12px auto!important;border:2.5px solid var(--line)!important;border-radius:18px!important;animation:kx-shim 1.2s linear infinite!important;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%!important}
 #app button [class*="SpinnerComponent"]{width:1rem!important;height:1rem!important;margin:0!important;border-width:2px!important;border-radius:50%!important}
 @keyframes kx-shim{to{background-position:-200% 0}}
 .kx-skel{height:110px;margin-bottom:16px;border:2.5px solid var(--line);border-radius:18px;background:linear-gradient(100deg,var(--card2) 30%,var(--card) 50%,var(--card2) 70%) 0 0/200% 100%;animation:kx-shim 1.2s linear infinite}
@@ -505,9 +541,11 @@ body.kx-auth #app a{color:var(--ink)!important}
 .kx-menu .kx-btn{display:block;width:100%;text-align:left;padding:11px 14px;margin:6px 0;cursor:pointer}
 
 /* ===== admin: bento, swatch, switch ===== */
-.kx-bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-bottom:18px}
+.kx-bento{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;margin-bottom:32px;align-items:start}
 .kx-bento>.box{margin:0}.kx-bento>.kx-wide{grid-column:1/-1}
-.kx-bento .box-body>label,.kx-bento .form-control{display:block;margin-bottom:8px}
+.kx-bento .box-body>label,.kx-bento .form-control{display:block;margin-bottom:10px}
+.kx-bento .box-body>label{margin-top:18px}.kx-bento .box-body>label:first-child{margin-top:0}
+.kx-bento .box-body>p{margin:0 0 6px}
 .kx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
 .kx-stats>div{padding:16px;min-width:0}
 .kx-stats>div:first-child{grid-column:span 2;grid-row:span 2;background:var(--pri)!important;color:#fff!important}
@@ -573,8 +611,8 @@ body.kx-auth #app a{color:var(--ink)!important}
 #app .kx-file input[type=checkbox]{border:2px solid var(--line)!important}
 /* console diberi jarak */
 .xterm{padding:12px 14px!important}
-.kx-term{margin:4px 8px}
-#app .kx-cmd{margin:14px 8px 16px}
+.kx-term{margin:0;box-sizing:border-box;max-width:100%}
+#app .kx-cmd{margin:14px 0 16px;width:100%;max-width:100%;box-sizing:border-box}
 #app .kx-cmd input{padding-top:12px;padding-bottom:12px;border-radius:14px!important}
 #app [class*="SubNavigation"],#app [class*="SubNavigation"] *{scrollbar-width:none}
 #app [class*="SubNavigation"] ::-webkit-scrollbar,#app [class*="SubNavigation"]::-webkit-scrollbar{display:none}
@@ -612,6 +650,25 @@ body.kx-has-music .kx-foot{padding-left:72px;padding-right:72px}
 .kx-menu .kx-btn{display:flex;align-items:center;gap:12px}
 .kx-menu .kx-btn svg{flex:none;width:20px;height:20px}
 .kx-menu .kx-i-logout{background:var(--pri);color:#fff}
+/* ===== v2 ===== */
+#kx-form fieldset{min-width:0;border:0;padding:0;margin:0}
+.kx-bento>.box{height:auto!important;min-height:0!important;overflow:visible}
+.kx-save{display:block!important;width:100%;margin:8px 0 48px;padding:15px!important;font-size:17px!important}
+.kx-prev{margin:10px 0;border:2.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}
+.kx-prev img,.kx-prev video{display:block;width:100%;max-height:220px;object-fit:cover}
+.kx-prev audio{display:block;width:100%}
+#kx-saving{position:fixed;inset:0;z-index:99995;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg) 75%,transparent)}
+#kx-saving .kx-card{padding:26px;text-align:center;max-width:380px}
+.kx-conroot{width:calc(100% - 44px)!important;max-width:calc(100% - 44px)!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important;min-width:0!important}
+.kx-conroot>*{box-sizing:border-box;max-width:100%!important;margin-left:0!important;margin-right:0!important}
+#app [class*="SpinnerComponent"]{color:var(--pri)}
+#app [class*="SpinnerComponent"] circle{stroke:var(--pri)}
+.grecaptcha-badge{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+body.kx-auth #app .kx-banner{margin:0 0 18px}
+body.kx-auth #app button.kx-lbtn[data-kxs]{position:relative;font-size:0!important}
+body.kx-auth #app button.kx-lbtn[data-kxs] *{visibility:hidden!important}
+body.kx-auth #app button.kx-lbtn[data-kxs]::after{content:attr(data-kxt);position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:#fff}
+body.kx-auth #app button.kx-lbtn[data-kxs=s]{background:#2f9a5f!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -667,24 +724,23 @@ cat > "$P/public/kx/theme.js" <<'JS'
     return box;
   };
 
-  const footer = (legal) => {
-    const f = h('div', 'kx-foot'); f.append(h('b', '', 'Panel by KruzzyX'));
-    const nav = h('nav');
+  const footer = () => {
+    const f = h('div', 'kx-foot'), t = h('b', '', K.footer_text || 'Panel by KruzzyX');
+    const al = ['left', 'center', 'right'].includes(K.footer_align) ? K.footer_align : 'center';
+    t.style.display = 'block'; t.style.fontSize = Math.max(10, Math.min(40, parseInt(K.footer_size, 10) || 16)) + 'px';
+    f.style.textAlign = al; f.append(t);
+    const nav = h('nav'); nav.style.justifyContent = { left: 'flex-start', center: 'center', right: 'flex-end' }[al];
     [['Install panel/tema', K.tg_install], ['Hubungi dev', K.tg_dev], ['Channel info', K.tg_channel]].forEach(([l, n]) => {
       if (!n) return;
       const a = h('a'); a.href = tgUrl(n); a.target = '_blank'; a.rel = 'noopener';
       a.append(h('small', '', l), '@' + n); nav.append(a);
     });
     f.append(nav);
-    if (legal) {
-      const p = h('p'), a = h('a', '', 'Pterodactyl®'); a.href = 'https://pterodactyl.io'; a.target = '_blank'; a.rel = 'noopener';
-      p.append(a, ' © 2015 - ' + new Date().getFullYear()); f.append(p);
-    }
     return f;
   };
-  const banner = () => {
+  const banner = (title) => {
     const e = h('div', 'kx-banner');
-    e.append(h('b', '', (K.welcome || 'WELCOME TO DASHBOARD').toUpperCase()), h('strong', '', (K.brand || 'PTERODACTYL').toUpperCase()), h('span', 'kx-pill', 'Dev by KruzzyX'));
+    e.append(h('b', '', (title || K.welcome || 'WELCOME TO DASHBOARD').toUpperCase()), h('strong', '', (K.brand || 'PTERODACTYL').toUpperCase()), h('span', 'kx-pill', 'Dev by KruzzyX'));
     return e;
   };
 
@@ -694,7 +750,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     const toggle = $('.main-header .sidebar-toggle');
     if (toggle) { toggle.innerHTML = svg('grid'); toggle.setAttribute('aria-label', 'Sidebar'); }
     if (nav) nav.append(topButtons(() => [
-      ['akun', K.user || 'Akun', () => { location.href = '/account'; }],
+      ['akun', 'Account', () => { location.href = '/account'; }],
       ['home', 'Overview', () => { location.href = '/admin'; }],
       ['tema', 'Themes', () => { location.href = '/admin/kx-theme'; }],
       ['exit', 'Exit Admin Control', () => { location.href = '/'; }],
@@ -731,7 +787,14 @@ cat > "$P/public/kx/theme.js" <<'JS'
       a.append(h('i', 'fa fa-life-ring'), ' ', h('span', '', 'Support')); li.append(a);
       side.append(h('li', 'header', 'BANTUAN'), li);
     }
-    const wrap = $('.main-footer') || $('.content-wrapper'); if (wrap) wrap.append(footer(false));
+    const mf = $('.main-footer');
+    if (mf) {
+      mf.querySelectorAll('a[href*="pterodactyl.io"]').forEach((a) => a.remove());
+      const tw = d.createTreeWalker(mf, NodeFilter.SHOW_TEXT), dead = [];
+      while (tw.nextNode()) { const n = tw.currentNode; if (/copyright|©|2015/i.test(n.nodeValue) && !n.parentElement.closest('.pull-right')) dead.push(n); }
+      dead.forEach((n) => n.remove());
+    }
+    const wrap = $('.main-footer') || $('.content-wrapper'); if (wrap) wrap.append(footer());
     const tables = () => d.querySelectorAll('.content .table').forEach((t) => {
       const rows = [...t.querySelectorAll('tr')];
       const head = rows[0];
@@ -746,8 +809,23 @@ cat > "$P/public/kx/theme.js" <<'JS'
     if (form) form.addEventListener('submit', (e) => {
       const size = [...form.querySelectorAll('input[type=file]')].reduce((n, i) => n + (i.files[0]?.size || 0), 0);
       if (size > 100 * 1024 * 1024) { e.preventDefault(); alert('Total file maksimal 100 MB sekali simpan. Unggah latar dan musik bergantian.'); return; }
-      form.querySelectorAll('.box').forEach((x) => x.classList.add('kx-skel'));
+      const o = h('div'), c = h('div', 'kx-card'); o.id = 'kx-saving';
+      c.append(h('h3', '', 'Menyimpan tema...'), h('p', '', 'Memproses file bisa beberapa menit. Jangan tutup halaman ini.')); o.append(c); b.append(o);
     });
+    /* pratinjau file yang baru dipilih */
+    const prev = (name, id, mk) => {
+      const i = $('input[name=' + name + ']'), p = $('#' + id); if (!i || !p) return;
+      i.addEventListener('change', () => { const f = i.files[0]; if (!f) return; p.textContent = ''; p.append(mk(f, URL.createObjectURL(f))); p.style.display = 'block'; });
+    };
+    prev('bg_file', 'kx-bgprev', (f, u) => {
+      const v = f.type.startsWith('video/'), e = h(v ? 'video' : 'img'); e.src = u;
+      if (v) Object.assign(e, { muted: true, loop: true, autoplay: true, playsInline: true }); else e.alt = '';
+      return e;
+    });
+    prev('music_file', 'kx-auprev', (f, u) => {
+      const e = h(f.type.startsWith('video/') ? 'video' : 'audio'); e.src = u; e.controls = true; e.playsInline = true; return e;
+    });
+    const fs = $('#kx-fs'), fv = $('#kx-fsv'); if (fs && fv) fs.addEventListener('input', () => { fv.textContent = fs.value; });
     /* skeleton saat pindah halaman */
     d.querySelectorAll('.sidebar-menu a[href^="/"], .sidebar-menu a[href^="' + location.origin + '"]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || !content) return;
@@ -771,6 +849,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
       else if (isBtn && lum < 140) el.classList.add('kx-acc');
       else if (!isBtn && sat < 60 && (lum < 140 || lum > 236) && !el.matches('input,textarea,select,[role=switch] *')) {
         if (el.offsetWidth > innerWidth * .97 && el.offsetHeight > innerHeight * .7) el.classList.add('kx-clear');
+        else if (el.offsetWidth > 220 && el.offsetHeight < 110 && !el.textContent.trim() && el.querySelector('svg') && !el.querySelector('input,button,a,img,canvas,video,table')) el.classList.add('kx-clear');
         else {
           el.classList.add('kx-surface');
           if (el.offsetWidth > 220 && el.offsetHeight > 60 && parseFloat(cs.borderRadius) > 0) el.classList.add('kx-box');
@@ -782,17 +861,49 @@ cat > "$P/public/kx/theme.js" <<'JS'
   }
   const paintTree = (n) => { if (n.nodeType !== 1) return; paint(n); n.querySelectorAll('*').forEach(paint); };
 
+  /* tombol login: Login -> Proses -> Berhasil login */
+  const setBtn = (btn, st, txt) => { if (st) { btn.dataset.kxs = st; btn.dataset.kxt = txt; } else { delete btn.dataset.kxs; delete btn.dataset.kxt; } };
+  function patchXhr() {
+    if (window.__kxXhr) return; window.__kxXhr = 1;
+    const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__kxu = String(u); return xo.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+      const x = this;
+      x.addEventListener('loadend', () => {
+        const btn = $('.kx-lbtn');
+        if (!btn || !/\/auth\/login(\/checkpoint)?(\?|$)/.test(x.__kxu || '')) return;
+        let ok = false;
+        if (x.status === 200) { try { ok = !!JSON.parse(x.responseText)?.data?.complete; } catch (e) { ok = false; } }
+        ok ? setBtn(btn, 's', 'Berhasil login') : setBtn(btn);
+      });
+      return xs.apply(this, arguments);
+    };
+  }
+  function initLogin(btn) {
+    btn.classList.add('kx-lbtn'); patchXhr();
+    const form = btn.closest('form');
+    if (form) form.addEventListener('submit', () => {
+      if ([...form.querySelectorAll('input[name=username],input[name=password]')].some((i) => !i.value)) return;
+      setBtn(btn, 'p', 'Proses');
+      setTimeout(() => { if (btn.dataset.kxs === 'p' && !btn.disabled) setBtn(btn); }, 1800);
+    }, true);
+    let was = false;
+    new MutationObserver(() => { if (!btn.disabled && btn.dataset.kxs === 'p' && was) setBtn(btn); was = btn.disabled; })
+      .observe(btn, { attributes: true, attributeFilter: ['disabled'] });
+  }
+
   let lastPath = '';
   function decorate() {
     const path = location.pathname;
     b.classList.toggle('kx-auth', path.startsWith('/auth'));
+    b.classList.toggle('kx-dash', path === '/');
     const right = $('#app [class*="RightNavigation"]') || $('#app a[href="/account"]')?.parentElement;
     right?.classList.add('kx-right');
     const nav = right && (right.closest('.shadow-md') || right.parentElement.parentElement);
     if (nav && !$('.kx-top', nav)) {
       nav.classList.add('kx-nav');
       const box = topButtons(() => {
-        const out = [['akun', K.user || 'Akun', () => $('a[href="/account"]', right)?.click()], ['home', 'Dashboard', () => $('a[href="/"]', right)?.click()]];
+        const out = [['akun', 'Account', () => $('a[href="/account"]', right)?.click()], ['home', 'Dashboard', () => $('a[href="/"]', right)?.click()]];
         if (K.isAdmin) out.push(['admin', 'Admin Control', () => { location.href = '/admin'; }]);
         out.push(['logout', 'Logout', () => [...right.querySelectorAll('button')].pop()?.click()]);
         return out;
@@ -812,6 +923,8 @@ cat > "$P/public/kx/theme.js" <<'JS'
     } else $('#app .kx-servers')?.classList.remove('kx-servers');
     $('#app .xterm')?.parentElement.classList.add('kx-term');
     $('#app input[placeholder="Type a command..."]')?.parentElement.classList.add('kx-cmd');
+    const kt = $('#app .kx-term'), kc = $('#app .kx-cmd');
+    if (kt && kc) { let n = kt; while (n && !n.contains(kc)) n = n.parentElement; if (n && n.id !== 'app' && n !== b) n.classList.add('kx-conroot'); }
     d.querySelectorAll('#app input[type=checkbox] + label:empty').forEach((l) => {
       l.parentElement.classList.add('kx-toggle');
       if (path === '/') l.closest('.justify-end')?.classList.add('kx-togglerow');
@@ -822,7 +935,16 @@ cat > "$P/public/kx/theme.js" <<'JS'
       const cls = /folder/.test(type) ? 'kx-dir' : /archive|zipper/.test(type) ? 'kx-zip' : 'kx-doc';
       row.classList.remove('kx-dir', 'kx-zip', 'kx-doc'); row.classList.add('kx-file', cls);
     });
-    $('#app a[href="https://pterodactyl.io"]')?.parentElement.classList.add('kx-hide');
+    d.querySelectorAll('a[href*="pterodactyl.io"]').forEach((a) => {
+      const q = a.parentElement; if (q && !a.closest('.kx-foot') && q.textContent.length < 140) q.classList.add('kx-hide');
+    });
+    if (path.startsWith('/auth')) {
+      const t = [...d.querySelectorAll('#app h2')].find((x) => !x.closest('.kx-banner'));
+      if (t && !$('#app .kx-banner')) t.before(banner(t.textContent.trim() || 'Login'));
+      if (t) t.classList.add('kx-hide');
+      d.querySelectorAll('#app img').forEach((i) => { i.classList.add('kx-hide'); if (i.parentElement) i.parentElement.classList.add('kx-hide'); });
+      const lb = $('#app form button[type=submit]'); if (lb && !lb.classList.contains('kx-lbtn')) initLogin(lb);
+    }
   }
 
   function client() {
