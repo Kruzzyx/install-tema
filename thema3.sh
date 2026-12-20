@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  KruzzyX Neobrutalism Theme v3 - Pterodactyl Panel 1.x
+#  KruzzyX Neobrutalism Theme v3.1 - Pterodactyl Panel 1.x
 #  Pasang  : sudo bash thema.sh
 #  Hapus   : sudo bash thema.sh uninstall
 #  Path    : PANEL_DIR=/path/panel sudo -E bash thema.sh
@@ -739,6 +739,38 @@ body.kx-auth #app button.kx-lbtn[data-kxs]{position:relative;font-size:0!importa
 body.kx-auth #app button.kx-lbtn[data-kxs] *{visibility:hidden!important}
 body.kx-auth #app button.kx-lbtn[data-kxs]::after{content:attr(data-kxt);position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:#fff}
 body.kx-auth #app button.kx-lbtn[data-kxs=s]{background:#2f9a5f!important}
+
+/* ===== v3.1 ===== */
+/* bar upload: sebaris tepat di bawah tab, tidak menimpa banner */
+#kx-up{position:static!important;top:auto!important;z-index:auto!important;display:none;justify-content:center;padding:12px 16px 0!important;pointer-events:auto!important}
+#kx-up .kx-card{width:100%!important;max-width:none!important;border-radius:20px!important}
+/* footer sedikit lebih ke bawah + tombol musik lebih ringkas */
+body.kx-has-music .kx-foot{margin-bottom:68px!important}
+.kx-foot{margin-top:16px!important}
+.kx-player{padding:6px 12px!important;gap:10px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+.kx-player button{width:40px!important;height:40px!important}
+.kx-player button.kx-disc{width:46px!important;height:46px!important}
+/* console modern: jendela terminal dengan bar titik tiga */
+#app .kx-term,#app .kx-termwrap{height:48vh!important;height:48dvh!important;min-height:280px!important}
+#app .kx-term{position:relative;border:2.5px solid var(--line)!important;border-radius:26px!important;box-shadow:0 6px 0 var(--line)!important;background:#16161c!important;overflow:hidden}
+#app .kx-term::before{content:"";position:absolute;left:0;right:0;top:0;height:38px;z-index:3;pointer-events:none;
+ background:radial-gradient(circle at 22px 19px,#ff5f57 6px,transparent 7px),radial-gradient(circle at 42px 19px,#febc2e 6px,transparent 7px),radial-gradient(circle at 62px 19px,#28c840 6px,transparent 7px),#25252d;
+ border-bottom:1.5px solid rgba(255,255,255,.1)}
+.xterm{padding:50px 16px 14px!important}
+.xterm-viewport{background:transparent!important}
+#app .kx-cmd{margin:16px 0 18px!important;border-radius:999px!important;overflow:hidden}
+#app .kx-cmd input{border-radius:999px!important;padding-top:14px!important;padding-bottom:14px!important}
+/* kartu statistik: grid 2 kolom (Address selebar penuh), lebih bulat dan berwarna */
+#app .kx-statgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#app .kx-statgrid>*{grid-column:auto!important;width:auto!important;max-width:none!important;min-width:0!important}
+#app .kx-statgrid>.kx-stat:first-child{grid-column:1/-1!important}
+#app .kx-stat{border-radius:22px!important;padding:14px 16px!important;box-shadow:0 5px 0 var(--line)!important}
+#app .kx-statgrid>.kx-stat:nth-child(2){background:color-mix(in srgb,var(--acc) 45%,var(--card))!important}
+#app .kx-statgrid>.kx-stat:nth-child(3){background:color-mix(in srgb,var(--pri) 16%,var(--card))!important}
+#app .kx-statgrid>.kx-stat:nth-child(4){background:color-mix(in srgb,#2f9a5f 22%,var(--card))!important}
+#app .kx-statgrid>.kx-stat:nth-child(5){background:color-mix(in srgb,#3f7bdc 20%,var(--card))!important}
+#app .kx-statgrid>.kx-stat:nth-child(6){background:color-mix(in srgb,var(--acc) 30%,var(--card))!important}
+#app .kx-statgrid>.kx-stat:nth-child(7){background:color-mix(in srgb,var(--pri) 10%,var(--card))!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 CSS
 
@@ -957,7 +989,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
   }
   function upd() {
     let l = dL, t = dT; ups.forEach((x) => { l += x.__l || 0; t += x.__t || 0; });
-    const u = upUI(); clearTimeout(hideT); u.style.display = 'flex';
+    const u = upUI(); const sub0 = $('#app [class*="SubNavigation"]'); if (sub0 && u.previousElementSibling !== sub0) sub0.after(u); clearTimeout(hideT); u.style.display = 'flex';
     u.__set(t ? Math.min(100, l / t * 100) : 0);
     u.__title.textContent = ups.size ? 'Mengunggah file...' : 'Selesai!';
     if (!ups.size) { u.__set(100); hideT = setTimeout(() => { u.style.display = 'none'; dL = dT = 0; }, 900); }
@@ -1199,6 +1231,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f1e6d0}
 .kx-player .on{animation:kx-spin 4s linear infinite}
 @keyframes kx-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.kx-player .on{animation:none}}
+:root{--card:#f8f0df;--line:#1a1613;--pri:#d6291e;--acc:#efc048;--on:#1a1613}
+.kx-player{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--card);border:2.5px solid var(--line);border-radius:99px;box-shadow:0 5px 0 var(--line)}
+.kx-player button{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);background:var(--acc);color:var(--on);cursor:pointer}
+.kx-player button.kx-disc{width:46px;height:46px;background:var(--pri);color:#fff}
+.kx-player button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.kx-player svg{width:22px;height:22px}
 </style>
 </head>
 <body>
