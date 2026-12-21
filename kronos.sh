@@ -629,7 +629,7 @@ hr{border-color:var(--k-line)}
 .box-header .box-tools .btn.btn-default{width:38px;padding:0!important;background:rgba(255,255,255,.07)!important;border:1px solid var(--k-line)!important;color:var(--k-a)!important}
 .box-header .box-tools .btn.btn-default:hover{background:var(--k-a)!important;color:#03101f!important}
 .box-header .box-tools .btn-primary,.box-header .box-tools .btn-success{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;color:#03101f!important;border:0!important;box-shadow:0 10px 26px -12px var(--k-a)}
-@media (max-width:640px){.box-header .box-tools,.box-header .box-tools form,.box-header .box-tools .input-group{width:100%!important}.box-header .box-tools .input-group .form-control{flex:1;width:auto!important;min-width:0}}
+@media (max-width:640px){.box-header .box-tools,.box-header .box-tools form,.box-header .box-tools .input-group,.box-header .box-tools .input-group.input-group-sm{width:100%!important}.box-header .box-tools .input-group .form-control,.box-header .box-tools .form-control.pull-right{flex:1 1 0;width:auto!important;min-width:0}.box-header .box-tools .input-group-btn{flex:none}}
 
 /* ===== v2: tampilan mengikuti desain Kronos ===== */
 .skin-blue .sidebar-menu>li>a{border:1px solid var(--k-line)!important;border-radius:12px!important;margin:6px 14px!important;padding:11px 14px!important;background:rgba(255,255,255,.02)!important}
