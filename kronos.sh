@@ -378,6 +378,8 @@ cat > resources/views/kronos/head.blade.php <<'KRONOS_HEAD'
     ];
 @endphp
 <meta name="theme-color" content="#040a16">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="/themes/kronos/kronos.css?v={{ @filemtime(public_path('themes/kronos/kronos.css')) }}">
 <style>:root{--k-a:{{ $kzPal[0] }};--k-a2:{{ $kzPal[1] }}}</style>
 <script>window.KRONOS=@json($kzCfg);</script>
@@ -518,7 +520,7 @@ hr{border-color:var(--k-line)}
 #k-menu a:hover,#k-menu button:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--k-a) 24%,transparent),transparent);color:#fff!important;transform:translateX(3px)}
 #k-menu .k-sep{height:1px;background:var(--k-line);margin:4px 6px}
 #k-menu .k-out{color:#fb7185!important}
-#k-music{position:fixed;left:14px;bottom:14px;z-index:9995;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font:800 15px/1 'Inter',system-ui,sans-serif;letter-spacing:.02em;display:grid;place-items:center;box-shadow:0 10px 30px -8px var(--k-a);transition:transform .25s}
+#k-music{position:fixed;right:16px;bottom:16px;z-index:9995;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font:800 15px/1 'Inter',system-ui,sans-serif;letter-spacing:.02em;display:grid;place-items:center;box-shadow:0 10px 30px -8px var(--k-a);transition:transform .25s}
 #k-music:hover{transform:scale(1.1)}
 #k-music::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px dashed var(--k-a);opacity:0;transition:opacity .3s}
 #k-music.playing::before{opacity:.8;animation:kspin 6s linear infinite}
@@ -642,13 +644,6 @@ hr{border-color:var(--k-line)}
 .small-box>.small-box-footer{background:rgba(255,255,255,.05)!important;color:var(--k-text)!important;border-radius:0 0 16px 16px}
 .info-box-icon{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;border-radius:14px 0 0 14px!important}
 .info-box-content{color:var(--k-text)}
-@media (min-width:1024px){
-  [class*="SubNavigation"]:not(a){position:fixed!important;left:0;top:56px;bottom:0;width:240px;z-index:50;overflow-y:auto;padding:14px 12px!important;border-right:1px solid var(--k-line)!important;border-bottom:0!important;height:auto!important}
-  [class*="SubNavigation"]>div{display:flex!important;flex-direction:column!important;align-items:stretch!important;max-width:none!important;height:auto!important;gap:8px;margin:0!important;padding:0!important}
-  [class*="SubNavigation"] a{display:flex!important;align-items:center;height:auto!important;padding:11px 14px!important;border:1px solid var(--k-line)!important;border-radius:12px!important;background:rgba(255,255,255,.02)}
-  [class*="SubNavigation"] a:hover,[class*="SubNavigation"] a.active,[class*="SubNavigation"] a[aria-current]{border-color:var(--k-a)!important;background:color-mix(in srgb,var(--k-a) 14%,transparent)!important;box-shadow:0 0 22px -6px var(--k-a)!important;color:#fff!important}
-  [class*="SubNavigation"]:not(a) ~ div{margin-left:240px}
-}
 
 /* ===== v3: anti-dobel (struktur asli NavigationBar.tsx: #logo + RightNavigation) ===== */
 html.k-nb #logo + div>a,html.k-nb #logo + div>button{display:none!important}
@@ -660,6 +655,41 @@ div:has(> #logo){padding-right:68px;background:transparent!important}
 #logo + div .navigation-link:hover{background:rgba(255,255,255,.05)!important;color:var(--k-a)!important}
 #logo>a{font-weight:900;letter-spacing:.2em;text-transform:uppercase;font-size:18px!important;background:linear-gradient(90deg,var(--k-a),var(--k-a2));-webkit-background-clip:text;background-clip:text;color:transparent!important}
 [class*="GreyRowBox"] [class*="GreyRowBox"],[class*="TitledGreyBox"] [class*="TitledGreyBox"],[class*="ContentBox"] [class*="TitledGreyBox"]{background:rgba(255,255,255,.03)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+
+/* ===== v4: layout sidebar modern (client) ===== */
+html.k-side-on [class*="SubNavigation"]:not(a){display:none!important}
+#k-side{position:fixed;top:0;left:0;bottom:0;width:264px;z-index:9996;display:flex;flex-direction:column;gap:2px;padding:18px 14px;background:linear-gradient(180deg,rgba(10,18,36,.86),rgba(5,11,24,.94));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-right:1px solid var(--k-line);overflow:hidden}
+.k-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 16px;margin-bottom:6px;border-bottom:1px solid var(--k-line)}
+.k-logo{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-weight:900;font-size:16px;box-shadow:0 10px 26px -10px var(--k-a)}
+.k-brand b{font-size:16px;font-weight:800;letter-spacing:.04em;color:var(--k-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-sec{font-size:10px;font-weight:800;letter-spacing:.22em;color:var(--k-muted);padding:16px 12px 6px;opacity:.8}
+.k-nav{display:flex;flex-direction:column;gap:4px;flex:none}
+.k-nav.k-srv{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px}
+.k-user{flex:none}
+.k-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid transparent;color:var(--k-muted)!important;font-size:14px;font-weight:600;text-decoration:none!important;cursor:pointer;transition:background .25s,color .25s,transform .25s,border-color .25s}
+.k-item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.k-item:hover{background:rgba(255,255,255,.05);color:var(--k-text)!important;transform:translateX(3px)}
+.k-item.on{color:#fff!important;border-color:color-mix(in srgb,var(--k-a) 40%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--k-a) 24%,transparent),color-mix(in srgb,var(--k-a) 5%,transparent));box-shadow:0 10px 26px -16px var(--k-a)}
+.k-item.on svg{color:var(--k-a)}
+.k-user{margin-top:8px;display:flex;align-items:center;gap:10px;padding:10px;border-radius:18px;border:1px solid var(--k-line);background:rgba(255,255,255,.04)}
+.k-av{width:38px;height:38px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:800;color:#03101f;background:linear-gradient(135deg,var(--k-a),var(--k-a2))}
+.k-user>div{min-width:0;flex:1}.k-user b{display:block;font-size:13px;color:var(--k-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.k-user small{font-size:11px;color:var(--k-muted)}
+.k-out2{width:34px;height:34px;border-radius:11px;border:0;background:rgba(251,113,133,.12);color:#fb7185;cursor:pointer;display:grid;place-items:center;flex:none;transition:background .2s}
+.k-out2:hover{background:rgba(251,113,133,.28)}.k-out2 svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#k-scrim{position:fixed;inset:0;z-index:9993;background:rgba(2,6,14,.6);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s}
+#k-scrim.show{opacity:1;pointer-events:auto}
+@media (min-width:1024px){
+  html.k-side-on #app{margin-left:264px}
+  html.k-side-on #k-burger{display:none}
+  html.k-side-on #logo{display:none}
+  html.k-side-on div:has(> #logo){justify-content:flex-end;padding-right:24px}
+  html.k-side-on div:has(> div > #logo){background:transparent!important;backdrop-filter:none!important;border-bottom:0!important}
+}
+@media (max-width:1023px){
+  #k-side{width:min(86vw,300px);transform:translateX(-105%);transition:transform .38s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 60px -10px #000}
+  #k-side.open{transform:none}
+}
+[class*="GreyRowBox"],[class*="TitledGreyBox"],[class*="ContentBox"]{border-radius:20px!important}
 
 KRONOS_CSS
 
@@ -748,8 +778,94 @@ cat > public/themes/kronos/kronos.js <<'KRONOS_JS'
     tryPlay(); ui();
   }
 
+  /* ---------- SIDEBAR client (desktop) / drawer (HP) ---------- */
+  var ICONS = {
+    dashboard: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+    account: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    console: '<path d="m4 17 6-6-6-6M12 19h8"/>',
+    files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    databases: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    schedules: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M17 4.5a3.5 3.5 0 0 1 0 7M22 20a6 6 0 0 0-4-5.6"/>',
+    backups: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    network: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    startup: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    settings: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    dot: '<circle cx="12" cy="12" r="3"/>'
+  };
+  function svgi(k) { return '<svg viewBox="0 0 24 24">' + (ICONS[k] || ICONS.dot) + '</svg>'; }
+  function keyOf(h) {
+    var m = (h || '').split('#')[0].replace(/\/+$/, '').split('/'), last = m[m.length - 1];
+    if (m[m.length - 2] === 'server') return 'console';
+    return ICONS[last] ? last : 'dot';
+  }
+  function closeSide() { var s = $('#k-side'), c = $('#k-scrim'); if (s) s.classList.remove('open'); if (c) c.classList.remove('show'); }
+  function mkItem(label, href, k, on, fn) {
+    var a = document.createElement('a'); a.className = 'k-item' + (on ? ' on' : ''); a.href = href || '#';
+    a.innerHTML = svgi(k); var t = document.createElement('span'); t.textContent = label; a.appendChild(t);
+    a.addEventListener('click', function (e) { e.preventDefault(); closeSide(); if (fn) fn(); });
+    return a;
+  }
+  function mkSec(t) { var d = document.createElement('div'); d.className = 'k-sec'; d.textContent = t; return d; }
+  function nativeNav(sel) { return document.querySelector('#logo + div > ' + sel); }
+  function goClient(href) { var n = nativeNav('a[href="' + href + '"]'); if (n) n.click(); else location.href = href; }
+  function doLogout() {
+    var b = nativeNav('button');
+    if (b) { b.click(); return; }
+    var f = document.createElement('form'); f.method = 'POST'; f.action = '/auth/logout';
+    var t = document.createElement('input'); t.type = 'hidden'; t.name = '_token'; t.value = K.csrf; f.appendChild(t);
+    document.body.appendChild(f); f.submit();
+  }
+  function syncSide() {
+    var side = $('#k-side'); if (!side) return;
+    var subs = [].slice.call(document.querySelectorAll('[class*="SubNavigation"] a'));
+    var sig = location.pathname + '|' + subs.map(function (a) { return a.classList.contains('active') ? 1 : 0; }).join('');
+    if (side.dataset.sig === sig) return; side.dataset.sig = sig;
+    var sv = $('.k-srv', side); sv.innerHTML = '';
+    if (subs.length) {
+      sv.appendChild(mkSec('SERVER'));
+      subs.forEach(function (a) {
+        sv.appendChild(mkItem(a.textContent.trim(), a.getAttribute('href'), keyOf(a.getAttribute('href')), a.classList.contains('active'), function () { a.click(); }));
+      });
+    }
+    var p = location.pathname, mi = side.querySelectorAll('.k-main .k-item');
+    if (mi[0]) mi[0].classList.toggle('on', p === '/');
+    if (mi[1]) mi[1].classList.toggle('on', /^\/account/.test(p));
+    if (window.gsap) gsap.fromTo(sv.children, { x: -12, opacity: 0 }, { x: 0, opacity: 1, duration: .35, stagger: .03, ease: 'power2.out', clearProps: 'transform,opacity' });
+  }
+  function buildSide() {
+    if (!K.user || $('#k-side')) return;
+    var h = document.documentElement; h.classList.add('k-side-on', 'k-nb');
+    var side = document.createElement('aside'); side.id = 'k-side';
+    var brand = document.createElement('div'); brand.className = 'k-brand';
+    brand.innerHTML = '<span class="k-logo"></span><b></b>';
+    brand.firstChild.textContent = K.ini || 'P'; brand.lastChild.textContent = K.name || 'Panel';
+    var main = document.createElement('div'); main.className = 'k-nav k-main';
+    main.appendChild(mkSec('MENU'));
+    main.appendChild(mkItem('Dashboard', '/', 'dashboard', false, function () { goClient('/'); }));
+    main.appendChild(mkItem('Akun', '/account', 'account', false, function () { goClient('/account'); }));
+    if (K.user.admin) main.appendChild(mkItem('Admin', '/admin', 'admin', false, function () { location.href = '/admin'; }));
+    var srv = document.createElement('div'); srv.className = 'k-nav k-srv';
+    var usr = document.createElement('div'); usr.className = 'k-user';
+    usr.innerHTML = '<span class="k-av"></span><div><b></b><small></small></div><button type="button" class="k-out2" title="Logout">' + svgi('out') + '</button>';
+    usr.querySelector('.k-av').textContent = (K.user.name || 'U').charAt(0).toUpperCase();
+    usr.querySelector('b').textContent = K.user.name; usr.querySelector('small').textContent = K.user.admin ? 'Administrator' : 'Member';
+    usr.querySelector('.k-out2').onclick = doLogout;
+    side.appendChild(brand); side.appendChild(main); side.appendChild(srv); side.appendChild(usr);
+    var scrim = document.createElement('div'); scrim.id = 'k-scrim'; scrim.onclick = closeSide;
+    var b = document.createElement('button'); b.id = 'k-burger'; b.type = 'button'; b.setAttribute('aria-label', 'Menu'); b.innerHTML = '<span></span>';
+    b.onclick = function () { var o = side.classList.toggle('open'); scrim.classList.toggle('show', o); b.classList.toggle('open', o); };
+    document.body.appendChild(scrim); document.body.appendChild(side); document.body.appendChild(b);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSide(); b.classList.remove('open'); } });
+    syncSide(); setInterval(syncSide, 350);
+  }
+
   /* ---------- hamburger menu ---------- */
   function buildMenu() {
+    if ($('#app')) { buildSide(); return; }
     if ($('#k-burger') || !K.user) return;
     var b = document.createElement('button'); b.id = 'k-burger'; b.type = 'button'; b.setAttribute('aria-label', 'Menu'); b.innerHTML = '<span></span>';
     var m = document.createElement('div'); m.id = 'k-menu';
