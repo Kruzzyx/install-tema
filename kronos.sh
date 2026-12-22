@@ -1367,6 +1367,60 @@ html.k-auth .k-eye{border-radius:12px}
 .btn,.form-control{border-radius:14px!important}
 .box,.small-box,.info-box,.nav-tabs-custom{border-radius:20px!important}
 .content-header>h1>small{display:block;margin-top:6px}
+
+/* ===== v5.2: hamburger kiri + micro animation + poles ===== */
+@media (max-width:1023px){
+  html.k-side-on #k-burger{left:12px;right:auto;transition:left .38s cubic-bezier(.2,.8,.2,1),transform .25s,border-color .25s}
+  html.k-side-on #k-burger.open{left:calc(min(86vw,300px) - 56px);z-index:9997}
+  html.k-side-on div:has(> #logo){padding-left:68px!important;padding-right:12px!important}
+}
+/* admin: tombol kanan jadi ikon akun (hamburger hanya di kiri) */
+body:has(#k-menu) #k-burger span{opacity:0}
+body:has(#k-menu) #k-burger::before{content:"";width:20px;height:20px;background:var(--k-text);transition:background .25s;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E") center/contain no-repeat}
+body:has(#k-menu) #k-burger.open::before,body:has(#k-menu) #k-burger:hover::before{background:var(--k-a)}
+
+/* ---------- keyframes ---------- */
+@keyframes kIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes kPulse{0%,100%{box-shadow:0 10px 30px -8px var(--k-a),0 0 0 0 color-mix(in srgb,var(--k-a) 40%,transparent)}50%{box-shadow:0 10px 30px -8px var(--k-a),0 0 0 9px transparent}}
+@keyframes kSig{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.55)}}
+@keyframes kShine{from{transform:translateX(0) skewX(-20deg)}to{transform:translateX(520%) skewX(-20deg)}}
+@keyframes kGlow{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes kFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes kRip{to{transform:scale(1);opacity:0}}
+
+/* ---------- micro animation ---------- */
+.table.k-cards>tbody>tr{animation:kIn .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+.content-header{animation:kIn .5s cubic-bezier(.2,.8,.2,1) backwards}
+#app .bg-gray-600,#app .bg-gray-700.shadow-lg{animation:kIn .5s cubic-bezier(.2,.8,.2,1) backwards}
+.k-sig i{transform-origin:bottom;animation:kSig 1.6s ease-in-out infinite}
+.k-sig i:nth-child(2){animation-delay:.15s}.k-sig i:nth-child(3){animation-delay:.3s}.k-sig i:nth-child(4){animation-delay:.45s}
+#k-music.playing{animation:kPulse 2.2s ease-in-out infinite}
+#app [data-kb=primary],.btn-primary,.kz-save,html.k-auth .k-lg-card button[type=submit]{position:relative;overflow:hidden}
+#app [data-kb=primary]::after,.btn-primary::after,.kz-save::after,html.k-auth .k-lg-card button[type=submit]::after{content:"";position:absolute;top:0;left:-45%;width:35%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);opacity:0;transform:skewX(-20deg)}
+#app [data-kb=primary]:hover::after,.btn-primary:hover::after,.kz-save:hover::after,html.k-auth .k-lg-card button[type=submit]:hover::after{opacity:1;animation:kShine .8s ease}
+.k-rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:kRip .6s ease-out forwards;pointer-events:none}
+#logo + div>div svg,#k-menu a svg,#k-menu button svg,.k-item svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#logo + div>div:hover svg{transform:rotate(-14deg) scale(1.18)}
+#k-menu a:hover svg,#k-menu button:hover svg,.k-item:hover svg{transform:scale(1.2) rotate(-6deg)}
+#app [data-kb] svg{transition:transform .3s}
+#app [data-kb]:hover:not(:disabled) svg{transform:scale(1.2)}
+[class*="GreyRowBox"]:active{transform:scale(.985)!important}
+html.k-auth .k-lg-card{animation:kIn .7s cubic-bezier(.2,.9,.3,1.1) backwards}
+html.k-auth .k-lg-head{animation:kIn .6s .08s cubic-bezier(.2,.8,.2,1) backwards}
+html.k-auth .k-lg-logo{animation:kFloat 3.6s ease-in-out infinite}
+html.k-auth .k-lg-card input:not(#k){transition:border-color .25s,box-shadow .25s,background-position .3s}
+html.k-auth .k-lg-card input:not(#k):focus{background-position:20px center!important}
+
+/* ---------- poles tampilan ---------- */
+[class*="GreyRowBox"] .icon{background:color-mix(in srgb,var(--k-a) 14%,transparent)!important;color:var(--k-a)!important;border-radius:16px!important}
+[class*="GreyRowBox"] [class*="bg-green-500"]{box-shadow:0 0 14px rgba(34,197,94,.7);animation:kGlow 2s ease-in-out infinite}
+[class*="GreyRowBox"] [class*="bg-yellow-500"]{box-shadow:0 0 14px rgba(234,179,8,.7);animation:kGlow 1.4s ease-in-out infinite}
+[class*="GreyRowBox"] [class*="bg-red-500"]{box-shadow:0 0 14px rgba(239,68,68,.6)}
+#logo>a{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--k-a) 45%,transparent))}
+.content-header>h1::after{content:"";display:block;width:44px;height:3px;border-radius:3px;margin-top:12px;background:linear-gradient(90deg,var(--k-a),var(--k-a2))}
+.table.k-cards>tbody>tr{box-shadow:inset 0 2px 0 color-mix(in srgb,var(--k-a) 45%,transparent)}
+.table.k-cards .btn-xs{width:34px;height:34px;padding:0!important;display:inline-grid!important;place-items:center;border-radius:12px!important}
+.label-success::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#fff;vertical-align:1px;animation:kGlow 2s ease-in-out infinite}
 KZ_EOF_CSS
 
 # ------------------------------ kronos-v5.js --------------------------
@@ -1414,7 +1468,8 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
       if (!hs.length && hr) hs = [].map.call(hr.cells, function (h) { return h.textContent.trim(); });
       t.dataset.k5 = '1'; t.classList.add('k-cards');
       rows.forEach(function (r) { if (allTh(r)) r.classList.add('k-hrow'); });
-      data.forEach(function (r) {
+      data.forEach(function (r, n) {
+        r.style.setProperty('--i', Math.min(n, 14));
         var tds = r.cells, title = null;
         [].forEach.call(tds, function (c, i) {
           c.setAttribute('data-l', hs[i] || '');
@@ -1543,6 +1598,19 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
     [].forEach.call(document.querySelectorAll('link[rel*="icon"]'), function (l) { l.remove(); });
     var l = document.createElement('link'); l.rel = 'icon'; l.href = u; document.head.appendChild(l);
   }
+
+  /* 7) ripple saat disentuh */
+  var RIP = '[data-kb],.btn,.k-item,#k-burger,.kz-save,#k-menu a,#k-menu button,#logo + div>div,.main-header .sidebar-toggle';
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest && e.target.closest(RIP); if (!t || t.disabled) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.5, s = document.createElement('span');
+    s.className = 'k-rip';
+    s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+    if (getComputedStyle(t).position === 'static') t.style.position = 'relative';
+    t.style.overflow = 'hidden'; t.appendChild(s);
+    setTimeout(function () { s.remove(); }, 650);
+  }, true);
 
   var tmr;
   function run() { menu(); cards(); buttons(); login(); eye(); paint(); media(); }
