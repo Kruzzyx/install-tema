@@ -838,7 +838,7 @@ cat > public/themes/kronos/kronos.js <<'KRONOS_JS'
     if (m[m.length - 2] === 'server') return 'console';
     return ICONS[last] ? last : 'dot';
   }
-  function closeSide() { var s = $('#k-side'), c = $('#k-scrim'); if (s) s.classList.remove('open'); if (c) c.classList.remove('show'); }
+  function closeSide() { var s = $('#k-side'), c = $('#k-scrim'); if (s) s.classList.remove('open'); if (c) c.classList.remove('show'); var kb = $('#k-burger'); if (kb) kb.classList.remove('open'); }
   function mkItem(label, href, k, on, fn) {
     var a = document.createElement('a'); a.className = 'k-item' + (on ? ' on' : ''); a.href = href || '#';
     a.innerHTML = svgi(k); var t = document.createElement('span'); t.textContent = label; a.appendChild(t);
@@ -1601,7 +1601,7 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
 
   /* 7) ripple saat disentuh */
   var RIP = '[data-kb],.btn,.k-item,#k-burger,.kz-save,#k-menu a,#k-menu button,#logo + div>div,.main-header .sidebar-toggle';
-  document.addEventListener('pointerdown', function (e) {
+  document.addEventListener('pointerdown', function (e) { return;
     var t = e.target.closest && e.target.closest(RIP); if (!t || t.disabled) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.5, s = document.createElement('span');
