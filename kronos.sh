@@ -1163,24 +1163,52 @@ cat > "$T/shell.js" <<'KZ_EOF_SHELLJS'
 (function () {
   var f = document.getElementById('f'), btn = document.getElementById('k-music'), a = new Audio();
   a.loop = true; a.preload = 'auto';
-  var cur = { on: false, src: '', vol: 0.4 }, last = '', seeked = false, start = 0;
+  var cur = { on: false, src: '', vol: 0.4 }, last = '', seeked = false, start = 0, metaKey = '';
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var paused = !!lsGet('k_paused');
   function want() { return cur.on && !!cur.src && !paused; }
-  function ui() { btn.classList.toggle('playing', !a.paused); btn.classList.toggle('muted', a.paused); }
+  function ui() {
+    btn.classList.toggle('playing', !a.paused); btn.classList.toggle('muted', a.paused);
+    try { navigator.mediaSession.playbackState = a.paused ? 'paused' : 'playing'; } catch (e) {}
+  }
   function play() { if (want() && a.paused) a.play().then(ui).catch(function () {}); }
   window.kzGesture = play;
   a.addEventListener('play', ui); a.addEventListener('pause', ui);
   a.addEventListener('loadedmetadata', function () {
     if (!seeked && start > 0 && isFinite(a.duration)) { a.currentTime = start % a.duration; seeked = true; }
   });
-  btn.onclick = function () {
+  function toggle() {
     if (a.paused) { paused = false; lsSet('k_paused', 0); a.play().catch(function () {}); }
     else { paused = true; lsSet('k_paused', 1); a.pause(); }
-  };
+  }
+  btn.onclick = toggle;
   function save() { if (a.currentTime > 0 && cur.src) lsSet('k_pos', { src: cur.src, t: a.currentTime, ts: Date.now(), paused: a.paused }); }
   setInterval(save, 500); addEventListener('pagehide', save);
+
+  /* ikon + judul di notifikasi musik */
+  function rr(x, w, r) { x.beginPath(); x.moveTo(r, 0); x.arcTo(w, 0, w, w, r); x.arcTo(w, w, 0, w, r); x.arcTo(0, w, 0, 0, r); x.arcTo(0, 0, w, 0, r); x.closePath(); }
+  function iconURL(ini, c1, c2) {
+    var c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 512, 512); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    x.fillStyle = g; rr(x, 512, 112); x.fill();
+    x.fillStyle = '#03101f'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '800 ' + (String(ini).length > 1 ? 230 : 290) + 'px Inter,Arial,sans-serif'; x.fillText(ini, 256, 272);
+    return c.toDataURL('image/png');
+  }
+  var col = { a: '#22d3ee', b: '#3b82f6' };
+  function meta(k) {
+    if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+    var key = [k.name, k.ini, col.a, col.b].join('|'); if (key === metaKey) return; metaKey = key;
+    var u = iconURL(k.ini || 'P', col.a, col.b);
+    navigator.mediaSession.metadata = new MediaMetadata({ title: k.name || 'Pterodactyl', artist: location.hostname, artwork: [{ src: u, sizes: '512x512', type: 'image/png' }] });
+    try {
+      navigator.mediaSession.setActionHandler('play', function () { paused = false; lsSet('k_paused', 0); a.play().catch(function () {}); });
+      navigator.mediaSession.setActionHandler('pause', function () { paused = true; lsSet('k_paused', 1); a.pause(); });
+    } catch (e) {}
+    [].forEach.call(document.querySelectorAll('link[rel*="icon"]'), function (l) { l.remove(); });
+    ['icon', 'apple-touch-icon'].forEach(function (rel) { var l = document.createElement('link'); l.rel = rel; l.href = u; document.head.appendChild(l); });
+  }
 
   /* baca pengaturan musik dari halaman di dalam bingkai */
   function apply(k) {
@@ -1190,6 +1218,7 @@ cat > "$T/shell.js" <<'KZ_EOF_SHELLJS'
     btn.hidden = !ok; btn.textContent = k.ini || 'P';
     a.volume = Math.max(0, Math.min(1, +m.vol || 0));
     if (!ok) { if (a.getAttribute('src')) { a.pause(); a.removeAttribute('src'); } return; }
+    meta(k);
     if (a.getAttribute('src') !== m.src) {
       var p = lsGet('k_pos'); seeked = false; start = 0;
       if (p && p.src === m.src && Date.now() - p.ts < 60000) start = p.t + (p.paused ? 0 : (Date.now() - p.ts) / 1000);
@@ -1200,7 +1229,7 @@ cat > "$T/shell.js" <<'KZ_EOF_SHELLJS'
     try {
       var s = w.getComputedStyle(w.document.documentElement), r = document.documentElement.style;
       var x = s.getPropertyValue('--k-a').trim(), y = s.getPropertyValue('--k-a2').trim();
-      if (x) r.setProperty('--a', x); if (y) r.setProperty('--b', y);
+      if (x) { r.setProperty('--a', x); col.a = x; } if (y) { r.setProperty('--b', y); col.b = y; }
     } catch (e) {}
   }
   /* samakan alamat di bar browser dengan halaman di dalam bingkai */
@@ -1210,7 +1239,7 @@ cat > "$T/shell.js" <<'KZ_EOF_SHELLJS'
       var p = l.pathname + l.search + l.hash;
       if (p !== last) { last = p; history.replaceState(null, '', p); }
       if (w.document.title) document.title = w.document.title;
-      apply(w.KRONOS); theme(w);
+      theme(w); apply(w.KRONOS);
     } catch (e) {}
   }
   function wanted() {
@@ -1230,10 +1259,10 @@ KZ_EOF_SHELLJS
 
 # ------------------------------ kronos-v5.css -------------------------
 cat > "$T/kronos-v5.css" <<'KZ_EOF_CSS'
-/* ===== Kronos v5 ===== */
+/* ===== Kronos v5.1 ===== */
 :root{--k5-r:16px}
 
-/* ---------- toolbar: judul di atas, Search + tombol 1 baris, tinggi sama ---------- */
+/* ---------- toolbar admin: judul di atas, Search + tombol 1 baris, tinggi sama ---------- */
 .box-header,.box-header.with-border{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;padding:16px 18px!important}
 .box-header>.box-title{float:none!important;width:100%;margin:0!important;font-size:16px!important}
 .box-header .box-tools,.box-header .box-tools form{display:block!important;width:100%!important;max-width:none!important;margin:0!important;float:none!important;position:static!important}
@@ -1248,6 +1277,7 @@ cat > "$T/kronos-v5.css" <<'KZ_EOF_CSS'
 .table-responsive:has(.table.k-cards){padding:14px!important}
 .table.k-cards,.table.k-cards>tbody{display:block;width:100%;border:0!important;background:transparent!important}
 .table.k-cards>thead{display:none}
+.table.k-cards>tbody>tr.k-hrow{display:none!important}
 .table.k-cards>tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .table.k-cards>tbody>tr{display:flex;flex-direction:column;gap:9px;min-width:0;padding:14px;border-radius:var(--k5-r);border:1px solid var(--k-line)!important;background:rgba(255,255,255,.04)!important;transition:transform .25s,border-color .25s,box-shadow .25s}
 .table.k-cards>tbody>tr:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--k-a) 55%,transparent)!important;box-shadow:0 16px 36px -20px var(--k-a)}
@@ -1265,24 +1295,73 @@ cat > "$T/kronos-v5.css" <<'KZ_EOF_CSS'
 #k-menu a svg,#k-menu button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--k-a)}
 #k-menu .k-out svg{color:#fb7185}
 
-/* ---------- sidebar client: buang item kosong ("°") ---------- */
+/* ---------- sidebar client: buang item kosong ---------- */
 #k-side .k-item:has(>span:empty){display:none!important}
+
+/* ---------- header client: semua ikon sejajar di tengah (tinggi 68px) ---------- */
+div:has(> div > #logo){min-height:68px}
+div:has(> #logo){display:flex!important;align-items:center!important;height:68px!important;min-height:68px!important}
+html:not(.k-side-on) #logo{display:flex;align-items:center;height:68px}
+html:not(.k-side-on) #logo>a{display:flex;align-items:center;height:68px}
+#logo + div{display:flex!important;align-items:center;gap:8px;height:68px;margin-left:auto}
+#logo + div>div{width:44px;height:44px;display:grid!important;place-items:center;padding:0!important;border-radius:14px;border:1px solid var(--k-line);background:var(--k-panel2);color:var(--k-muted);cursor:pointer;transition:border-color .25s,color .25s,transform .25s}
+#logo + div>div:hover{border-color:var(--k-a);color:var(--k-a);transform:scale(1.06)}
+#logo + div>div svg{width:18px;height:18px}
 
 /* ---------- hamburger kiri & kanan seimbang (HP, halaman admin) ---------- */
 @media (max-width:767px){
+  .skin-blue .main-header .navbar,.main-header .navbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
   .main-header .logo{height:68px!important;line-height:68px!important;padding:0 68px!important;text-align:center}
-  .main-header .navbar{height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
-  .main-header .sidebar-toggle{position:fixed!important;top:12px;left:12px;z-index:9995;float:none!important;width:44px;height:44px;padding:0!important;display:grid!important;place-items:center;font-size:0;border-radius:14px;border:1px solid var(--k-line);background:var(--k-panel2)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .25s,border-color .25s}
+  .main-header .sidebar-toggle{position:fixed!important;top:12px;left:12px;z-index:9995;float:none!important;width:44px;height:44px;padding:0!important;margin:0!important;display:grid!important;place-items:center;font-size:0;border-radius:14px;border:1px solid var(--k-line);background:var(--k-panel2)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .25s,border-color .25s}
   .main-header .sidebar-toggle:hover{border-color:var(--k-a);transform:scale(1.06)}
   .main-header .sidebar-toggle:before{content:"";display:block;width:18px;height:14px;font-family:inherit;background:linear-gradient(var(--k-text),var(--k-text)) 0 0/100% 2px no-repeat,linear-gradient(var(--k-text),var(--k-text)) 0 50%/100% 2px no-repeat,linear-gradient(var(--k-text),var(--k-text)) 0 100%/100% 2px no-repeat}
   .fixed .content-wrapper,.fixed .right-side,.fixed .main-sidebar{padding-top:68px!important}
 }
 
-/* ---------- tile Ping (console server) ---------- */
+/* ---------- panel client: kotak, input, tile ---------- */
+#app .bg-gray-600,#app .bg-gray-700.shadow-lg,#app .bg-neutral-700{background-color:var(--k-panel)!important;border:1px solid var(--k-line)!important;border-radius:16px!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#app .bg-gray-900,#app .bg-neutral-900{background-color:rgba(5,14,30,.72)!important}
+#app input.bg-gray-900,#app .bg-gray-900:has(input){border-radius:14px!important}
+#app .text-neutral-200,#app .text-gray-200{color:var(--k-muted)!important}
+
+/* ---------- tombol: semua jenis ---------- */
+#app [data-kb]{border:0!important;border-radius:14px!important;min-height:44px;display:inline-flex!important;align-items:center;justify-content:center;gap:0;font-weight:700!important;letter-spacing:.3px;text-transform:none;transition:transform .2s,filter .2s,box-shadow .25s}
+#app [data-kb] svg{flex:none;width:16px;height:16px;margin-right:8px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#app [data-kb]:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.1)}
+#app [data-kb]:active:not(:disabled){transform:scale(.97)}
+#app [data-kb]:disabled{opacity:.42;filter:saturate(.5);cursor:not-allowed}
+#app [data-kb=primary]{background:linear-gradient(135deg,var(--k-a),var(--k-a2))!important;color:#03101f!important;box-shadow:0 10px 26px -12px var(--k-a)}
+#app [data-kb=grey]{background:rgba(255,255,255,.07)!important;color:var(--k-text)!important;border:1px solid var(--k-line)!important}
+#app [data-kb=grey]:hover:not(:disabled){border-color:var(--k-a)!important}
+#app [data-kb=danger]{background:linear-gradient(135deg,#fb7185,#e11d48)!important;color:#fff!important;box-shadow:0 10px 26px -12px #e11d48}
+#app [data-kb=success]{background:linear-gradient(135deg,#34d399,#10b981)!important;color:#04140d!important;box-shadow:0 10px 26px -12px #10b981}
+#app [data-kb=warn]{background:linear-gradient(135deg,#fbbf24,#f97316)!important;color:#1a1000!important}
+.k-pwr{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.k-pwr>[data-kb]{width:100%;margin:0!important}
+
+/* ---------- tile Ping ---------- */
 .k-sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;margin-right:8px;vertical-align:-2px}
 .k-sig i{display:block;width:3px;border-radius:2px;background:currentColor;opacity:.22}
 .k-sig i:nth-child(1){height:5px}.k-sig i:nth-child(2){height:8px}.k-sig i:nth-child(3){height:11px}.k-sig i:nth-child(4){height:15px}
 .k-sig[data-s="1"] i:nth-child(-n+1),.k-sig[data-s="2"] i:nth-child(-n+2),.k-sig[data-s="3"] i:nth-child(-n+3),.k-sig[data-s="4"] i{opacity:1}
+
+/* ---------- LOGIN: di tengah, kaca rgba, ikon, tanpa gambar/tanggal ---------- */
+html.k-auth [class*="LoginFormContainer"]{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
+html.k-auth .k-lg-wrap{display:flex!important;flex-direction:column;align-items:center;justify-content:center;width:100%!important;max-width:none!important;min-height:100vh;min-height:100dvh;margin:0!important;padding:24px 16px!important}
+html.k-auth .k-lg-form{width:100%;max-width:420px;margin:0 auto!important}
+html.k-auth .k-lg-card{display:block!important;width:100%;padding:28px 24px!important;margin:0!important;background:rgba(10,22,44,.58)!important;border:1px solid var(--k-line)!important;border-radius:26px!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;box-shadow:0 30px 80px -30px #000,inset 0 1px 0 rgba(255,255,255,.06)!important}
+html.k-auth .k-lg-head{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 0 22px;text-align:center}
+html.k-auth .k-lg-logo{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,var(--k-a),var(--k-a2));color:#03101f;font-weight:900;font-size:22px;box-shadow:0 14px 34px -12px var(--k-a)}
+html.k-auth .k-lg-head b{font-size:20px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;background:linear-gradient(90deg,var(--k-a),var(--k-a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+html.k-auth .k-lg-head span{font-size:13px;color:var(--k-muted)}
+html.k-auth .k-lg-card label{display:block;margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--k-muted)}
+html.k-auth .k-lg-card input:not(#k){height:52px;padding-left:48px!important;border-radius:16px!important;font-size:15px;background-repeat:no-repeat!important;background-position:16px center!important;background-size:20px!important}
+html.k-auth .k-lg-card input[name="username"]:not(#k){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fb0cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")!important}
+html.k-auth .k-lg-card input[name="password"]:not(#k){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fb0cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")!important}
+html.k-auth .k-lg-card button[type=submit]{width:100%;min-height:52px;border-radius:16px!important;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
+html.k-auth .k-lg-card a[href*="password"]{display:block;text-align:center;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--k-muted)!important}
+html.k-auth .k-lg-card a[href*="password"]:hover{color:var(--k-a)!important}
+html.k-auth .k-eye{border-radius:12px}
 
 /* ---------- penyelarasan umum ---------- */
 .btn,.form-control{border-radius:14px!important}
@@ -1292,17 +1371,22 @@ KZ_EOF_CSS
 
 # ------------------------------ kronos-v5.js --------------------------
 cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
-/* Kronos v5: menu berikon, kartu tabel, tile ping */
+/* Kronos v5.1: menu berikon, kartu tabel, tombol, login, tile ping, ikon notifikasi */
 (function () {
   'use strict';
+  var K = window.KRONOS || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function svg(p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; }
   var IC = {
     server: '<path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>',
+    restart: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
   };
+  var BTN_IC = { start: IC.play, restart: IC.restart, stop: IC.stop, kill: IC.stop };
 
   /* 1) dropdown hamburger: hapus "Tema Kronos", tambah ikon */
   function menu() {
@@ -1315,18 +1399,23 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
     var o = m.querySelector('.k-out'); if (o) o.insertAdjacentHTML('afterbegin', svg(IC.out));
   }
 
-  /* 2) tabel daftar admin -> kartu (2 kolom, teks panjang turun ke bawah) */
+  /* 2) tabel daftar admin -> kartu (baris judul tidak jadi kartu) */
+  function allTh(r) { return r.cells.length > 0 && [].every.call(r.cells, function (c) { return c.tagName === 'TH'; }); }
   function cards() {
     [].forEach.call(document.querySelectorAll('.box .table.table-hover'), function (t) {
       if (t.dataset.k5) return;
-      var tb = t.tBodies[0];
-      if (!tb || !tb.rows.length) return;
+      var tb = t.tBodies[0]; if (!tb) return;
+      var rows = [].slice.call(tb.rows);
+      var hr = rows.filter(allTh)[0];
+      var data = rows.filter(function (r) { return !allTh(r) && r.cells.length > 1; });
+      if (!data.length) return;
       if (t.querySelector('tbody input:not([type=hidden]),tbody select,tbody textarea')) return; /* tabel yang bisa diedit: biarkan */
-      t.dataset.k5 = '1'; t.classList.add('k-cards');
       var hs = [].map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.trim(); });
-      [].forEach.call(tb.rows, function (r) {
-        var tds = r.cells; if (tds.length < 2) return; /* baris "tidak ada data" */
-        var title = null;
+      if (!hs.length && hr) hs = [].map.call(hr.cells, function (h) { return h.textContent.trim(); });
+      t.dataset.k5 = '1'; t.classList.add('k-cards');
+      rows.forEach(function (r) { if (allTh(r)) r.classList.add('k-hrow'); });
+      data.forEach(function (r) {
+        var tds = r.cells, title = null;
         [].forEach.call(tds, function (c, i) {
           c.setAttribute('data-l', hs[i] || '');
           if (!title && hs[i] && c.querySelector('a')) title = c;
@@ -1336,7 +1425,32 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
     });
   }
 
-  /* 3) tile Ping di console server */
+  /* 3) tombol bawaan panel client: beri jenis (primary/grey/danger/success/warn) + ikon */
+  var SKIP = '#k-side,#k-menu,#k-burger,#k-music,.k-eye,.k-out2,#k-gate';
+  function classify(c) {
+    var m = String(c).match(/[\d.]+/g); if (!m || m.length < 3) return '';
+    var r = +m[0], g = +m[1], b = +m[2], a = m.length > 3 ? +m[3] : 1; if (a < 0.25) return '';
+    if (r > 150 && g < 110 && b < 110) return 'danger';
+    if (g > r + 30 && g > b + 10) return 'success';
+    if (r > 180 && g > 120 && b < 90) return 'warn';
+    if (b > r + 50) return 'primary';
+    return 'grey';
+  }
+  function buttons() {
+    var app = $('#app'); if (!app) return;
+    [].forEach.call(app.querySelectorAll('button,a[class*="Button"]'), function (e) {
+      if (e.dataset.kb || e.closest(SKIP)) return;
+      var k = classify(getComputedStyle(e).backgroundColor); if (!k) return;
+      e.dataset.kb = k;
+      var ic = BTN_IC[e.textContent.trim().toLowerCase()];
+      if (ic && !e.querySelector('svg')) {
+        e.insertAdjacentHTML('afterbegin', svg(ic));
+        if (e.parentElement) e.parentElement.classList.add('k-pwr');
+      }
+    });
+  }
+
+  /* 4) tile Ping di console server */
   var ping = { ms: null, ok: true };
   function measure() {
     var t0 = performance.now();
@@ -1378,12 +1492,65 @@ cat > "$T/kronos-v5.js" <<'KZ_EOF_JS'
     c._v.innerHTML = '<span class="k-sig" data-s="' + lv + '" style="color:' + col + '"><i></i><i></i><i></i><i></i></span>' + txt;
   }
 
+  /* 5) halaman login: di tengah, tanpa gambar/tanggal, header sendiri */
+  function login() {
+    var on = /^\/auth\//.test(location.pathname);
+    document.documentElement.classList.toggle('k-auth', on);
+    if (!on) return;
+    var f = $('#app form'); if (!f) return;
+    var wrap = f.parentElement; if (!wrap || wrap.dataset.k5) return; wrap.dataset.k5 = '1';
+    wrap.classList.add('k-lg-wrap'); f.classList.add('k-lg-form');
+    var card = f.firstElementChild; if (card) card.classList.add('k-lg-card');
+    var img = card && card.querySelector('img');
+    if (img) { var h = img; while (h.parentElement && h.parentElement !== card) h = h.parentElement; h.classList.add('k-hide'); }
+    [].forEach.call(wrap.children, function (c) {
+      if (c.tagName === 'H2') c.classList.add('k-hide');
+      if (c.tagName === 'P' && c.querySelector('a[href*="pterodactyl.io"]')) c.classList.add('k-hide');
+    });
+    var head = document.createElement('div'); head.className = 'k-lg-head';
+    head.innerHTML = '<span class="k-lg-logo"></span><b></b><span></span>';
+    head.children[0].textContent = K.ini || 'P';
+    head.children[1].textContent = K.name || 'Pterodactyl';
+    head.children[2].textContent = 'Masuk untuk melanjutkan';
+    wrap.insertBefore(head, wrap.firstChild);
+  }
+  function eye() {
+    [].forEach.call(document.querySelectorAll('.k-eye'), function (b) {
+      var inp = b.parentElement && b.parentElement.querySelector('input'); if (!inp || !inp.offsetHeight) return;
+      b.style.top = (inp.offsetTop + inp.offsetHeight / 2) + 'px'; b.style.right = '10px';
+    });
+  }
+
+  /* 6) ikon + judul di notifikasi musik (mode tanpa shell) */
+  function rr(x, w, r) { x.beginPath(); x.moveTo(r, 0); x.arcTo(w, 0, w, w, r); x.arcTo(w, w, 0, w, r); x.arcTo(0, w, 0, 0, r); x.arcTo(0, 0, w, 0, r); x.closePath(); }
+  function iconURL(ini, a, b) {
+    var c = document.createElement('canvas'); c.width = c.height = 512; var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 512, 512); g.addColorStop(0, a); g.addColorStop(1, b);
+    x.fillStyle = g; rr(x, 512, 112); x.fill();
+    x.fillStyle = '#03101f'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '800 ' + (String(ini).length > 1 ? 230 : 290) + 'px Inter,Arial,sans-serif'; x.fillText(ini, 256, 272);
+    return c.toDataURL('image/png');
+  }
+  var metaKey = '';
+  function media() {
+    if (window !== window.parent) return;
+    if (!(K.music && K.music.on && K.music.src)) return;
+    if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+    var s = getComputedStyle(document.documentElement), a = s.getPropertyValue('--k-a').trim() || '#22d3ee', b = s.getPropertyValue('--k-a2').trim() || '#3b82f6';
+    var key = [K.name, K.ini, a, b].join('|'); if (key === metaKey) return; metaKey = key;
+    var u = iconURL(K.ini || 'P', a, b);
+    navigator.mediaSession.metadata = new MediaMetadata({ title: K.name || 'Pterodactyl', artist: location.hostname, artwork: [{ src: u, sizes: '512x512', type: 'image/png' }] });
+    [].forEach.call(document.querySelectorAll('link[rel*="icon"]'), function (l) { l.remove(); });
+    var l = document.createElement('link'); l.rel = 'icon'; l.href = u; document.head.appendChild(l);
+  }
+
   var tmr;
-  function run() { menu(); cards(); paint(); }
+  function run() { menu(); cards(); buttons(); login(); eye(); paint(); media(); }
   function init() {
     run(); measure(); setInterval(measure, 3000);
     new MutationObserver(function () { clearTimeout(tmr); tmr = setTimeout(run, 120); })
       .observe(document.body, { childList: true, subtree: true });
+    addEventListener('resize', eye);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
