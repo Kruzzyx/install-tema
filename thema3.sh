@@ -789,6 +789,8 @@ body.kx-auth #app button.kx-lbtn[data-kxs=s]{background:#2f9a5f!important}
 .content input[type=file]{max-width:100%}
 .content .kx-bento>.box{margin:0!important}
 .kx-banner{margin-bottom:22px}
+body.kx-auth #app .input-help.error{display:none!important}
+.kx-player.kx-float{position:fixed;left:10px;bottom:14px;z-index:9001}
 CSS
 
 # ---------- JS ----------
@@ -874,8 +876,11 @@ cat > "$P/public/kx/theme.js" <<'JS'
       const hd = $('.main-header');
       if (hd && playerEl.parentElement !== hd) hd.prepend(playerEl);
     } else {
-      const row = $('.kx-top')?.parentElement;
-      if (row && playerEl.parentElement !== row) row.prepend(playerEl);
+      const row = $('#app .kx-top')?.parentElement;
+      const float = !row || !row.offsetParent;
+      const host = float ? b : row;
+      playerEl.classList.toggle('kx-float', float);
+      if (playerEl.parentElement !== host) host.prepend(playerEl);
     }
   }
   function kxArt(n, p) {
@@ -1289,6 +1294,7 @@ cat > "$P/public/kx/theme.js" <<'JS'
     b.classList.add('kx-client');
     setInterval(() => { if (/^\/server\/[^/]+\/files/.test(location.pathname)) killNative(); }, 350);
     app.after(footer(true));
+    setInterval(placePlayer, 700);
   }
 
   /* ===== musik ===== */
@@ -1325,9 +1331,9 @@ cat > "$P/public/kx/theme.js" <<'JS'
     if (K.autoplay && store('kx-paused') !== '1') {
       const go = (e) => {
         if (e && e.target.closest?.('.kx-player')) return;
-        audio.play().then(() => ['pointerdown', 'keydown', 'touchend'].forEach((n) => d.removeEventListener(n, go))).catch(() => {});
+        audio.play().then(() => ['pointerdown', 'keydown', 'touchend', 'click'].forEach((n) => d.removeEventListener(n, go))).catch(() => {});
       };
-      ['pointerdown', 'keydown', 'touchend'].forEach((n) => d.addEventListener(n, go));
+      ['pointerdown', 'keydown', 'touchend', 'click'].forEach((n) => d.addEventListener(n, go));
       go();
     }
   }
