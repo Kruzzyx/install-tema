@@ -773,6 +773,22 @@ body.kx-auth #app button.kx-lbtn[data-kxs] *{visibility:hidden!important}
 body.kx-auth #app button.kx-lbtn[data-kxs]::after{content:attr(data-kxt);position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:700;color:#fff}
 body.kx-auth #app button.kx-lbtn[data-kxs=s]{background:#2f9a5f!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* fix editor */
+.CodeMirror pre,.CodeMirror code,.cm-editor pre,.ace_editor pre{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;word-break:normal!important}
+.CodeMirror pre.CodeMirror-line,.CodeMirror pre.CodeMirror-line-like{color:#e6e6e6!important}
+.CodeMirror-linenumber{color:#8a93a6!important}
+/* jarak admin */
+.content{padding:18px 14px!important}
+.content-header{padding:8px 14px 0!important}
+.content .box,.content .nav-tabs-custom,.content-header>h1{margin-bottom:22px!important}
+.content .box-header{padding:16px 18px!important}
+.content .box-body,.content .box-footer{padding:18px!important}
+.content .box-body>.row{margin-left:-6px;margin-right:-6px}
+.content .box-body>.row>[class*=col-]{padding-left:6px;padding-right:6px}
+.content .form-group{margin-bottom:18px}
+.content input[type=file]{max-width:100%}
+.content .kx-bento>.box{margin:0!important}
+.kx-banner{margin-bottom:22px}
 CSS
 
 # ---------- JS ----------
